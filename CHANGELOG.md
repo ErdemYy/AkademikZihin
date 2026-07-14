@@ -1,0 +1,30 @@
+# Değişiklik Günlüğü
+
+Bu projedeki kayda değer değişiklikler bu dosyada belgelenir. Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) yaklaşımını izler ve sürüm etiketleri [Semantic Versioning](https://semver.org/lang/tr/) ilkelerine göre planlanır.
+
+## [Unreleased]
+
+### Added
+
+- FAZ 2 Supabase CLI yapılandırması ve PostgreSQL 17 yerel geliştirme altyapısı eklendi.
+- Profil, ders, haftalık program, ödev, sınav ve bildirim tercihi tablolarını kuran migration eklendi.
+- Auth provisioning, zaman damgası/ödev trigger'ları, explicit grant'lar ve RLS politikaları eklendi.
+- Kullanıcılar arası ders bağlantısını engelleyen composite sahiplik foreign key'leri eklendi.
+- 56 senaryolu pgTAP database test paketi ve ayrı CI database işi eklendi.
+- Generated Supabase TypeScript tipleri ve Next.js 16 SSR browser/server/proxy/Auth yardımcıları eklendi.
+- Veritabanı, güvenlik, test ve yerel geliştirme belgeleri FAZ 2 için güncellendi.
+
+- pnpm workspace tabanlı FAZ 1 monorepo altyapısı eklendi.
+- Next.js web, Flutter mobil ve TypeScript Telegram bot başlangıç uygulamaları eklendi.
+- Ortak tip, doğrulama, API istemci ve yapılandırma paketleri eklendi.
+- Sabitlenmiş n8n Docker Compose servisi, kalıcı volume ve platformlar arası scriptler eklendi.
+- ESLint, Prettier, TypeScript, Vitest, Flutter lint/test ve GitHub Actions CI altyapısı eklendi.
+- Yerel geliştirme, bileşen çalıştırma ve test belgeleri eklendi.
+- Next.js transitif PostCSS bağımlılığı güvenlik yaması içeren sürüme sabitlendi.
+- Ana proje planı depo köküne eklendi.
+- FAZ 0 proje tanıtımı, katkı kuralları ve dokümantasyon başlangıcı oluşturuldu.
+- Monorepo, Supabase, n8n ve AI sağlayıcı soyutlaması için ADR'ler eklendi.
+- Güvenli ortam değişkeni sözleşmesi, satır sonu ve ignore kuralları eklendi.
+- Issue ve pull request şablonları eklendi.
+
+[Unreleased]: https://github.com/OWNER/REPOSITORY/compare/HEAD

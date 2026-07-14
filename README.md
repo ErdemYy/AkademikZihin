@@ -1,0 +1,124 @@
+# AkademikZihin
+
+AkademikZihin; üniversite öğrencisinin ders, ödev, sınav, çalışma planı ve ders materyallerini tek merkezden yönetmesine yardımcı olacak yapay zekâ destekli kişisel akademik asistandır.
+
+Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJECT_PLAN.md) dosyasındadır.
+
+## Faz durumu
+
+**FAZ 2 — Supabase Veritabanı, Auth ve RLS uygulanmıştır.** FAZ 1 monorepo temeline yerel Supabase, migration tabanlı akademik şema, Auth profil provisioning, RLS, pgTAP testleri, generated TypeScript tipleri ve Next.js SSR istemci altyapısı eklendi. FAZ 3 proje sahibi açıkça onay vermeden başlatılmaz.
+
+## Monorepo yapısı
+
+```text
+apps/
+├─ web/                 Next.js 16 App Router
+├─ mobile/              Flutter Android/iOS
+└─ telegram-bot/        TypeScript başlangıç uygulaması
+packages/
+├─ shared-types/        Ortak API, sağlık ve generated veritabanı tipleri
+├─ validation/          Zod ortam doğrulaması
+├─ api-client/          Test edilebilir HTTP istemci temeli
+└─ config/              Uygulama sabitleri
+n8n/                    Workflow export alanı ve belgeler
+supabase/               CLI config, migration, pgTAP testleri ve boş seed
+infrastructure/         Docker, nginx ve platformlar arası scriptler
+docs/                   Mimari, güvenlik, test ve geliştirme belgeleri
+tests/                  Gelecek çapraz bileşen testleri
+```
+
+## Gereksinimler
+
+- Node.js 24 LTS (`.nvmrc`: 24.18.0; asgari yerel uyumluluk 24.14.0)
+- pnpm 11.13.0
+- Flutter 3.41.1 ve Dart 3.11
+- Docker Desktop ve Docker Compose
+- Supabase CLI 2.109.1 (workspace dev dependency olarak kurulur)
+- Git
+
+## Kurulum
+
+```powershell
+corepack enable
+corepack prepare pnpm@11.13.0 --activate
+pnpm install
+flutter pub get --directory apps/mobile
+```
+
+Gerçek `.env` veya secret oluşturmak Node.js testleri için gerekmez. Ortam sözleşmesi kökteki `.env.example` dosyasındadır.
+
+Supabase veritabanı:
+
+```powershell
+pnpm db:start
+pnpm db:reset
+pnpm db:lint
+pnpm db:test
+pnpm db:types:check
+```
+
+Yerel API `http://127.0.0.1:54321`, PostgreSQL `127.0.0.1:54322`, Studio `http://127.0.0.1:54323` ve Mailpit `http://127.0.0.1:54324` adresindedir. Ayrıntılar [`supabase/README.md`](supabase/README.md) içindedir.
+
+## Uygulamaları çalıştırma
+
+Web:
+
+```powershell
+pnpm dev:web
+```
+
+`http://localhost:3000` adresini açın.
+
+Telegram bot iskeleti:
+
+```powershell
+pnpm dev:bot
+```
+
+Bu komut Telegram ağına bağlanmaz ve token kullanmaz.
+
+Flutter:
+
+```powershell
+Set-Location apps/mobile
+flutter run
+```
+
+n8n:
+
+```powershell
+./infrastructure/scripts/start-n8n.ps1
+```
+
+Script encryption key'i maskeli olarak ister. Editör `http://localhost:5678` adresinde açılır. İlk girişte yerleşik owner hesabı oluşturulur.
+
+## Kalite komutları
+
+```powershell
+pnpm check:env
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Bileşen bazlı komutlar ve Windows/POSIX talimatları [`docs/local-development.md`](docs/local-development.md) içinde açıklanır.
+
+## Ortam değişkenleri
+
+- `APP_ENV`, `APP_URL` ve `APP_TIMEZONE` web/bot ortam sözleşmesini oluşturur.
+- `N8N_ENCRYPTION_KEY` gerçek n8n başlatılırken zorunludur ve en az 32 karakter olmalıdır.
+- Supabase alanları gerçek değer içermeyen istemci, sunucu ve CLI sözleşmeleridir; yerel değerler `supabase status` çıktısından çalışma anında alınır.
+- Hata mesajları yalnızca eksik/geçersiz alan adlarını gösterir; değerleri yazmaz.
+
+## Güvenlik
+
+- Gerçek `.env`, token, parola, credential export'u ve kişisel veri Git'e eklenmez.
+- n8n yalnızca `127.0.0.1:5678` üzerinde yayınlanır ve kalıcı Docker volume kullanır.
+- Güncel n8n v2 yerleşik owner hesabını kullanır; eski basic auth değişkenleri container'a aktarılmaz.
+- Bütün kişisel Supabase tablolarında RLS ve kullanıcı sahipliği politikaları etkindir.
+- Ders ilişkilerinde composite foreign key, RLS'den bağımsız olarak kullanıcılar arası bağ kurulmasını engeller.
+- FAZ 2 hiçbir gerçek Telegram, Google, OpenAI veya Firebase bağlantısı kurmaz; uzak Supabase migration deployment yapmaz.
+
+Katkı kuralları için [`CONTRIBUTING.md`](CONTRIBUTING.md), güvenlik ilkeleri için [`docs/security.md`](docs/security.md) dosyasına bakın.

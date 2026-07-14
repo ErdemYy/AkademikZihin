@@ -1,0 +1,67 @@
+# Test Stratejisi
+
+## İlke
+
+Her faz küçük, tekrarlanabilir ve riskine uygun kontrollerle tamamlanır. Çalıştırılan komutlar ve sonuçları faz sonu raporunda kaydedilir.
+
+## Katmanlar
+
+- **Web:** unit, component, API integration ve end-to-end testleri.
+- **Flutter:** unit, widget ve integration testleri.
+- **Supabase:** migration, constraint, indeks, policy ve kullanıcılar arası RLS izolasyonu.
+- **n8n:** başarılı akış, eksik/geçersiz veri, yetkisiz webhook, AI JSON hatası, timeout, tekrar istek, retry sınırı ve entegrasyon hatası.
+- **Güvenlik:** secret taraması, bağımlılık taraması, yetkisiz erişim ve dosya yükleme kontrolleri.
+
+## Kritik uçtan uca kabul akışı
+
+```text
+Telegram doğal dil mesajı
+→ AI ayrıştırma
+→ kullanıcı onayı
+→ Supabase kayıt
+→ Google Calendar kayıt
+→ e-posta ve mobil bildirim planlama
+→ web ve mobilde görünme
+```
+
+Bu akış tamamlanmadan proje temel MVP seviyesinde kabul edilmez.
+
+## FAZ 1 komutları
+
+Kökten çalıştırılan kalite kapıları:
+
+```text
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Node testleri web başlangıç ekranını, bot başlangıç/ortam hatasını, validation güvenli hata davranışını ve API istemci yanıtlarını kapsar. Flutter widget testleri ana ekranı ve açık/koyu tema tanımını doğrular.
+
+CI, Node.js ve Flutter işlerini ayrı çalıştırır. Gerçek secret kullanılmaz; yalnızca güvenli APP test değerleri işlem ortamında tanımlanır.
+
+## FAZ 2 database testleri
+
+`supabase/tests/academic_core.test.sql` bir transaction içinde iki ana geçici Auth kullanıcısı ve idempotency için üçüncü bir fixture oluşturur; sonunda rollback yapar. Toplam 56 pgTAP kontrolü şunları kapsar:
+
+- Auth → profil → bildirim tercihi provisioning ve e-posta senkronizasyonu
+- profil, ders, program, ödev, sınav ve tercih RLS izolasyonu
+- anon select/insert reddi ve explicit grant durumu
+- difficulty, kredi, gün/saat, status, yüzde ve sınav türü constraint'leri
+- üç composite sahiplik foreign key'i
+- ödev `completed_at` ve bütün `updated_at` trigger davranışları
+- partial açık görev indeksi ve altı tabloda RLS durumu
+
+Kökten tekrarlanabilir doğrulama:
+
+```text
+pnpm db:start
+pnpm db:reset
+pnpm db:lint
+pnpm db:test
+pnpm db:types:check
+```
+
+CI `database` işi uzak Supabase secret'ı olmadan yalnızca gerekli yerel PostgreSQL container'ını başlatır. Generated tip kontrolü dosyanın migration şemasıyla birebir güncel kalmasını zorunlu kılar.

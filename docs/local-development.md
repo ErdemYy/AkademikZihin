@@ -1,0 +1,129 @@
+# Yerel Geliştirme
+
+## Amaç
+
+Bu belge FAZ 1 monoreposunu Windows PowerShell ve POSIX shell üzerinde kurma, çalıştırma ve doğrulama adımlarını açıklar.
+
+## Sürüm sözleşmesi
+
+| Araç | Proje sürümü | Yerel doğrulanan sürüm |
+| --- | --- | --- |
+| Node.js | 24.18.0 LTS | 24.14.0 |
+| pnpm | 11.13.0 | 11.13.0 |
+| Flutter | 3.41.1 stable | 3.41.1 stable |
+| Dart | 3.11.0 | 3.11.0 |
+| Docker | Uyumlu güncel sürüm | 29.5.3 |
+| Docker Compose | Compose v2+ | 5.1.4 |
+| n8n | 2.29.10 | Docker imajı |
+| Supabase CLI | 2.109.1 | 2.109.1 |
+| PostgreSQL | 17 | 17.6 (Supabase image 17.6.1.143) |
+
+Node 24 LTS seçilmiştir. `.nvmrc` ve `.node-version` aynı hedefi gösterir; `packageManager` alanı pnpm sürümünü sabitler.
+
+## İlk kurulum
+
+```powershell
+corepack enable
+corepack prepare pnpm@11.13.0 --activate
+pnpm install
+Set-Location apps/mobile
+flutter pub get
+Set-Location ../..
+```
+
+POSIX:
+
+```sh
+corepack enable
+corepack prepare pnpm@11.13.0 --activate
+pnpm install
+(cd apps/mobile && flutter pub get)
+```
+
+## Ortam doğrulaması
+
+Node uygulamalarının güvenli yerel komutları APP değişkenlerini işlem ortamına ekler. Doğrudan kontrol:
+
+```powershell
+pnpm check:env
+```
+
+n8n kontrolü secret değerini hiçbir zaman yazdırmaz:
+
+```powershell
+./infrastructure/scripts/check-environment.ps1 -Target n8n
+```
+
+Eksik veya kısa encryption key durumunda yalnızca alan adı raporlanır.
+
+## Web ve bot
+
+```powershell
+pnpm dev:web  # http://localhost:3000
+pnpm dev:bot  # yalnızca güvenli başlangıç mesajı
+```
+
+Her iki komut önce ortak paketleri derler. Bot bu fazda Telegram tokenı okumaz.
+
+## Flutter
+
+```powershell
+Set-Location apps/mobile
+flutter devices
+flutter run
+```
+
+Android için çalışan emülatör/cihaz ve Android SDK gerekir. iOS yalnızca macOS üzerinde Xcode ve Simulator/cihaz ile çalıştırılabilir.
+
+## n8n
+
+```powershell
+./infrastructure/scripts/start-n8n.ps1
+docker compose ps n8n
+Invoke-RestMethod http://localhost:5678/healthz
+./infrastructure/scripts/stop-n8n.ps1
+```
+
+POSIX karşılıkları `start-n8n.sh`, `check-environment.sh` ve `stop-n8n.sh` dosyalarıdır. Ayrıntılı export/credential kuralları [`../n8n/README.md`](../n8n/README.md) içindedir.
+
+## Supabase
+
+Docker Desktop çalışırken kökten:
+
+```powershell
+pnpm db:start
+pnpm db:status
+pnpm db:reset
+pnpm db:lint
+pnpm db:test
+pnpm db:types
+pnpm db:stop
+```
+
+`db:reset`, migration'ları boş veritabanına yeniden uygular ve veri kaybına yol açar; yalnızca yerel geliştirme için kullanın. Yerel Studio `http://127.0.0.1:54323`, API `http://127.0.0.1:54321`, PostgreSQL `127.0.0.1:54322` ve Mailpit `http://127.0.0.1:54324` adresindedir.
+
+`supabase status` yerel geliştirme anahtarlarını gösterir. Bunları yalnızca process environment veya Git tarafından ignore edilen kişisel `.env.local` içinde kullanın; bu proje otomatik `.env` oluşturmaz. Uzak proje ref'i veya access token bu fazda depoya yazılmaz.
+
+Supabase CLI portları Docker tarafından tüm host arayüzlerine yayınlanabilir. Yığını yalnızca güvenilir yerel ağda çalıştırın, firewall'u kapatmayın ve kullanmadığınızda `pnpm db:stop` ile durdurun.
+
+## Test ve build
+
+```powershell
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm db:verify
+docker compose config
+```
+
+`docker compose config` için `N8N_ENCRYPTION_KEY` işlem ortamında bulunmalıdır. Testlerde geçici ve yalnızca o işlemde yaşayan bir değer kullanılabilir; dosyaya yazmayın.
+
+## Sorun giderme
+
+- Engine hatasında Node ve pnpm sürümlerini bu belgedeki değerlerle eşleştirin.
+- Docker komutu var fakat bağlantı hatası veriyorsa Docker Desktop daemon'ını başlatın.
+- Port 3000 veya 5678 doluysa ilgili işlemi durdurun; n8n portu işlem ortamındaki `N8N_PORT` ile değiştirilebilir.
+- 54320–54324 portları doluysa Supabase başlamaz; `pnpm db:status` ve `docker ps` ile çakışan yerel yığını bulun.
+- iOS build/test işlemlerini Windows üzerinde çalıştırmayı beklemeyin; Flutter widget testleri platform bağımsızdır.

@@ -1,0 +1,2 @@
+-- FAZ 2 intentionally contains no demo or production-like academic data.
+-- Database tests create isolated fixtures inside transactions under supabase/tests.

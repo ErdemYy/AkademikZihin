@@ -1,0 +1,67 @@
+# Veritabanı
+
+## Genel görünüm
+
+FAZ 2 veri modeli Supabase PostgreSQL 17 üzerinde migration tabanlıdır. Kişisel zamanlar `timestamptz` olarak UTC saklanır; uygulama `Europe/Istanbul` varsayılanıyla gösterir. Saat dilimsiz haftalık program/sessiz saat alanları `time`, dönem aralıkları `date` kullanır.
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : provisions
+  AUTH_USERS ||--|| NOTIFICATION_PREFERENCES : provisions
+  AUTH_USERS ||--o{ COURSES : owns
+  COURSES ||--o{ COURSE_SCHEDULES : schedules
+  COURSES ||--o{ ASSIGNMENTS : groups
+  COURSES ||--o{ EXAMS : assesses
+  AUTH_USERS ||--o{ COURSE_SCHEDULES : owns
+  AUTH_USERS ||--o{ ASSIGNMENTS : owns
+  AUTH_USERS ||--o{ EXAMS : owns
+```
+
+## Tablolar ve ilişkiler
+
+| Tablo | Amaç | Sahiplik |
+| --- | --- | --- |
+| `profiles` | Kullanıcının e-posta, ad, locale ve zaman tercihleri | `id = auth.users.id` |
+| `courses` | Ders tanımı, kredi/AKTS, zorluk ve devam sınırı | `user_id` |
+| `course_schedules` | Haftalık ders saati ve tarih aralığı | `(course_id, user_id)` composite FK |
+| `assignments` | Ödev/görev durumu, teslim ve ilerleme | Nullable `(course_id, user_id)` composite FK |
+| `exams` | Sınav zamanı, ağırlık, hedef ve hazırlık | `(course_id, user_id)` composite FK |
+| `notification_preferences` | Tekil kanal ve sessiz saat tercihleri | Unique `user_id` |
+
+Kullanıcı silindiğinde tüm kişisel veriler `ON DELETE CASCADE` ile silinir. Ders silindiğinde program ve sınavlar cascade olur; ödevler korunur ve yalnızca nullable `course_id` alanı temizlenir.
+
+## Constraint yaklaşımı
+
+Genişletilebilir durum alanları PostgreSQL enum yerine `text + check constraint` kullanır. Ders zorluğu 1–5, hazırlık 0–5, gün 0–6, yüzde/not alanları 0–100 aralığındadır; negatif kredi, AKTS ve süre reddedilir. Metinler btrim/uzunluk sınırlarıyla korunur.
+
+Ders rengi ya altı basamaklı HEX (`#12ABEF`) ya da 32 karaktere kadar küçük harfli tasarım token'ıdır. Aynı kullanıcıda aynı ders kodu yalnızca aktif dersler arasında, büyük/küçük harf duyarsız benzersizdir; pasif dönem kayıtları korunabilir.
+
+Ödev `status = completed` olduğunda `completed_at` trigger ile oluşturulur. Görev tekrar açılırsa alan temizlenir. Teslim tarihi olmayan ödevler backlog öğesi olarak desteklenir.
+
+## Kullanıcı sahipliği bütünlüğü
+
+`courses` tablosu `(id, user_id)` için unique constraint taşır. Program, ödev ve sınav tabloları aynı iki alanı composite foreign key olarak referanslar. Böylece `assignments.user_id = A` iken `course_id` değeri Kullanıcı B'nin dersine ait olamaz. Bu kontrol service role veya RLS dışı SQL için de geçerlidir.
+
+## İndeksler
+
+- Dersler: `(user_id, is_active)`, `(user_id, name)`, `(user_id, code)`, aktif normalize kod unique partial index
+- Program: `(user_id, day_of_week, start_time)`, `course_id`, `(user_id, start_date, end_date)`
+- Ödev: `(user_id, status)`, `(user_id, due_at)`, `(user_id, course_id)`, açık işler için `(user_id, due_at)` partial index
+- Sınav: `(user_id, exam_at)`, `(user_id, course_id)`, `(user_id, exam_type)`
+- Foreign key ve unique constraint'lerin oluşturduğu indeksler ayrıca PostgreSQL tarafından yönetilir.
+
+## Fonksiyonlar ve trigger'lar
+
+`private.handle_updated_at` altı tabloda update zamanını yeniler. `private.handle_assignment_completion` tamamlanma zamanını yönetir. `private.handle_new_user`, Auth insert'inden profil ve bildirim tercihi oluşturur; `ON CONFLICT DO NOTHING` tekrar çalışmaya karşı idempotenttir. `private.handle_auth_user_email_updated`, Auth e-posta değişikliğini profile yansıtır.
+
+Tüm fonksiyonlar boş `search_path` kullanır. Auth fonksiyonları zorunlu `SECURITY DEFINER`, diğerleri `SECURITY INVOKER` çalışır. Private şema Data API'ye açık değildir.
+
+## Migration ve geri alma
+
+Yeni migration her zaman `pnpm exec supabase migration new <ad>` ile oluşturulur. İleri yönlü düzeltme tercih edilir: üretim verisi olan bir migration silinmez veya yeniden yazılmaz; yeni telafi migration'ı eklenir. Yerelde `pnpm db:reset` sıfırdan yeniden uygulamayı doğrular. Uzak bağlantı/deployment FAZ 2 kapsamı dışındadır.
+
+## Tip üretimi ve seed
+
+`pnpm db:types`, yerel şemayı [`packages/shared-types/src/database.types.ts`](../packages/shared-types/src/database.types.ts) dosyasına üretir. Dosya otomatik üretilir ve manuel düzenlenmez; `db:types:check` drift'i yakalar.
+
+`supabase/seed.sql` kasıtlı olarak demo/üretim verisi içermez. Test fixture'ları pgTAP transaction'ında oluşturulur ve rollback edilir.

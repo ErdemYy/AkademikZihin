@@ -1,0 +1,57 @@
+# Sistem Mimarisi
+
+## Amaç
+
+Bu belge AkademikZihin'in bileşen sınırlarını ve veri akışını özetler. Ayrıntılı kapsam ve fazlama için kökteki [`PROJECT_PLAN.md`](../PROJECT_PLAN.md) ana kaynaktır.
+
+## Üst düzey görünüm
+
+```text
+Web (Next.js) ───────┐
+Mobil (Flutter) ─────┼─> Kimlik doğrulama / API ─> Supabase PostgreSQL + Storage
+Telegram Bot ────────┘                 │
+                                      └─> n8n iş akışları
+                                           ├─> AI sağlayıcısı
+                                           ├─> Google Calendar
+                                           ├─> E-posta / FCM
+                                           └─> Telegram Bot API
+```
+
+## Sorumluluklar
+
+- **Web ve mobil:** arayüz, kimlik doğrulama, form doğrulama, kullanıcı onayı ve durum gösterimi.
+- **Supabase:** kalıcı veri, Auth, Storage, RLS, gerçek zamanlı güncellemeler ve audit verileri.
+- **n8n:** zamanlanmış işler, dış servis entegrasyonları, retry, bildirim ve AI orkestrasyonu.
+- **AI katmanı:** doğal dil ayrıştırma ve içerik üretimini sağlayıcıdan bağımsız, yapılandırılmış sözleşmelerle sunma.
+
+## Temel sınırlar
+
+- Kullanıcıya ait sorgular kimlik bağlamından türetilen `user_id` ile sınırlandırılır.
+- Kritik değişiklikler kullanıcı onayı olmadan kalıcılaştırılmaz.
+- Tarih-saatler veri katmanında UTC, arayüzde yerel saat olarak ele alınır; varsayılan saat dilimi `Europe/Istanbul`'dur.
+- Entegrasyon hatası diğer bağımsız işlevleri durdurmamalıdır.
+- Webhook ve tekrar deneyen işler idempotent olmalıdır.
+
+## Karar kayıtları
+
+- [ADR-0001: Monorepo yaklaşımı](decisions/0001-monorepo.md)
+- [ADR-0002: Supabase veri ve kimlik katmanı](decisions/0002-supabase.md)
+- [ADR-0003: n8n otomasyon motoru](decisions/0003-n8n.md)
+- [ADR-0004: AI sağlayıcı soyutlaması](decisions/0004-ai-provider-abstraction.md)
+
+## FAZ 1 uygulama yapısı
+
+Monorepo pnpm workspace kullanır; ek bir task runner yoktur. Next.js web ve TypeScript bot ortak paketlere workspace bağımlılıklarıyla erişir. Flutter, Dart araç zinciri nedeniyle pnpm workspace dışında kalır ancak kök kalite komutlarına dahil edilir.
+
+Ortak paketler `shared-types`, `validation`, `api-client` ve `config` sınırlarını uygular. Paketler uygulamalardan önce derlenir. n8n yalnızca Docker üzerinde, localhost'a bağlı ve kalıcı volume ile çalışır.
+
+## FAZ 2 veri katmanı
+
+Supabase CLI, PostgreSQL 17 tabanlı yerel veri katmanını yönetir. `auth.users` kaydı, private şemadaki dar kapsamlı trigger ile `profiles` ve `notification_preferences` kayıtlarını aynı transaction içinde oluşturur. Web katmanı `@supabase/ssr` ile browser, server ve Next.js 16 `proxy.ts` istemcilerini ayırır.
+
+Kişisel veri akışı iki güvenlik katmanıyla korunur:
+
+1. RLS ve explicit tablo grant'ları, authenticated kullanıcının yalnızca kendi satırına erişmesini sağlar.
+2. `course_schedules`, `assignments` ve `exams` composite foreign key'leri `(course_id, user_id)` çiftini `courses(id, user_id)` ile eşleştirir; istemci veya service role yanlış sahiplik gönderse bile veritabanı ilişkiyi reddeder.
+
+Şema ayrıntıları ve ER diyagramı [`database.md`](database.md) içindedir. FAZ 2 tam giriş arayüzü veya CRUD ekranı içermez.

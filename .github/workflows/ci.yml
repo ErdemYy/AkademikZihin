@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Supabase veritabanı kontrolleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Yerel PostgreSQL servisini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,gotrue,imgproxy,kong,logflare,mailpit,postgres-meta,postgrest,realtime,storage-api,studio,supavisor,vector
+      - name: Migrationları temiz veritabanına uygula
+        run: pnpm db:reset
+      - name: Database lint
+        run: pnpm db:lint
+      - name: pgTAP testleri
+        run: pnpm db:test
+      - name: Generated TypeScript tiplerini doğrula
+        run: pnpm db:types:check
+
+  node:
+    name: Node.js kalite kontrolleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: test
+      APP_TIMEZONE: Europe/Istanbul
+      APP_URL: http://localhost:3000
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Format kontrolü
+        run: pnpm format:check:node
+      - name: Lint
+        run: pnpm lint:node
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test:node
+      - name: Web ve bot build
+        run: pnpm build
+
+  flutter:
+    name: Flutter kalite kontrolleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Flutter kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.41.1
+          cache: true
+      - name: Bağımlılıkları kur
+        run: flutter pub get
+      - name: Format kontrolü
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Widget testleri
+        run: flutter test

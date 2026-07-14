@@ -1,0 +1,11 @@
+**/*.md
+**/build/**
+**/coverage/**
+**/dist/**
+**/node_modules/**
+**/.next/**
+apps/mobile/android/**
+apps/mobile/ios/**
+apps/mobile/.dart_tool/**
+pnpm-lock.yaml
+packages/shared-types/src/database.types.ts

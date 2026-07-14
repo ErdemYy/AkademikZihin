@@ -1,0 +1,55 @@
+name: Özellik önerisi
+description: Ürün veya geliştirici deneyimi için bir öneri sunun
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Bu öneri hangi kullanıcı veya geliştirme problemini çözüyor?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Önerilen çözüm
+      description: Beklenen davranışı ve kapsamı açıklayın.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatifler ve ödünleşimler
+      description: Değerlendirdiğiniz alternatifler varsa yazın.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Kabul ölçütleri
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: İlgili faz
+      description: Öneri aktif faz dışında ise backlog'da bekletilir.
+      options:
+        - FAZ 0
+        - FAZ 1-4
+        - FAZ 5-9
+        - FAZ 10-14
+        - FAZ 15-20
+        - Belirlenecek
+    validations:
+      required: true
+  - type: checkboxes
+    id: safeguards
+    attributes:
+      label: Ürün ilkeleri
+      options:
+        - label: Öneri, kullanıcı onayı ve kaynak gösterme ilkelerini dikkate alıyor.
+        - label: Güvenlik ve gizlilik etkilerini değerlendirdim.

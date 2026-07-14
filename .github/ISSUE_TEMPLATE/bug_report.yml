@@ -1,0 +1,60 @@
+name: Hata bildirimi
+description: Tekrarlanabilir bir hatayı bildirin
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler. Lütfen anahtar, token, parola, özel belge veya kişisel veri paylaşmayın.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Hata özeti
+      description: Ne oldu ve ne olmasını bekliyordunuz?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Tekrarlama adımları
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Beklenen davranış
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Ortam
+      description: İlgili uygulama, sürüm, işletim sistemi ve tarayıcı/cihaz bilgisi.
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Etkilenen faz
+      options:
+        - FAZ 0
+        - FAZ 1-4
+        - FAZ 5-9
+        - FAZ 10-14
+        - FAZ 15-20
+        - Bilinmiyor
+    validations:
+      required: true
+  - type: checkboxes
+    id: sensitive-data
+    attributes:
+      label: Güvenlik kontrolü
+      options:
+        - label: Bu bildirimde gizli anahtar veya kişisel veri bulunmadığını kontrol ettim.
+          required: true
