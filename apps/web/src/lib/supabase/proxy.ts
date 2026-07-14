@@ -27,7 +27,41 @@ export const updateSession = async (request: NextRequest) => {
     },
   );
 
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const isAuthenticated = Boolean(data?.claims?.sub);
+  const path = request.nextUrl.pathname;
+  const isProtected = [
+    "/dashboard",
+    "/courses",
+    "/schedule",
+    "/assignments",
+    "/exams",
+    "/settings",
+  ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  const isGuestOnly = path === "/auth/login" || path === "/auth/register";
+
+  const redirectWithSession = (target: URL) => {
+    const redirectResponse = NextResponse.redirect(target);
+    response.headers.forEach((value, key) => {
+      if (key !== "location") redirectResponse.headers.set(key, value);
+    });
+    return redirectResponse;
+  };
+
+  if (isProtected && !isAuthenticated) {
+    const target = request.nextUrl.clone();
+    target.pathname = "/auth/login";
+    target.search = "";
+    target.searchParams.set("next", path);
+    return redirectWithSession(target);
+  }
+
+  if (isGuestOnly && isAuthenticated) {
+    const target = request.nextUrl.clone();
+    target.pathname = "/dashboard";
+    target.search = "";
+    return redirectWithSession(target);
+  }
 
   return response;
 };

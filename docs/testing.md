@@ -65,3 +65,11 @@ pnpm db:types:check
 ```
 
 CI `database` işi uzak Supabase secret'ı olmadan yalnızca gerekli yerel PostgreSQL container'ını başlatır. Generated tip kontrolü dosyanın migration şemasıyla birebir güncel kalmasını zorunlu kılar.
+
+## FAZ 3 web testleri
+
+- `pnpm --filter @akademikzihin/web test`: Zod şemaları, UTC dönüşümü, hata eşleme, durum geçişleri, filtre/özet yardımcıları ile yedi ortak/form bileşeni.
+- `pnpm --filter @akademikzihin/web test:integration`: gerçek yerel Auth ve Data API üzerinde kayıt, provisioning, giriş, akademik CRUD, completion trigger, Mailpit ve iki kullanıcı RLS izolasyonu.
+- `pnpm --filter @akademikzihin/web test:e2e`: Chromium'da kayıt → ders → program → ödev → sınav → dashboard → çıkış; ayrıca 1280×720 masaüstü ve Pixel 7 mobil projelerinde tema/axe kontrolü.
+
+Integration/E2E öncesinde `pnpm db:start && pnpm db:reset` çalıştırılır. Kullanıcılar benzersiz `example.invalid` adresleriyle oluşturulur; test sonu admin cleanup yalnızca yerel Node yardımcısında çalışır. E2E console `error` olaylarını toplar ve axe ihlallerini sıfır bekler. Şifre sıfırlama testi Mailpit HTTP API'sinde alıcıyı doğrular; gerçek e-posta gönderilmez.

@@ -6,7 +6,7 @@ Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJ
 
 ## Faz durumu
 
-**FAZ 2 — Supabase Veritabanı, Auth ve RLS uygulanmıştır.** FAZ 1 monorepo temeline yerel Supabase, migration tabanlı akademik şema, Auth profil provisioning, RLS, pgTAP testleri, generated TypeScript tipleri ve Next.js SSR istemci altyapısı eklendi. FAZ 3 proje sahibi açıkça onay vermeden başlatılmaz.
+**FAZ 3 — Temel Web Uygulaması uygulanmıştır.** Yerel Supabase Auth, korumalı route'lar, dashboard, profil/tercihler, ders-program-ödev-sınav CRUD akışları ile unit, component, integration ve Playwright E2E testleri hazırdır. FAZ 4 proje sahibi açıkça onay vermeden başlatılmaz.
 
 ## Monorepo yapısı
 

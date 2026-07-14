@@ -1,13 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { safeInternalPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
-
-const safeNextPath = (value: string | null): string =>
-  value?.startsWith("/") && !value.startsWith("//") ? value : "/";
 
 export const GET = async (request: NextRequest) => {
   const code = request.nextUrl.searchParams.get("code");
-  const destination = safeNextPath(request.nextUrl.searchParams.get("next"));
+  const destination = safeInternalPath(request.nextUrl.searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();
@@ -18,5 +16,5 @@ export const GET = async (request: NextRequest) => {
     }
   }
 
-  return NextResponse.redirect(new URL("/?auth_error=callback", request.url));
+  return NextResponse.redirect(new URL("/auth/login?error=callback", request.url));
 };

@@ -55,3 +55,15 @@ Kişisel veri akışı iki güvenlik katmanıyla korunur:
 2. `course_schedules`, `assignments` ve `exams` composite foreign key'leri `(course_id, user_id)` çiftini `courses(id, user_id)` ile eşleştirir; istemci veya service role yanlış sahiplik gönderse bile veritabanı ilişkiyi reddeder.
 
 Şema ayrıntıları ve ER diyagramı [`database.md`](database.md) içindedir. FAZ 2 tam giriş arayüzü veya CRUD ekranı içermez.
+
+## FAZ 3 web veri akışı
+
+Browser Supabase istemcisi yalnızca kullanıcı oturumu gereken istemci etkileşimleri için anon anahtarla kurulur. Server Component, sorgu modülü ve server action'lar cookie-aware server istemcisini kullanır. Next.js 16 `proxy.ts`, her uygun istekte `getClaims()` ile tokenı doğrular/yeniler ve Supabase'in önerdiği cache başlıklarını korur. Veri okuma ve mutation sırasında `getUser()` ile taze kullanıcı kaydı alınır.
+
+Route bileşenleri düzen ve sunumu, `features/*/queries.ts` server-only veri erişimini, `features/*/actions.ts` mutation ve yeniden doğrulamayı, Zod şemaları ise güven sınırı doğrulamasını üstlenir. Yazma akışı şöyledir:
+
+```text
+FormData → Zod → auth.getUser → sahiplik kontrolü → typed Supabase sorgusu → RLS → PostgreSQL
+```
+
+Dashboard; profil/saat dilimi, etkin ders sayısı, bugünün programı, açık ödevler ve yaklaşan sınavları paralel typed sorgularla üretir. Tarih-saatler PostgreSQL'de UTC tutulur; form değerleri IANA `Europe/Istanbul` ofseti `Intl.DateTimeFormat` ile hesaplanarak dönüştürülür.

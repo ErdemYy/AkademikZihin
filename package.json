@@ -9,7 +9,7 @@
     "pnpm": ">=11.13.0 <12"
   },
   "scripts": {
-    "build": "pnpm build:packages && cross-env APP_ENV=development APP_URL=http://localhost:3000 APP_TIMEZONE=Europe/Istanbul pnpm --filter @akademikzihin/web build && pnpm --filter @akademikzihin/telegram-bot build",
+    "build": "pnpm build:packages && pnpm --filter @akademikzihin/web exec node scripts/run-with-local-supabase.mjs build && pnpm --filter @akademikzihin/telegram-bot build",
     "build:packages": "pnpm --filter @akademikzihin/shared-types --filter @akademikzihin/config --filter @akademikzihin/validation --filter @akademikzihin/api-client --recursive --if-present build",
     "check:env": "pnpm build:packages && cross-env APP_ENV=development APP_URL=http://localhost:3000 APP_TIMEZONE=Europe/Istanbul pnpm --filter @akademikzihin/validation env:check",
     "db:lint": "supabase db lint --level error",
@@ -23,7 +23,7 @@
     "db:verify": "pnpm db:reset && pnpm db:lint && pnpm db:test && pnpm db:types:check",
     "dev:bot": "pnpm build:packages && cross-env APP_ENV=development APP_TIMEZONE=Europe/Istanbul pnpm --filter @akademikzihin/telegram-bot dev",
     "dev:n8n": "docker compose up n8n",
-    "dev:web": "pnpm build:packages && cross-env APP_ENV=development APP_URL=http://localhost:3000 APP_TIMEZONE=Europe/Istanbul pnpm --filter @akademikzihin/web dev",
+    "dev:web": "pnpm build:packages && pnpm --filter @akademikzihin/web dev:local",
     "format": "pnpm format:node && pnpm format:mobile",
     "format:check": "pnpm format:check:node && pnpm format:check:mobile",
     "format:check:mobile": "dart format --output=none --set-exit-if-changed apps/mobile/lib apps/mobile/test",

@@ -51,3 +51,14 @@ Yerel Supabase CLI servisleri Docker Desktop üzerinde varsayılan olarak `0.0.0
 - [x] FAZ 1 sonunda yaygın secret desenleriyle yerel depo taraması yapıldı.
 - [x] FAZ 2 pgTAP testleri iki kullanıcı ve anon rolüyle RLS izolasyonunu doğruluyor.
 - [ ] Otomatik secret taraması — güvenlik sertleştirme fazında CI'a eklenecek.
+
+## FAZ 3 web kontrolleri
+
+- Browser'a yalnızca Supabase anon/publishable anahtarı gider; service role üretim kodu veya browser bundle'ında kullanılmaz. Test service role değeri yerel CLI'dan yalnızca Node test sürecine alınır.
+- Her server action FormData'yı Zod ile doğrular, oturum kullanıcısını `getUser()` ile alır ve `user_id` form alanını kabul etmez.
+- Ders ilişkileri servis katmanında sahiplik sorgusuyla, veritabanında RLS ve composite foreign key ile korunur.
+- Login yönlendirmesi sabit allowlist'ten geçirilir; şema dışı ve protokollü değerler reddedilir.
+- Supabase/PostgreSQL hata kodları Türkçe güvenli mesajlara eşlenir; SQL, tablo ve politika ayrıntısı arayüze taşınmaz.
+- Server-only sorgu modülleri `server-only` işaretlidir. HTML içerik için `dangerouslySetInnerHTML` kullanılmaz.
+- Server action/cookie modeli aynı site cookie ve Next.js origin kontrolüne dayanır; dış mutation endpoint'i eklenmemiştir.
+- Tüm route'larda `nosniff`, frame engeli, sıkı referrer ve kamera/mikrofon/konum izin politikası başlıkları uygulanır.

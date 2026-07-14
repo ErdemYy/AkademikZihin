@@ -6,6 +6,12 @@ Bu projedeki kayda değer değişiklikler bu dosyada belgelenir. Biçim [Keep a 
 
 ### Added
 
+- FAZ 3 kayıt, giriş, çıkış ve yerel Mailpit şifre sıfırlama akışları eklendi.
+- Korumalı dashboard, ders/ders ayrıntısı, haftalık program, ödev, sınav ve ayar route'ları eklendi.
+- Zod doğrulamalı ve oturum sahibinden `user_id` türeten server action/data-access modülleri eklendi.
+- Açık/koyu/sistem tema, responsive uygulama kabuğu ve erişilebilir ortak UI durumları eklendi.
+- Vitest unit/component, yerel Supabase integration ve Playwright E2E/axe test katmanları eklendi.
+
 - FAZ 2 Supabase CLI yapılandırması ve PostgreSQL 17 yerel geliştirme altyapısı eklendi.
 - Profil, ders, haftalık program, ödev, sınav ve bildirim tercihi tablolarını kuran migration eklendi.
 - Auth provisioning, zaman damgası/ödev trigger'ları, explicit grant'lar ve RLS politikaları eklendi.

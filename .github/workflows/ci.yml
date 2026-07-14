@@ -57,6 +57,10 @@ jobs:
       APP_ENV: test
       APP_TIMEZONE: Europe/Istanbul
       APP_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: local-ci-placeholder-key-not-a-secret
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_ANON_KEY: local-ci-placeholder-key-not-a-secret
+      SUPABASE_URL: http://127.0.0.1:54321
     steps:
       - name: Depoyu al
         uses: actions/checkout@v7
@@ -81,7 +85,46 @@ jobs:
       - name: Test
         run: pnpm test:node
       - name: Web ve bot build
-        run: pnpm build
+        run: pnpm build:packages && pnpm --filter @akademikzihin/web build && pnpm --filter @akademikzihin/telegram-bot build
+
+  web-integration:
+    name: Web yerel Supabase ve E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Yerel Supabase Auth ve Data API servislerini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,imgproxy,logflare,realtime,storage-api,studio,supavisor,vector
+      - name: Migrationları uygula
+        run: pnpm db:reset
+      - name: Chromium kur
+        run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
+      - name: Yerel Supabase integration testleri
+        run: pnpm --filter @akademikzihin/web test:integration
+      - name: Playwright E2E ve erişilebilirlik testleri
+        run: pnpm --filter @akademikzihin/web test:e2e
+      - name: Yerel servisleri kapat
+        if: always()
+        run: supabase stop --no-backup
 
   flutter:
     name: Flutter kalite kontrolleri

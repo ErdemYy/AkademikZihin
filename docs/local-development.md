@@ -127,3 +127,17 @@ docker compose config
 - Port 3000 veya 5678 doluysa ilgili işlemi durdurun; n8n portu işlem ortamındaki `N8N_PORT` ile değiştirilebilir.
 - 54320–54324 portları doluysa Supabase başlamaz; `pnpm db:status` ve `docker ps` ile çakışan yerel yığını bulun.
 - iOS build/test işlemlerini Windows üzerinde çalıştırmayı beklemeyin; Flutter widget testleri platform bağımsızdır.
+
+## FAZ 3 web çalışma ortamı
+
+`pnpm dev:web`, yerel Supabase durumunu okuyup URL ve anon anahtarını yalnızca Next.js alt sürecine aktarır. Gerçek `.env` veya `.env.local` oluşturmaz. Auth akışları için Auth, PostgREST, gateway ve Mailpit servisleri açık olmalıdır.
+
+```powershell
+pnpm db:start
+pnpm db:reset
+pnpm dev:web
+pnpm --filter @akademikzihin/web test:integration
+pnpm --filter @akademikzihin/web test:e2e
+```
+
+Şifre sıfırlama e-postasını `http://127.0.0.1:54324` üzerinden açın. Testlerden sonra kullanıcı cleanup otomatik yapılır; Supabase servisleri bilinçli olarak geliştirici için açık kalır ve `pnpm db:stop` ile kapatılır.

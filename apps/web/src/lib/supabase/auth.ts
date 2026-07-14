@@ -1,5 +1,7 @@
 import type { User } from "@supabase/supabase-js";
+import { redirect } from "next/navigation";
 
+import { AppError } from "../errors";
 import { createClient } from "./server";
 
 export class AuthRequiredError extends Error {
@@ -9,7 +11,7 @@ export class AuthRequiredError extends Error {
   }
 }
 
-export const getAuthenticatedUser = async (): Promise<User | null> => {
+export const getCurrentUser = async (): Promise<User | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
@@ -21,12 +23,18 @@ export const getAuthenticatedUser = async (): Promise<User | null> => {
 };
 
 export const requireAuthenticatedUser = async (): Promise<User> => {
-  const user = await getAuthenticatedUser();
+  const user = await getCurrentUser();
 
   if (!user) {
-    throw new AuthRequiredError();
+    throw new AppError("AUTH_REQUIRED", "Bu işlem için giriş yapmanız gerekiyor.");
   }
 
+  return user;
+};
+
+export const requirePageUser = async (): Promise<User> => {
+  const user = await getCurrentUser();
+  if (!user) redirect("/auth/login");
   return user;
 };
 
@@ -38,3 +46,5 @@ export const signOut = async (): Promise<void> => {
     throw new Error("Oturum güvenli biçimde kapatılamadı.");
   }
 };
+
+export { getCurrentUser as getAuthenticatedUser };

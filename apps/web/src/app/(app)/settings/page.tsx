@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+
+import { PreferencesForm, ProfileForm } from "@/features/settings/components/settings-forms";
+import { getSettings } from "@/features/settings/queries";
+
+export const metadata: Metadata = { title: "Ayarlar" };
+
+export default async function SettingsPage() {
+  const { preferences, profile } = await getSettings();
+  return (
+    <div className="page-stack">
+      <header className="page-heading">
+        <div>
+          <p className="eyebrow">Kişisel ayarlar</p>
+          <h1>Ayarlar</h1>
+          <p className="muted">
+            Profilinizi, yerel saatlerinizi ve bildirim tercihlerinizi yönetin.
+          </p>
+        </div>
+      </header>
+      <section className="panel">
+        <h2>Profil</h2>
+        <ProfileForm profile={profile} />
+      </section>
+      <section className="panel">
+        <h2>Bildirim tercihleri</h2>
+        <PreferencesForm preferences={preferences} />
+      </section>
+    </div>
+  );
+}

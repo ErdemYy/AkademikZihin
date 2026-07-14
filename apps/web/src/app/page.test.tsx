@@ -1,14 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import HomePage from "./page";
+import HomePage from "./(public)/page";
 
 describe("HomePage", () => {
-  it("FAZ 1 sistem durumunu erişilebilir başlıklarla gösterir", () => {
+  it("ürün değerini ve auth bağlantılarını gösterir", () => {
     render(<HomePage />);
-
-    expect(screen.getByRole("heading", { level: 1, name: "AkademikZihin" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Bu fazdaki temel" })).toBeInTheDocument();
-    expect(screen.getByText("Geliştirme ortamı hazır")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("tek bir çalışma alanı");
+    expect(screen.getByRole("link", { name: "Hesap oluştur" })).toHaveAttribute(
+      "href",
+      "/auth/register",
+    );
+    expect(screen.getByRole("link", { name: "Hesabıma git" })).toHaveAttribute(
+      "href",
+      "/auth/login",
+    );
   });
 });
