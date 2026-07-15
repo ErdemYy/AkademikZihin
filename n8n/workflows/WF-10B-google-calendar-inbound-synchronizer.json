@@ -1,0 +1,145 @@
+{
+  "active": false,
+  "connections": {
+    "Her Beş Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Inbound Sync Adayları",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Inbound Gateway JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Inbound Gateway Çalıştır",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Inbound Sync Adayları": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Inbound Gateway JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Push/manual istekleri ve polling fallback için tek-worker tam/artımlı Google Calendar inbound sync.",
+  "id": "akademikzihin-wf10b",
+  "name": "WF-10B — Google Calendar Inbound Synchronizer",
+  "nodes": [
+    {
+      "id": "wf10b-call",
+      "name": "Inbound Gateway Çalıştır",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "contentType": "json",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Inbound Sync Adayları').item.json.calendar_connection_id }}"
+            }
+          ]
+        },
+        "jsonBody": "={{ { forceFull: $('Inbound Sync Adayları').item.json.full_sync_required } }}",
+        "method": "POST",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/calendar/connections/{{ $('Inbound Sync Adayları').item.json.calendar_connection_id }}/inbound"
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-calendar-gateway-jwt",
+          "name": "AkademikZihin Calendar Gateway JWT"
+        }
+      },
+      "id": "wf10b-jwt",
+      "name": "Inbound Gateway JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: '__CALENDAR_GATEWAY_JWT_AUDIENCE__', sub: $json.calendar_connection_id, jti: $json.calendar_connection_id, workflow: 'calendar.inbound', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf10b-list",
+      "name": "Inbound Sync Adayları",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "={{ '__N8N_SUPABASE_URL__/rest/v1/calendar_sync_states?select=calendar_connection_id,full_sync_required&status=in.(idle,full_sync_required,error)&or=(sync_requested_at.not.is.null,last_successful_sync_at.is.null,last_successful_sync_at.lt.' + $now.minus({minutes: 5}).toISO() + ')&order=updated_at.asc&limit=__CALENDAR_SYNC_BATCH_SIZE__' }}"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf10b-schedule",
+      "name": "Her Beş Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

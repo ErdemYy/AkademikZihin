@@ -158,6 +158,73 @@ describe.sequential("Mock Google OAuth ve Calendar API", () => {
     ).rejects.toMatchObject({ code: "GOOGLE_TRANSIENT", retryable: true });
   });
 
+  it("tam ve artımlı sync pagination, cancelled ve 410 sözleşmesini uygular", async () => {
+    const firstId = "abcdef1234567901";
+    const secondId = "abcdef1234567902";
+    await fetch(`${mock.baseUrl}/__mock/remote-event`, {
+      body: JSON.stringify({ calendarId, event: { ...event, id: firstId } }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    await fetch(`${mock.baseUrl}/__mock/remote-event`, {
+      body: JSON.stringify({ calendarId, event: { ...event, id: secondId } }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    const client = new GoogleCalendarClient(accessToken);
+    const firstPage = await client.listEvents(calendarId, { maxResults: 1 });
+    expect(firstPage.items).toHaveLength(1);
+    expect(firstPage.nextPageToken).toBeDefined();
+    const finalPage = await client.listEvents(calendarId, {
+      maxResults: 50,
+      pageToken: firstPage.nextPageToken,
+    });
+    expect(finalPage.nextSyncToken).toMatch(/^sync-/u);
+    await fetch(`${mock.baseUrl}/__mock/remote-event`, {
+      body: JSON.stringify({
+        calendarId,
+        event: { ...event, id: secondId, status: "cancelled" },
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    const incremental = await client.listEvents(calendarId, {
+      syncToken: finalPage.nextSyncToken,
+    });
+    expect(incremental.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: secondId, status: "cancelled" })]),
+    );
+    await expect(client.listEvents(calendarId, { syncToken: "expired" })).rejects.toMatchObject({
+      code: "GOOGLE_SYNC_TOKEN_EXPIRED",
+    });
+  });
+
+  it("CalendarList, FreeBusy ve watch/stop mock uçlarını ayrıntı sızdırmadan çalıştırır", async () => {
+    const client = new GoogleCalendarClient(accessToken);
+    const calendars = await client.listCalendars();
+    expect(calendars).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: calendarId, accessRole: "owner" })]),
+    );
+    const busy = await client.queryFreeBusy({
+      calendarIds: [calendarId],
+      timeMax: "2026-07-21T00:00:00.000Z",
+      timeMin: "2026-07-20T00:00:00.000Z",
+      timeZone: "Europe/Istanbul",
+    });
+    expect(busy[calendarId]?.busy).toHaveLength(1);
+    expect(JSON.stringify(busy)).not.toContain("summary");
+    expect(JSON.stringify(busy)).not.toContain("attendees");
+    const watched = await client.watchEvents({
+      address: "https://example.test/api/webhooks/google-calendar",
+      calendarId,
+      channelId: "channel-00000000000000000000000000000001",
+      expiration: Date.now() + 60_000,
+      token: "raw-channel-token-not-recorded",
+    });
+    expect(watched.resourceId).toMatch(/^resource-/u);
+    await expect(client.stopChannel(watched.id, watched.resourceId)).resolves.toBeNull();
+  });
+
   it("zaman aşımını güvenli ve retryable hata olarak döndürür", async () => {
     const timeoutClient = new GoogleCalendarClient(accessToken, scenarioFetch("timeout"));
     await expect(timeoutClient.getCalendar(calendarId)).rejects.toMatchObject({

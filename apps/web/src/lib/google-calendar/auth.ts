@@ -4,10 +4,11 @@ import { jwtVerify } from "jose";
 
 import { getGoogleCalendarEnvironment } from "./env";
 
-export const verifyCalendarGatewayRequest = async (input: {
+export const verifyCalendarWorkflowRequest = async (input: {
   authorization: string | null;
-  jobId: string;
+  subject: string;
   requestId: string | null;
+  workflow: "calendar.freebusy" | "calendar.inbound" | "calendar.outbound" | "calendar.watch";
 }): Promise<{ requestId: string; workerId: string }> => {
   if (!input.authorization?.startsWith("Bearer ") || !input.requestId)
     throw new Error("CALENDAR_GATEWAY_AUTH_REQUIRED");
@@ -29,10 +30,25 @@ export const verifyCalendarGatewayRequest = async (input: {
     typeof expiresAt !== "number" ||
     expiresAt - issuedAt < 1 ||
     expiresAt - issuedAt > environment.N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS ||
-    payload.sub !== input.jobId ||
+    payload.sub !== input.subject ||
     payload.jti !== input.requestId ||
-    payload.workflow !== "calendar.outbound"
+    payload.workflow !== input.workflow
   )
     throw new Error("CALENDAR_GATEWAY_CLAIM_MISMATCH");
-  return { requestId: input.requestId, workerId: `wf10a:${input.requestId}`.slice(0, 100) };
+  return {
+    requestId: input.requestId,
+    workerId: `${input.workflow}:${input.requestId}`.slice(0, 100),
+  };
 };
+
+export const verifyCalendarGatewayRequest = (input: {
+  authorization: string | null;
+  jobId: string;
+  requestId: string | null;
+}): Promise<{ requestId: string; workerId: string }> =>
+  verifyCalendarWorkflowRequest({
+    authorization: input.authorization,
+    requestId: input.requestId,
+    subject: input.jobId,
+    workflow: "calendar.outbound",
+  });

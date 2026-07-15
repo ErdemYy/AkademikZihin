@@ -1,8 +1,61 @@
 {
+  "active": false,
+  "connections": {
+    "Request Valid mi?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Supabase Atomik Ping",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Güvenli Hata Cevabı",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Request ve Claim Doğrula": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Request Valid mi?",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Secure Integration Ping": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Request ve Claim Doğrula",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Supabase Atomik Ping": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Başarı Cevabı",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": null,
   "id": "akademikzihin-wf00",
   "name": "WF-00 — Secure Integration Ping",
-  "description": null,
-  "active": false,
   "nodes": [
     {
       "id": "wf00-error-response",
@@ -107,7 +160,7 @@
       "id": "wf00-validate",
       "name": "Request ve Claim Doğrula",
       "parameters": {
-        "jsCode": "const input = $input.first().json;\nconst body = input.body;\nconst headers = input.headers ?? {};\nconst claims = input.jwtPayload ?? {};\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nconst idempotency = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;\nconst fail = (code, message, httpStatus) => [{ json: { valid: false, httpStatus, body: { ok: false, schemaVersion: '1', operation: 'integration.ping', requestId: uuid.test(body?.requestId ?? '') ? body.requestId : null, correlationId: uuid.test(body?.correlationId ?? '') ? body.correlationId : null, error: { code, message, retryable: false } } } }];\nif (!body || typeof body !== 'object') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (body.schemaVersion !== '1' || claims.schema_version !== '1') return fail('AUTOMATION_UNSUPPORTED_SCHEMA', 'İstek bilgileri geçersiz.', 422);\nif (body.operation !== 'integration.ping' || claims.workflow !== 'integration.ping') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (!uuid.test(body.requestId) || !uuid.test(body.correlationId) || !uuid.test(body.nonce) || !uuid.test(body.user?.id)) return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (!idempotency.test(body.idempotencyKey ?? '')) return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (body.context?.source !== 'web' || typeof body.context?.locale !== 'string' || typeof body.context?.timezone !== 'string') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (body.payload?.message !== 'AkademikZihin integration check') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nconst nowMs = Date.now();\nconst issuedAtMs = Date.parse(body.issuedAt);\nif (!Number.isFinite(issuedAtMs) || issuedAtMs < nowMs - 120000 || issuedAtMs > nowMs + 30000) return fail('AUTOMATION_REPLAY_REJECTED', 'İstek güvenlik doğrulamasından geçmedi.', 409);\nconst now = Math.floor(nowMs / 1000);\nconst audienceOk = claims.aud === 'akademikzihin-n8n' || (Array.isArray(claims.aud) && claims.aud.includes('akademikzihin-n8n'));\nif (claims.iss !== 'akademikzihin-web' || !audienceOk || claims.sub !== body.user.id || claims.jti !== body.requestId) return fail('AUTOMATION_AUTH_FAILED', 'İstek güvenlik doğrulamasından geçmedi.', 401);\nif (!Number.isInteger(claims.iat) || !Number.isInteger(claims.nbf) || !Number.isInteger(claims.exp) || claims.nbf > now || claims.exp <= now || claims.exp - claims.iat < 1 || claims.exp - claims.iat > 120) return fail('AUTOMATION_AUTH_FAILED', 'İstek güvenlik doğrulamasından geçmedi.', 401);\nif (headers['x-request-id'] !== body.requestId || headers['x-correlation-id'] !== body.correlationId || headers['x-idempotency-key'] !== body.idempotencyKey) return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nconst canonicalize = (value) => Array.isArray(value) ? value.map(canonicalize) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, nested]) => nested !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([key, nested]) => [key, canonicalize(nested)])) : value;\nconst canonical = JSON.stringify(canonicalize({ operation: body.operation.trim(), payload: body.payload, schemaVersion: body.schemaVersion, userId: body.user.id }));\nconst sha256 = (ascii) => { const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount)); const maxWord = 2 ** 32; let result = ''; const words = []; const asciiBitLength = ascii.length * 8; let hash = sha256.h = sha256.h || []; const k = sha256.k = sha256.k || []; let primeCounter = k.length; const isComposite = {}; for (let candidate = 2; primeCounter < 64; candidate += 1) { if (!isComposite[candidate]) { for (let multiple = candidate * candidate; multiple < 313; multiple += candidate) isComposite[multiple] = candidate; hash[primeCounter] = (candidate ** 0.5 * maxWord) | 0; k[primeCounter++] = (candidate ** (1 / 3) * maxWord) | 0; } } ascii += '\\x80'; while (ascii.length % 64 !== 56) ascii += '\\x00'; for (let i = 0; i < ascii.length; i += 1) words[i >> 2] |= ascii.charCodeAt(i) << ((3 - i) % 4) * 8; words.push((asciiBitLength / maxWord) | 0, asciiBitLength); for (let j = 0; j < words.length;) { const w = words.slice(j, j += 16); const oldHash = hash.slice(0); hash = hash.slice(0, 8); for (let i = 0; i < 64; i += 1) { const w15 = w[i - 15]; const w2 = w[i - 2]; const a = hash[0]; const e = hash[4]; const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] + (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0); const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2])); hash = [(temp1 + temp2) | 0, a, hash[1], hash[2], (hash[3] + temp1) | 0, e, hash[5], hash[6]]; } for (let i = 0; i < 8; i += 1) hash[i] = (hash[i] + oldHash[i]) | 0; } for (let i = 0; i < 8; i += 1) for (let j = 3; j + 1; j -= 1) result += ((hash[i] >> (j * 8)) & 255).toString(16).padStart(2, '0'); return result; };\nreturn [{ json: { valid: true, rpcBody: { p_user_id: body.user.id, p_request_id: body.requestId, p_correlation_id: body.correlationId, p_idempotency_key: body.idempotencyKey, p_nonce: body.nonce, p_payload_sha256: sha256(canonical), p_expires_at: new Date(nowMs + 7 * 24 * 60 * 60 * 1000).toISOString(), p_execution_id: String($execution.id ?? '') } } }];"
+        "jsCode": "const input = $input.first().json;\nconst body = input.body;\nconst headers = input.headers ?? {};\nconst claims = input.jwtPayload ?? {};\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nconst idempotency = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;\nconst fail = (code, message, httpStatus) => [{ json: { valid: false, httpStatus, body: { ok: false, schemaVersion: '1', operation: 'integration.ping', requestId: uuid.test(body?.requestId ?? '') ? body.requestId : null, correlationId: uuid.test(body?.correlationId ?? '') ? body.correlationId : null, error: { code, message, retryable: false } } } }];\nif (!body || typeof body !== 'object') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (body.schemaVersion !== '1' || claims.schema_version !== '1') return fail('AUTOMATION_UNSUPPORTED_SCHEMA', 'İstek bilgileri geçersiz.', 422);\nif (body.operation !== 'integration.ping' || claims.workflow !== 'integration.ping') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (!uuid.test(body.requestId) || !uuid.test(body.correlationId) || !uuid.test(body.nonce) || !uuid.test(body.user?.id)) return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (!idempotency.test(body.idempotencyKey ?? '')) return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (body.context?.source !== 'web' || typeof body.context?.locale !== 'string' || typeof body.context?.timezone !== 'string') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nif (body.payload?.message !== 'AkademikZihin integration check') return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nconst nowMs = Date.now();\nconst issuedAtMs = Date.parse(body.issuedAt);\nif (!Number.isFinite(issuedAtMs) || issuedAtMs < nowMs - 120000 || issuedAtMs > nowMs + 30000) return fail('AUTOMATION_REPLAY_REJECTED', 'İstek güvenlik doğrulamasından geçmedi.', 409);\nconst now = Math.floor(nowMs / 1000);\nconst audienceOk = claims.aud === '__CALENDAR_GATEWAY_JWT_ISSUER__' || (Array.isArray(claims.aud) && claims.aud.includes('__CALENDAR_GATEWAY_JWT_ISSUER__'));\nif (claims.iss !== 'akademikzihin-web' || !audienceOk || claims.sub !== body.user.id || claims.jti !== body.requestId) return fail('AUTOMATION_AUTH_FAILED', 'İstek güvenlik doğrulamasından geçmedi.', 401);\nif (!Number.isInteger(claims.iat) || !Number.isInteger(claims.nbf) || !Number.isInteger(claims.exp) || claims.nbf > now || claims.exp <= now || claims.exp - claims.iat < 1 || claims.exp - claims.iat > 120) return fail('AUTOMATION_AUTH_FAILED', 'İstek güvenlik doğrulamasından geçmedi.', 401);\nif (headers['x-request-id'] !== body.requestId || headers['x-correlation-id'] !== body.correlationId || headers['x-idempotency-key'] !== body.idempotencyKey) return fail('AUTOMATION_INVALID_REQUEST', 'İstek bilgileri geçersiz.', 400);\nconst canonicalize = (value) => Array.isArray(value) ? value.map(canonicalize) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, nested]) => nested !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([key, nested]) => [key, canonicalize(nested)])) : value;\nconst canonical = JSON.stringify(canonicalize({ operation: body.operation.trim(), payload: body.payload, schemaVersion: body.schemaVersion, userId: body.user.id }));\nconst sha256 = (ascii) => { const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount)); const maxWord = 2 ** 32; let result = ''; const words = []; const asciiBitLength = ascii.length * 8; let hash = sha256.h = sha256.h || []; const k = sha256.k = sha256.k || []; let primeCounter = k.length; const isComposite = {}; for (let candidate = 2; primeCounter < 64; candidate += 1) { if (!isComposite[candidate]) { for (let multiple = candidate * candidate; multiple < 313; multiple += candidate) isComposite[multiple] = candidate; hash[primeCounter] = (candidate ** 0.5 * maxWord) | 0; k[primeCounter++] = (candidate ** (1 / 3) * maxWord) | 0; } } ascii += '\\x80'; while (ascii.length % 64 !== 56) ascii += '\\x00'; for (let i = 0; i < ascii.length; i += 1) words[i >> 2] |= ascii.charCodeAt(i) << ((3 - i) % 4) * 8; words.push((asciiBitLength / maxWord) | 0, asciiBitLength); for (let j = 0; j < words.length;) { const w = words.slice(j, j += 16); const oldHash = hash.slice(0); hash = hash.slice(0, 8); for (let i = 0; i < 64; i += 1) { const w15 = w[i - 15]; const w2 = w[i - 2]; const a = hash[0]; const e = hash[4]; const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] + (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0); const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2])); hash = [(temp1 + temp2) | 0, a, hash[1], hash[2], (hash[3] + temp1) | 0, e, hash[5], hash[6]]; } for (let i = 0; i < 8; i += 1) hash[i] = (hash[i] + oldHash[i]) | 0; } for (let i = 0; i < 8; i += 1) for (let j = 3; j + 1; j -= 1) result += ((hash[i] >> (j * 8)) & 255).toString(16).padStart(2, '0'); return result; };\nreturn [{ json: { valid: true, rpcBody: { p_user_id: body.user.id, p_request_id: body.requestId, p_correlation_id: body.correlationId, p_idempotency_key: body.idempotencyKey, p_nonce: body.nonce, p_payload_sha256: sha256(canonical), p_expires_at: new Date(nowMs + 7 * 24 * 60 * 60 * 1000).toISOString(), p_execution_id: String($execution.id ?? '') } } }];"
       },
       "position": [-520, 0],
       "type": "n8n-nodes-base.code",
@@ -135,59 +188,7 @@
       "webhookId": "akademikzihin-secure-integration-ping"
     }
   ],
-  "connections": {
-    "Request Valid mi?": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Supabase Atomik Ping",
-            "type": "main"
-          }
-        ],
-        [
-          {
-            "index": 0,
-            "node": "Güvenli Hata Cevabı",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Request ve Claim Doğrula": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Request Valid mi?",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Secure Integration Ping": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Request ve Claim Doğrula",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Supabase Atomik Ping": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Başarı Cevabı",
-            "type": "main"
-          }
-        ]
-      ]
-    }
-  },
+  "pinData": {},
   "settings": {
     "errorWorkflow": "akademikzihin-wf12",
     "executionOrder": "v1",
@@ -196,12 +197,5 @@
     "saveManualExecutions": false,
     "timezone": "Europe/Istanbul"
   },
-  "nodeGroups": [],
-  "pinData": {},
-  "sourceWorkflowId": null,
-  "tags": [],
-  "versionMetadata": {
-    "name": null,
-    "description": null
-  }
+  "tags": []
 }

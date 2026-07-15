@@ -1,8 +1,8 @@
 # AkademikZihin Web
 
-## Google Calendar giden senkronizasyonu
+## Google Calendar iki yönlü senkronizasyonu
 
-`/settings/integrations` Google OAuth bağlantısı ve revoke/resync işlemlerini sunar. OAuth callback, token vault ve `/api/internal/calendar/sync` gateway'i server-only'dir. Ders programı, ödev ve sınav listeleri yalnız güvenli senkronizasyon metadata'sını ve Google HTTPS bağlantısını gösterir; secret veya provider hata gövdesi tarayıcıya gönderilmez. Yerel ve production kurulumu için [`../../docs/google-calendar.md`](../../docs/google-calendar.md) belgesine bakın.
+`/settings/integrations` Google OAuth, outbound/inbound durum, tam/artımlı sync isteği, push/polling bilgisi ve incremental FreeBusy iznini sunar. `/settings/integrations/google-calendar/conflicts` güvenli snapshot'larla açık onaylı çözüm ekranıdır. OAuth callback, token kasaları, push receiver ve `/api/internal/calendar/connections/*` gateway'leri server-only'dir. Kişisel etkinlik ayrıntısı, sync token, channel token veya provider hata gövdesi tarayıcıya gönderilmez. Yerel ve production kurulumu için [`../../docs/google-calendar.md`](../../docs/google-calendar.md) belgesine bakın.
 
 ## Telegram bağlantı ekranı
 
@@ -29,7 +29,7 @@ pnpm dev:web
 
 - Genel: `/`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
 - Auth callback: `/auth/callback`, `/auth/confirm`
-- Korumalı: `/dashboard`, `/courses`, `/courses/[id]`, `/schedule`, `/assignments`, `/exams`, `/settings`, `/settings/integrations`
+- Korumalı: `/dashboard`, `/courses`, `/courses/[id]`, `/schedule`, `/assignments`, `/exams`, `/settings`, `/settings/integrations`, `/settings/integrations/google-calendar/conflicts`
 
 Next.js `proxy.ts`, Supabase tokenını yeniler; korumalı route'ları oturumsuz kullanıcılar için login sayfasına yönlendirir. Sayfa ve server action katmanı ayrıca güncel kullanıcıyı `getUser()` ile doğrular.
 

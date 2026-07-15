@@ -1,6 +1,6 @@
 # Güvenlik
 
-## FAZ 6A Google OAuth ve token güvenliği
+## FAZ 6B Google OAuth, sync ve uygunluk güvenliği
 
 - Authorization Code + PKCE S256 kullanılır; state 256-bit, tek kullanımlık, süreli ve veritabanında yalnız hash olarak aranır.
 - Yalnız `calendar.app.created` scope'u istenir. OAuth client secret ve token exchange tarayıcıya taşınmaz.
@@ -10,6 +10,12 @@
 - Google hata gövdeleri, Authorization header'ı ve tokenlar loglanmaz. Kullanıcı yalnız allowlist hata kodu ve güvenli Türkçe mesaj görür.
 - ETag `If-Match` haricî değişikliğin sessizce ezilmesini engeller. 412 conflict otomatik overwrite edilmez.
 - Development/production OAuth istemcileri, encryption key'leri ve gateway secret'ları ayrıdır. Encryption key backup'tan ayrı saklanır.
+- `nextSyncToken` ayrı associated data ile AES-256-GCM şifrelenir; public tabloda yalnız token mevcut bayrağı bulunur.
+- Uygunluk izni incremental ve kullanıcı eylemlidir; yalnız `calendar.freebusy` + `calendar.calendarlist.readonly` eklenir. Reddetme `calendar.app.created` outbound akışını bozmaz.
+- Watch raw channel tokenı hiç saklanmaz; yalnız SHA-256 hash'i vardır. Push channel ID + token hash + resource ID doğrular, message number'ı yalnız replay/idempotency sinyali olarak kullanır ve ham header loglamaz.
+- Kişisel takvim event body'leri okunmaz. CalendarList yalnız ad/access role; FreeBusy yalnız UTC busy aralığı verir. Cache şemasında kişisel event içerik kolonu yoktur.
+- Inbound yalnız dedicated calendar ve doğrulanmış extended property mapping'lerinde güvenli alanları işler. Remote delete yerel silme yapmaz; recurring instance/program değişikliği açık çakışmadır.
+- Çakışma tablosu browser'a doğrudan update vermez. Server action user ID'yi oturumdan türetir ve Google ETag'i çözümden hemen önce yeniden doğrular.
 
 ## FAZ 5 Telegram ve AI güvenliği
 

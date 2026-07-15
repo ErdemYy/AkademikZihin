@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { errorState } from "@/lib/action-state";
 import { AutomationClientError, createPingRequest, sendPingRequest } from "@/lib/automation";
 import { GoogleCalendarClient } from "@/lib/google-calendar/client";
+import { refreshCalendarFreeBusy } from "@/lib/google-calendar/freebusy";
 import { getGoogleAccessToken } from "@/lib/google-calendar/token-vault";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -160,6 +161,49 @@ export async function resyncGoogleCalendar(): Promise<void> {
   revalidatePath("/assignments");
   revalidatePath("/exams");
   revalidatePath("/schedule");
+}
+
+export async function requestCalendarInboundSyncAction(formData: FormData): Promise<void> {
+  await requireAuthenticatedUser();
+  const connectionId = automationRequestIdSchema.parse(formData.get("connectionId"));
+  const forceFull = formData.get("mode") === "full";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_calendar_inbound_sync", {
+    p_connection_id: connectionId,
+    p_force_full: forceFull,
+  });
+  if (error) throw error;
+  revalidatePath("/settings/integrations");
+}
+
+export async function refreshCalendarAvailabilityAction(formData: FormData): Promise<void> {
+  const user = await requireAuthenticatedUser();
+  const connectionId = automationRequestIdSchema.parse(formData.get("connectionId"));
+  const supabase = await createClient();
+  const { data: connection, error } = await supabase
+    .from("calendar_connections")
+    .select("id")
+    .eq("id", connectionId)
+    .eq("user_id", user.id)
+    .single();
+  if (error) throw error;
+  await refreshCalendarFreeBusy({ connectionId: connection.id, requestId: crypto.randomUUID() });
+  revalidatePath("/settings/integrations");
+}
+
+export async function saveCalendarBusySourcesAction(formData: FormData): Promise<void> {
+  await requireAuthenticatedUser();
+  const connectionId = automationRequestIdSchema.parse(formData.get("connectionId"));
+  const sourceIds = formData
+    .getAll("sourceId")
+    .map((value) => automationRequestIdSchema.parse(value));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_calendar_busy_source_selection", {
+    p_connection_id: connectionId,
+    p_source_ids: sourceIds,
+  });
+  if (error) throw error;
+  revalidatePath("/settings/integrations");
 }
 
 export async function revokeGoogleCalendarConnection(formData: FormData): Promise<void> {

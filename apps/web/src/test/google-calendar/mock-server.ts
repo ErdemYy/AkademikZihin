@@ -4,9 +4,20 @@ import { pathToFileURL } from "node:url";
 
 interface StoredEvent {
   body: Record<string, unknown>;
+  deleted?: boolean;
   etag: string;
   id: string;
+  sequence: number;
   updated: string;
+}
+
+interface StoredChannel {
+  address: string;
+  expiration: number;
+  id: string;
+  messageNumber: number;
+  resourceId: string;
+  token: string;
 }
 
 export interface MockGoogleRequest {
@@ -35,6 +46,8 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
   const authorizationCodes = new Map<string, { challenge: string; scope: string }>();
   const calendars = new Map<string, { id: string; summary: string; timeZone: string }>();
   const events = new Map<string, StoredEvent>();
+  const channels = new Map<string, StoredChannel>();
+  let changeSequence = 0;
 
   const server = createServer(async (request, response) => {
     const origin = `http://${request.headers.host ?? "127.0.0.1"}`;
@@ -56,9 +69,58 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
       requests.length = 0;
       calendars.clear();
       events.clear();
+      channels.clear();
+      changeSequence = 0;
       record(204);
       response.writeHead(204);
       return response.end();
+    }
+
+    if (url.pathname === "/__mock/remote-event" && method === "POST") {
+      const body = JSON.parse(await readBody(request)) as {
+        calendarId: string;
+        event: Record<string, unknown> & { id: string; status?: string };
+      };
+      const key = `${body.calendarId}:${body.event.id}`;
+      const previous = events.get(key);
+      changeSequence += 1;
+      events.set(key, {
+        body: body.event,
+        deleted: body.event.status === "cancelled",
+        etag: `"etag-${changeSequence + 1}"`,
+        id: body.event.id,
+        sequence: changeSequence,
+        updated: new Date().toISOString(),
+      });
+      record(previous ? 200 : 201);
+      return json(response, previous ? 200 : 201, { ok: true });
+    }
+
+    if (url.pathname === "/__mock/push" && method === "POST") {
+      const body = JSON.parse(await readBody(request)) as {
+        channelId: string;
+        messageNumber?: number;
+      };
+      const channel = channels.get(body.channelId);
+      if (!channel) {
+        record(404);
+        return error(response, 404, "CHANNEL_NOT_FOUND");
+      }
+      const messageNumber = body.messageNumber ?? channel.messageNumber + 1;
+      channel.messageNumber = Math.max(channel.messageNumber, messageNumber);
+      const pushed = await fetch(channel.address, {
+        headers: {
+          "X-Goog-Channel-Expiration": new Date(channel.expiration).toUTCString(),
+          "X-Goog-Channel-Id": channel.id,
+          "X-Goog-Channel-Token": channel.token,
+          "X-Goog-Message-Number": String(messageNumber),
+          "X-Goog-Resource-Id": channel.resourceId,
+          "X-Goog-Resource-State": "exists",
+        },
+        method: "POST",
+      });
+      record(200);
+      return json(response, 200, { status: pushed.status });
     }
 
     if (scenario === "timeout") return;
@@ -133,6 +195,48 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
       return error(response, 401, "UNAUTHORIZED");
     }
 
+    if (url.pathname === "/calendar/v3/users/me/calendarList" && method === "GET") {
+      const items = [...calendars.values()].map((calendar) => ({
+        accessRole: "owner",
+        id: calendar.id,
+        summary: calendar.summary,
+      }));
+      record(200);
+      return json(response, 200, { items });
+    }
+
+    if (url.pathname === "/calendar/v3/freeBusy" && method === "POST") {
+      const body = JSON.parse(await readBody(request)) as {
+        items: { id: string }[];
+        timeMax: string;
+        timeMin: string;
+      };
+      const calendarsResponse = Object.fromEntries(
+        body.items.map(({ id }) => [
+          id,
+          {
+            busy: [
+              {
+                end: new Date(Date.parse(body.timeMin) + 60 * 60_000).toISOString(),
+                start: new Date(Date.parse(body.timeMin) + 30 * 60_000).toISOString(),
+              },
+            ],
+          },
+        ]),
+      );
+      record(200);
+      return json(response, 200, { calendars: calendarsResponse });
+    }
+
+    if (url.pathname === "/calendar/v3/channels/stop" && method === "POST") {
+      const body = JSON.parse(await readBody(request)) as { id: string; resourceId: string };
+      const channel = channels.get(body.id);
+      if (channel?.resourceId === body.resourceId) channels.delete(body.id);
+      record(204);
+      response.writeHead(204);
+      return response.end();
+    }
+
     if (url.pathname === "/calendar/v3/calendars" && method === "POST") {
       const body = JSON.parse(await readBody(request)) as { summary: string; timeZone: string };
       const id = `calendar-${randomUUID()}@group.calendar.google.com`;
@@ -162,6 +266,29 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
       }
     }
 
+    const watchMatch = /^\/calendar\/v3\/calendars\/([^/]+)\/events\/watch$/u.exec(url.pathname);
+    if (watchMatch && method === "POST") {
+      const calendarId = decodeURIComponent(watchMatch[1]!);
+      if (!calendars.has(calendarId)) {
+        record(404);
+        return error(response, 404, "NOT_FOUND");
+      }
+      const body = JSON.parse(await readBody(request)) as {
+        address: string;
+        expiration: number;
+        id: string;
+        token: string;
+      };
+      const resourceId = `resource-${randomUUID()}`;
+      channels.set(body.id, { ...body, messageNumber: 0, resourceId });
+      record(200);
+      return json(response, 200, {
+        expiration: String(body.expiration),
+        id: body.id,
+        resourceId,
+      });
+    }
+
     const eventsMatch = /^\/calendar\/v3\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/u.exec(
       url.pathname,
     );
@@ -182,7 +309,14 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
           record(409);
           return error(response, 409, "DUPLICATE");
         }
-        const stored = { body, etag: '"etag-1"', id, updated: new Date().toISOString() };
+        changeSequence += 1;
+        const stored = {
+          body,
+          etag: '"etag-1"',
+          id,
+          sequence: changeSequence,
+          updated: new Date().toISOString(),
+        };
         events.set(key, stored);
         if (scenario === "insert-response-loss") {
           record(200);
@@ -198,12 +332,42 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
         });
       }
       if (!pathEventId) {
+        if (method === "GET") {
+          const syncToken = url.searchParams.get("syncToken");
+          if (syncToken === "expired" || syncToken === "sync-expired") {
+            record(410);
+            return error(response, 410, "GONE");
+          }
+          const since = syncToken?.startsWith("sync-") ? Number(syncToken.slice(5)) : 0;
+          const all = [...events.entries()]
+            .filter(([key, event]) => key.startsWith(`${calendarId}:`) && event.sequence > since)
+            .map(([, event]) => ({
+              ...event.body,
+              etag: event.etag,
+              htmlLink: `https://calendar.google.com/calendar/event?eid=${event.id}`,
+              iCalUID: `${event.id}@google.com`,
+              id: event.id,
+              ...(event.deleted ? { status: "cancelled" } : {}),
+              updated: event.updated,
+            }));
+          const offset = Number(url.searchParams.get("pageToken") ?? 0);
+          const maximum = Number(url.searchParams.get("maxResults") ?? 250);
+          const items = all.slice(offset, offset + maximum);
+          const nextOffset = offset + items.length;
+          record(200);
+          return json(response, 200, {
+            items,
+            ...(nextOffset < all.length
+              ? { nextPageToken: String(nextOffset) }
+              : { nextSyncToken: `sync-${changeSequence}` }),
+          });
+        }
         record(400);
         return error(response, 400, "EVENT_ID_REQUIRED");
       }
       const key = `${calendarId}:${pathEventId}`;
       const stored = events.get(key);
-      if (!stored) {
+      if (!stored || stored.deleted) {
         record(404);
         return error(response, 404, "NOT_FOUND");
       }
@@ -225,6 +389,8 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
       if (method === "PUT") {
         stored.body = JSON.parse(await readBody(request)) as Record<string, unknown>;
         stored.etag = '"etag-2"';
+        changeSequence += 1;
+        stored.sequence = changeSequence;
         stored.updated = new Date().toISOString();
         record(200);
         return json(response, 200, {
@@ -236,7 +402,10 @@ export async function startMockGoogleServer(options: { host?: string; port?: num
         });
       }
       if (method === "DELETE") {
-        events.delete(key);
+        changeSequence += 1;
+        stored.deleted = true;
+        stored.sequence = changeSequence;
+        stored.updated = new Date().toISOString();
         record(204);
         response.writeHead(204);
         return response.end();

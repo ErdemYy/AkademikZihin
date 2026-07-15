@@ -164,15 +164,47 @@ const googleEncryptionKeySchema = z.string().regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcg
 export const googleCalendarEnvironmentSchema = z.object({
   GOOGLE_CALENDAR_API_BASE_URL: z.url(),
   GOOGLE_CALENDAR_ASSIGNMENT_BLOCK_MINUTES: positiveIntegerFromEnvironment(5, 240),
+  GOOGLE_CALENDAR_BUSY_CACHE_TTL_MINUTES: positiveIntegerFromEnvironment(1, 1440).default(15),
+  GOOGLE_CALENDAR_BUSY_WINDOW_DAYS: positiveIntegerFromEnvironment(1, 90).default(14),
   GOOGLE_CALENDAR_AUTH_URL: z.url(),
   GOOGLE_CALENDAR_DEFAULT_EXAM_DURATION_MINUTES: positiveIntegerFromEnvironment(15, 720),
   GOOGLE_CALENDAR_NAME: z.string().trim().min(1).max(200),
+  GOOGLE_CALENDAR_INBOUND_PAGE_SIZE: positiveIntegerFromEnvironment(1, 2500).default(250),
+  GOOGLE_CALENDAR_POLL_INTERVAL_MINUTES: positiveIntegerFromEnvironment(1, 1440).default(5),
   GOOGLE_CALENDAR_REQUEST_TIMEOUT_MS: positiveIntegerFromEnvironment(100, 60_000),
   GOOGLE_CALENDAR_TIMEZONE: z.literal(DEFAULT_TIMEZONE),
   GOOGLE_CALENDAR_TOKEN_URL: z.url(),
+  GOOGLE_CALENDAR_WATCH_RENEWAL_LEAD_MINUTES: positiveIntegerFromEnvironment(5, 10080).default(
+    1440,
+  ),
+  GOOGLE_CALENDAR_WEBHOOK_URL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .url()
+      .refine((value) => value.startsWith("https://"), {
+        message: "Google Calendar webhook URL HTTPS olmalıdır.",
+      })
+      .optional(),
+  ),
   GOOGLE_CLIENT_ID: z.string().trim().min(10).max(512),
   GOOGLE_CLIENT_SECRET: secretValueSchema,
   GOOGLE_OAUTH_REDIRECT_URI: z.url(),
+  GOOGLE_OAUTH_AVAILABILITY_SCOPES: z
+    .string()
+    .default(
+      "https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    )
+    .transform((value) => [...new Set(value.trim().split(/\s+/u))].sort())
+    .pipe(
+      z
+        .array(
+          z.enum([
+            "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+            "https://www.googleapis.com/auth/calendar.freebusy",
+          ]),
+        )
+        .length(2),
+    ),
   GOOGLE_OAUTH_SCOPES: z
     .string()
     .trim()

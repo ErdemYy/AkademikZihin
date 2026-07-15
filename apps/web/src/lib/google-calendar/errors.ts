@@ -6,6 +6,7 @@ export type GoogleCalendarErrorCode =
   | "GOOGLE_INVALID_RESPONSE"
   | "GOOGLE_QUOTA_EXCEEDED"
   | "GOOGLE_REAUTHORIZATION_REQUIRED"
+  | "GOOGLE_SYNC_TOKEN_EXPIRED"
   | "GOOGLE_TIMEOUT"
   | "GOOGLE_TRANSIENT"
   | "GOOGLE_UNAVAILABLE";
@@ -30,6 +31,7 @@ export const safeGoogleErrorMessage = (code: GoogleCalendarErrorCode): string =>
     GOOGLE_INVALID_RESPONSE: "Google Calendar geçersiz bir yanıt döndürdü.",
     GOOGLE_QUOTA_EXCEEDED: "Google Calendar istek limiti geçici olarak aşıldı.",
     GOOGLE_REAUTHORIZATION_REQUIRED: "Google Calendar bağlantısının yenilenmesi gerekiyor.",
+    GOOGLE_SYNC_TOKEN_EXPIRED: "Google Calendar artımlı senkronizasyon belirteci yenilenmeli.",
     GOOGLE_TIMEOUT: "Google Calendar isteği zaman aşımına uğradı.",
     GOOGLE_TRANSIENT: "Google Calendar geçici bir hata döndürdü.",
     GOOGLE_UNAVAILABLE: "Google Calendar servisine ulaşılamadı.",
@@ -42,6 +44,7 @@ export const mapGoogleStatus = (status: number, providerCode?: string): GoogleCa
     return new GoogleCalendarError("GOOGLE_REAUTHORIZATION_REQUIRED", false, status);
   if (status === 403) return new GoogleCalendarError("GOOGLE_FORBIDDEN", false, status);
   if (status === 404) return new GoogleCalendarError("GOOGLE_EVENT_NOT_FOUND", false, status);
+  if (status === 410) return new GoogleCalendarError("GOOGLE_SYNC_TOKEN_EXPIRED", false, status);
   if (status === 412) return new GoogleCalendarError("GOOGLE_CONFLICT", false, status);
   if (status === 429) return new GoogleCalendarError("GOOGLE_QUOTA_EXCEEDED", true, status);
   if (status >= 500) return new GoogleCalendarError("GOOGLE_TRANSIENT", true, status);

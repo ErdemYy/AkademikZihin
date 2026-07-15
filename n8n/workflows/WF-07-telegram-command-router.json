@@ -1,163 +1,225 @@
 {
+  "active": false,
+  "connections": {
+    "Komut Cevabını Formatla": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Telegram Komut Cevabı",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Komut Context": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Komut Cevabını Formatla",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Link Token Claim": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Web Onayı Mesajı",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Link Token Var mı?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Link Token Claim",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Komut Context",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Web Onayı Mesajı": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Telegram Komut Cevabı",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Workflow Input": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Link Token Var mı?",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Claims one-time link tokens and renders deterministic private-chat commands.",
   "id": "akademikzihin-wf07",
   "name": "WF-07 — Telegram Command Router",
-  "description": "Claims one-time link tokens and renders deterministic private-chat commands.",
-  "active": false,
   "nodes": [
     {
-      "id": "wf07-trigger",
-      "name": "Workflow Input",
-      "type": "n8n-nodes-base.executeWorkflowTrigger",
-      "typeVersion": 1.1,
-      "position": [-720, 0],
-      "parameters": { "inputSource": "passthrough" }
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf07-claim",
+      "name": "Link Token Claim",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_token: $json.startToken, p_telegram_user_id: $json.telegramUserId, p_telegram_chat_id: $json.telegramChatId, p_username: $json.username, p_display_name: $json.displayName } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/claim_telegram_link_token"
+      },
+      "position": [-260, -140],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf07-context",
+      "name": "Komut Context",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_telegram_user_id: $json.telegramUserId } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/get_telegram_command_context"
+      },
+      "position": [-260, 140],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf07-format",
+      "name": "Komut Cevabını Formatla",
+      "parameters": {
+        "jsCode": "const source=$('Workflow Input').first().json; const c=$json; const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); let text=''; if(!c.linked){text=source.command==='start'?'AkademikZihin’e hoş geldiniz. Web uygulamasında Ayarlar → Entegrasyonlar bölümünden tek kullanımlık bağlantı oluşturun.':'Bu komutu kullanmadan önce web uygulamasından Telegram hesabınızı bağlayın.';} else { const command=source.command; if(command==='yardim'||command==='start') text='<b>Komutlar</b>\n/bugun /dersler /odevler /sinavlar /plan /baglanti /iptal'; else if(command==='baglanti') text='✅ Telegram hesabınız AkademikZihin’e bağlı.'; else if(command==='dersler') text='<b>Dersler</b>\n'+(c.courses.length?c.courses.map(x=>'• '+esc(x.code?x.code+' — '+x.name:x.name)).join('\n'):'Aktif ders yok.'); else if(command==='odevler') text='<b>Açık ödevler</b>\n'+(c.assignments.length?c.assignments.map(x=>'• '+esc(x.title)).join('\n'):'Açık ödev yok.'); else if(command==='sinavlar') text='<b>Yaklaşan sınavlar</b>\n'+(c.exams.length?c.exams.map(x=>'• '+esc(x.title)+' — '+new Date(x.examAt).toLocaleString('tr-TR',{timeZone:c.timezone})).join('\n'):'Yaklaşan sınav yok.'); else if(command==='bugun'||command==='plan') text='<b>Akademik plan</b>\n'+[...c.assignments.map(x=>'📝 '+esc(x.title)),...c.exams.map(x=>'📚 '+esc(x.title))].slice(0,20).join('\n')||'Yaklaşan kayıt yok.'; else if(command==='iptal') text='Bekleyen bir işlem varsa ön izlemedeki Reddet düğmesini kullanın.'; else text='Komut tanınmadı. /yardim yazabilirsiniz.'; } return [{json:{chatId:source.telegramChatId,text}}];"
+      },
+      "position": [-20, 140],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
     },
     {
       "id": "wf07-is-link",
       "name": "Link Token Var mı?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [-500, 0],
       "parameters": {
         "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "wf07-link-condition",
+              "leftValue": "={{ $json.command === 'start' && /^[A-Za-z0-9_-]{32}$/.test($json.startToken ?? '') }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
           "options": {
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict",
             "version": 2
-          },
-          "conditions": [
-            {
-              "id": "wf07-link-condition",
-              "leftValue": "={{ $json.command === 'start' && /^[A-Za-z0-9_-]{32}$/.test($json.startToken ?? '') }}",
-              "rightValue": "",
-              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
-            }
-          ],
-          "combinator": "and"
+          }
         },
         "options": {}
-      }
-    },
-    {
-      "id": "wf07-claim",
-      "name": "Link Token Claim",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [-260, -140],
-      "parameters": {
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "supabaseApi",
-        "method": "POST",
-        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/claim_telegram_link_token",
-        "sendBody": true,
-        "contentType": "json",
-        "specifyBody": "json",
-        "jsonBody": "={{ { p_token: $json.startToken, p_telegram_user_id: $json.telegramUserId, p_telegram_chat_id: $json.telegramChatId, p_username: $json.username, p_display_name: $json.displayName } }}",
-        "options": {}
       },
-      "credentials": {
-        "supabaseApi": {
-          "id": "akademikzihin-local-supabase",
-          "name": "AkademikZihin Local Supabase"
-        }
-      }
+      "position": [-500, 0],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
     },
     {
       "id": "wf07-link-message",
       "name": "Web Onayı Mesajı",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [-20, -140],
       "parameters": {
         "jsCode": "const source = $('Workflow Input').first().json; return [{json:{chatId:source.telegramChatId,text:'✅ Telegram hesabı bulundu. Güvenli eşleştirmeyi tamamlamak için web uygulamasındaki <b>Onayla</b> düğmesine basın.'}}];"
-      }
-    },
-    {
-      "id": "wf07-context",
-      "name": "Komut Context",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [-260, 140],
-      "parameters": {
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "supabaseApi",
-        "method": "POST",
-        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/get_telegram_command_context",
-        "sendBody": true,
-        "contentType": "json",
-        "specifyBody": "json",
-        "jsonBody": "={{ { p_telegram_user_id: $json.telegramUserId } }}",
-        "options": {}
       },
-      "credentials": {
-        "supabaseApi": {
-          "id": "akademikzihin-local-supabase",
-          "name": "AkademikZihin Local Supabase"
-        }
-      }
-    },
-    {
-      "id": "wf07-format",
-      "name": "Komut Cevabını Formatla",
+      "position": [-20, -140],
       "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [-20, 140],
-      "parameters": {
-        "jsCode": "const source=$('Workflow Input').first().json; const c=$json; const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); let text=''; if(!c.linked){text=source.command==='start'?'AkademikZihin’e hoş geldiniz. Web uygulamasında Ayarlar → Entegrasyonlar bölümünden tek kullanımlık bağlantı oluşturun.':'Bu komutu kullanmadan önce web uygulamasından Telegram hesabınızı bağlayın.';} else { const command=source.command; if(command==='yardim'||command==='start') text='<b>Komutlar</b>\n/bugun /dersler /odevler /sinavlar /plan /baglanti /iptal'; else if(command==='baglanti') text='✅ Telegram hesabınız AkademikZihin’e bağlı.'; else if(command==='dersler') text='<b>Dersler</b>\n'+(c.courses.length?c.courses.map(x=>'• '+esc(x.code?x.code+' — '+x.name:x.name)).join('\n'):'Aktif ders yok.'); else if(command==='odevler') text='<b>Açık ödevler</b>\n'+(c.assignments.length?c.assignments.map(x=>'• '+esc(x.title)).join('\n'):'Açık ödev yok.'); else if(command==='sinavlar') text='<b>Yaklaşan sınavlar</b>\n'+(c.exams.length?c.exams.map(x=>'• '+esc(x.title)+' — '+new Date(x.examAt).toLocaleString('tr-TR',{timeZone:c.timezone})).join('\n'):'Yaklaşan sınav yok.'); else if(command==='bugun'||command==='plan') text='<b>Akademik plan</b>\n'+[...c.assignments.map(x=>'📝 '+esc(x.title)),...c.exams.map(x=>'📚 '+esc(x.title))].slice(0,20).join('\n')||'Yaklaşan kayıt yok.'; else if(command==='iptal') text='Bekleyen bir işlem varsa ön izlemedeki Reddet düğmesini kullanın.'; else text='Komut tanınmadı. /yardim yazabilirsiniz.'; } return [{json:{chatId:source.telegramChatId,text}}];"
-      }
+      "typeVersion": 2
     },
     {
+      "credentials": {
+        "telegramApi": {
+          "id": "akademikzihin-telegram-bot",
+          "name": "AkademikZihin Telegram Bot"
+        }
+      },
       "id": "wf07-send",
       "name": "Telegram Komut Cevabı",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [240, 0],
       "parameters": {
-        "resource": "message",
-        "operation": "sendMessage",
-        "chatId": "={{ $json.chatId }}",
-        "text": "={{ $json.text }}",
         "additionalFields": {
           "appendAttribution": false,
-          "parse_mode": "HTML",
-          "disable_web_page_preview": true
-        }
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        },
+        "chatId": "={{ $json.chatId }}",
+        "operation": "sendMessage",
+        "resource": "message",
+        "text": "={{ $json.text }}"
       },
-      "credentials": {
-        "telegramApi": { "id": "akademikzihin-telegram-bot", "name": "AkademikZihin Telegram Bot" }
-      }
+      "position": [240, 0],
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2
+    },
+    {
+      "id": "wf07-trigger",
+      "name": "Workflow Input",
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "position": [-720, 0],
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1
     }
   ],
-  "connections": {
-    "Workflow Input": { "main": [[{ "node": "Link Token Var mı?", "type": "main", "index": 0 }]] },
-    "Link Token Var mı?": {
-      "main": [
-        [{ "node": "Link Token Claim", "type": "main", "index": 0 }],
-        [{ "node": "Komut Context", "type": "main", "index": 0 }]
-      ]
-    },
-    "Link Token Claim": { "main": [[{ "node": "Web Onayı Mesajı", "type": "main", "index": 0 }]] },
-    "Web Onayı Mesajı": {
-      "main": [[{ "node": "Telegram Komut Cevabı", "type": "main", "index": 0 }]]
-    },
-    "Komut Context": {
-      "main": [[{ "node": "Komut Cevabını Formatla", "type": "main", "index": 0 }]]
-    },
-    "Komut Cevabını Formatla": {
-      "main": [[{ "node": "Telegram Komut Cevabı", "type": "main", "index": 0 }]]
-    }
-  },
+  "pinData": {},
   "settings": {
-    "executionOrder": "v1",
     "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
     "saveManualExecutions": false
   },
-  "staticData": null,
-  "meta": { "templateCredsSetupCompleted": true },
-  "pinData": {},
-  "versionId": "70000000-0000-4000-8000-000000000007",
   "tags": []
 }

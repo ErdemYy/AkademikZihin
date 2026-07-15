@@ -4,6 +4,33 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-10B",
+      "file": "WF-10B-google-calendar-inbound-synchronizer.json",
+      "id": "akademikzihin-wf10b",
+      "name": "WF-10B — Google Calendar Inbound Synchronizer",
+      "requiredCredentials": ["AkademikZihin Calendar Gateway JWT", "AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-10C",
+      "file": "WF-10C-google-calendar-watch-channel-manager.json",
+      "id": "akademikzihin-wf10c",
+      "name": "WF-10C — Google Calendar Watch Channel Manager",
+      "requiredCredentials": ["AkademikZihin Calendar Gateway JWT", "AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-10D",
+      "file": "WF-10D-google-calendar-freebusy-refresh.json",
+      "id": "akademikzihin-wf10d",
+      "name": "WF-10D — Google Calendar FreeBusy Refresh",
+      "requiredCredentials": ["AkademikZihin Calendar Gateway JWT", "AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-10A",
       "file": "WF-10A-google-calendar-outbound-dispatcher.json",
       "id": "akademikzihin-wf10a",

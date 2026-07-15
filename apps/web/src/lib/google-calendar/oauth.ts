@@ -8,6 +8,10 @@ import { getGoogleCalendarEnvironment } from "./env";
 import { GoogleCalendarError, mapGoogleStatus } from "./errors";
 
 export const REQUIRED_GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
+export const AVAILABILITY_GOOGLE_SCOPES = [
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+  "https://www.googleapis.com/auth/calendar.freebusy",
+] as const;
 
 export const createOAuthState = (): string => randomBytes(32).toString("base64url");
 export const hashOAuthState = (state: string): string =>
@@ -36,6 +40,7 @@ export const safeIntegrationRedirect = (value: string | null | undefined): strin
 export const buildAuthorizationUrl = (input: {
   challenge: string;
   firstConnection: boolean;
+  purpose?: "availability" | "base";
   state: string;
 }): URL => {
   const environment = getGoogleCalendarEnvironment();
@@ -48,9 +53,12 @@ export const buildAuthorizationUrl = (input: {
     include_granted_scopes: "true",
     redirect_uri: environment.GOOGLE_OAUTH_REDIRECT_URI,
     response_type: "code",
-    scope: environment.GOOGLE_OAUTH_SCOPES.join(" "),
+    scope: [
+      ...environment.GOOGLE_OAUTH_SCOPES,
+      ...(input.purpose === "availability" ? environment.GOOGLE_OAUTH_AVAILABILITY_SCOPES : []),
+    ].join(" "),
     state: input.state,
-    ...(input.firstConnection ? { prompt: "consent" } : {}),
+    ...(input.firstConnection || input.purpose === "availability" ? { prompt: "consent" } : {}),
   }).toString();
   return url;
 };
@@ -140,3 +148,5 @@ export const parseGrantedScopes = (scope: string): string[] =>
   [...new Set(scope.split(/\s+/u).filter(Boolean))].sort();
 export const hasRequiredScope = (scopes: readonly string[]): boolean =>
   scopes.includes(REQUIRED_GOOGLE_SCOPE);
+export const hasAvailabilityScopes = (scopes: readonly string[]): boolean =>
+  AVAILABILITY_GOOGLE_SCOPES.every((scope) => scopes.includes(scope));

@@ -1,6 +1,6 @@
 # Test Stratejisi
 
-## FAZ 6A test matrisi
+## FAZ 6B test matrisi
 
 - 60 pgTAP kontrolü: tablo/indeks/constraint, RLS/FORCE RLS/grant, OAuth state tüketimi, token vault sınırı, outbox, claim, retry, revoke ve iki kullanıcı izolasyonu.
 - Unit: PKCE/state/scope/redirect, AES-256-GCM/tamper, entity-event mapping, RRULE, deterministik ID/hash, retry jitter, JWT claim ve redaction.
@@ -8,6 +8,10 @@
 - Playwright: kayıt ve Google OAuth bağlantısı, ders/program/ödev/sınav giden sync, durum/link erişilebilirliği, tekrar deneme ve revoke; desktop Chromium ve Pixel 7.
 - n8n: `pnpm n8n:test:calendar-outbound` WF-10A source/import/readiness, JWT credential referansı, server-only gateway ve secret taramasını doğrular.
 - CI: browser static bundle ve workflow export'larında server secret/token marker taraması yapılır.
+- Toplam 240 pgTAP kontrolü: yeni state/conflict/watch/busy tabloları, FORCE RLS/GRANT, sync lock, encrypted token, 410 temizliği, push duplicate ve iki kullanıcı izolasyonu.
+- Unit/integration: exact syncToken pagination parametreleri, final-page token, 410, cancelled, ETag 412, safe mapping hash, recurring ayrımı, CalendarList/FreeBusy gizliliği, watch/stop ve JWT workflow claim'leri.
+- Playwright: outbound sonrası tam inbound, polling kartı, conflict route/aksiyonları, axe, console hatası ve mock Google akışı. Desktop Chromium ve mevcut responsive Pixel 7 paketi korunur.
+- n8n: WF-10B/C/D schedule, minimum Supabase seçimi, workflow-specific JWT, internal gateway, WF-12 ve workflow token taraması.
 
 Canlı Google testi varsayılan kalite kapısının parçası değildir; yalnız ayrı development OAuth credential'ı ve açık operatör onayıyla smoke test olarak yürütülür ve mock sonucu canlı test diye raporlanmaz.
 

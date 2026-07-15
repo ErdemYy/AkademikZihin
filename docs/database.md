@@ -1,6 +1,6 @@
 # Veritabanı
 
-## FAZ 6A Calendar tabloları ve outbox
+## FAZ 6B Calendar tabloları, outbox ve inbound state
 
 | Tablo | Şema / amaç | Browser erişimi |
 | --- | --- | --- |
@@ -9,6 +9,14 @@
 | `calendar_oauth_states` | public API'de grant verilmeyen süreli state/hash metadata'sı | yok; yalnız dar RPC |
 | `calendar_events` | entity-provider ID/ETag/sync durumu | authenticated yalnız kendi satırını okur |
 | `calendar_sync_jobs` | transactional outbox, retry ve worker lock | authenticated yalnız kendi satırını okur |
+| `calendar_sync_states` | calendar başına full/incremental durum, polling/push ve worker lock | authenticated yalnız kendi metadata'sını okur |
+| `calendar_sync_state_secrets` | private AES-GCM `nextSyncToken` ciphertext'i | yok |
+| `calendar_sync_conflicts` | güvenli alan snapshot/hash/ETag ve açık çözüm durumu | authenticated yalnız kendi satırını okur; update yok |
+| `calendar_watch_channels` | channel ID, token hash, resource ID, expiry/message metadata | kullanıcı yalnız sınırlı durum/expiry kolonlarını okur |
+| `calendar_busy_sources` | CalendarList ad/access role ve kullanıcı seçimi | authenticated yalnız kendi satırını okur; mutation RPC |
+| `calendar_busy_blocks` | yalnız UTC başlangıç/bitiş, hash ve kısa cache expiry | authenticated yalnız kendi satırını okur |
+
+Yeni public tablolar explicit GRANT + RLS + FORCE RLS kullanır. Dispatch/open sorgularında kısmi indeksler vardır. `claim_calendar_sync_state` stale-lock recovery ve `FOR UPDATE SKIP LOCKED` ile tek worker sağlar. 410 yalnız private tokenı silip state'i full-sync-required yapar; mapping/entity silmez. Conflict snapshot'larında açıklama/attendee yoktur; busy blok şemasında title/summary/description/location/attendee kolonu bulunmaz.
 
 Akademik tablolardaki trigger yalnız aktif bağlantı varsa aynı transaction içinde outbox işi oluşturur. Polymorphic entity sahipliği trigger ile doğrulanır; tek canlı bağlantı ve tek aktif entity işi partial unique indekslerle korunur. Browser tabloları yazamaz, private token tablosuna hiçbir exposed rol erişemez. Worker işlemleri sabit `search_path`, dar execute grant, satır kilidi ve `SKIP LOCKED` kullanan `SECURITY DEFINER` RPC'lerdedir.
 

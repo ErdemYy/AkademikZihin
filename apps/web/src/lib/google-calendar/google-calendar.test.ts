@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { verifyCalendarGatewayRequest } from "./auth";
+import { verifyCalendarGatewayRequest, verifyCalendarWorkflowRequest } from "./auth";
+import { GoogleCalendarClient } from "./client";
 import { decryptSecret, encryptedEnvelopeSchema, encryptSecret } from "./encryption";
 import { resetGoogleCalendarEnvironmentForTests } from "./env";
 import { mapGoogleStatus, redactSecrets } from "./errors";
@@ -27,6 +28,7 @@ import {
   parseGrantedScopes,
   safeIntegrationRedirect,
 } from "./oauth";
+import { hashSafeCalendarSnapshot, safeRemoteSnapshot } from "./safe-event";
 
 const encryptionKey = Buffer.alloc(32, 9).toString("base64url");
 const gatewaySecret = "calendar-gateway-test-secret-value-32";
@@ -91,6 +93,21 @@ describe("OAuth state ve PKCE", () => {
         state: "s",
       }).searchParams.has("prompt"),
     ).toBe(false);
+  });
+
+  it("uygunluk iznini yalnız açık kullanıcı eyleminde ve tam calendar kapsamı olmadan ister", () => {
+    const url = buildAuthorizationUrl({
+      challenge: "x".repeat(43),
+      firstConnection: false,
+      purpose: "availability",
+      state: "s",
+    });
+    const scopes = url.searchParams.get("scope")?.split(" ") ?? [];
+    expect(scopes).toContain("https://www.googleapis.com/auth/calendar.app.created");
+    expect(scopes).toContain("https://www.googleapis.com/auth/calendar.freebusy");
+    expect(scopes).toContain("https://www.googleapis.com/auth/calendar.calendarlist.readonly");
+    expect(scopes).not.toContain("https://www.googleapis.com/auth/calendar");
+    expect(url.searchParams.get("prompt")).toBe("consent");
   });
 
   it("open redirect girişlerini allowlist dışına çıkarmaz", () => {
@@ -334,6 +351,29 @@ describe("gateway güvenliği ve hata eşleme", () => {
     expect(mapGoogleStatus(429).retryable).toBe(true);
     expect(mapGoogleStatus(503).retryable).toBe(true);
     expect(mapGoogleStatus(403).retryable).toBe(false);
+    expect(mapGoogleStatus(410).code).toBe("GOOGLE_SYNC_TOKEN_EXPIRED");
+  });
+
+  it("inbound workflow JWT'sini doğru subject ve workflow claim'iyle sınırlar", async () => {
+    const subject = "10000000-0000-4000-8000-000000000001";
+    const now = Math.floor(Date.now() / 1000);
+    const token = await new SignJWT({ workflow: "calendar.inbound" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer("akademikzihin-n8n")
+      .setAudience("akademikzihin-calendar-gateway")
+      .setSubject(subject)
+      .setJti(subject)
+      .setIssuedAt(now)
+      .setExpirationTime(now + 60)
+      .sign(Buffer.from(gatewaySecret));
+    await expect(
+      verifyCalendarWorkflowRequest({
+        authorization: `Bearer ${token}`,
+        requestId: subject,
+        subject,
+        workflow: "calendar.inbound",
+      }),
+    ).resolves.toMatchObject({ requestId: subject });
   });
 
   it("token ve Authorization değerlerini hata metninden temizler", () => {
@@ -343,5 +383,47 @@ describe("gateway güvenliği ve hata eşleme", () => {
     expect(redacted).not.toContain("fixture-secret");
     expect(redacted).not.toContain("abc.def.ghi");
     expect(redacted).not.toContain("hidden");
+  });
+});
+
+describe("incremental list ve güvenli event sürümü", () => {
+  it("syncToken sayfalarında showDeleted/singleEvents parametrelerini sabit tutar", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [],
+          nextSyncToken: "sync-final",
+        }),
+        { headers: { "Content-Type": "application/json" }, status: 200 },
+      ),
+    );
+    const response = await new GoogleCalendarClient("access", fetchMock).listEvents("calendar", {
+      maxResults: 50,
+      pageToken: "page-2",
+      syncToken: "sync-1",
+    });
+    expect(response.nextSyncToken).toBe("sync-final");
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.searchParams.get("syncToken")).toBe("sync-1");
+    expect(url.searchParams.get("pageToken")).toBe("page-2");
+    expect(url.searchParams.get("showDeleted")).toBe("true");
+    expect(url.searchParams.get("singleEvents")).toBe("false");
+    expect(url.searchParams.has("timeMin")).toBe(false);
+  });
+
+  it("yalnız güvenli assignment alanlarını normalize edip deterministik hash üretir", () => {
+    const snapshot = safeRemoteSnapshot("assignment", {
+      etag: '"etag"',
+      id: "event-1",
+      location: "saklanmamalı",
+      start: { dateTime: "2026-07-20T12:00:00.000Z" },
+      summary: "Teslim: Problem seti",
+    });
+    expect(snapshot).toEqual({
+      location: null,
+      startAt: "2026-07-20T12:00:00.000Z",
+      title: "Problem seti",
+    });
+    expect(hashSafeCalendarSnapshot("assignment", snapshot!)).toMatch(/^[a-f0-9]{64}$/u);
   });
 });

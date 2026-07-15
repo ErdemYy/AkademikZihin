@@ -199,6 +199,97 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_busy_blocks: {
+        Row: {
+          busy_source_id: string
+          cache_expires_at: string
+          created_at: string
+          ends_at: string
+          id: string
+          source_hash: string
+          starts_at: string
+          user_id: string
+        }
+        Insert: {
+          busy_source_id: string
+          cache_expires_at: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          source_hash: string
+          starts_at: string
+          user_id: string
+        }
+        Update: {
+          busy_source_id?: string
+          cache_expires_at?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          source_hash?: string
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_busy_blocks_busy_source_id_fkey"
+            columns: ["busy_source_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_busy_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_busy_sources: {
+        Row: {
+          access_role: string
+          calendar_connection_id: string
+          created_at: string
+          display_name: string
+          id: string
+          last_error_code: string | null
+          last_refreshed_at: string | null
+          provider_calendar_id: string
+          selected: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_role: string
+          calendar_connection_id: string
+          created_at?: string
+          display_name: string
+          id?: string
+          last_error_code?: string | null
+          last_refreshed_at?: string | null
+          provider_calendar_id: string
+          selected?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_role?: string
+          calendar_connection_id?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          last_error_code?: string | null
+          last_refreshed_at?: string | null
+          provider_calendar_id?: string
+          selected?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_busy_sources_owner_fk"
+            columns: ["calendar_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       calendar_connections: {
         Row: {
           calendar_id: string | null
@@ -264,17 +355,22 @@ export type Database = {
       }
       calendar_events: {
         Row: {
+          base_hash: string | null
           calendar_connection_id: string
           created_at: string
           deleted_at: string | null
+          detached_at: string | null
           entity_id: string
           entity_type: string
           error_code: string | null
           error_message: string | null
           event_hash: string
           id: string
+          last_local_hash: string | null
           last_local_modified_at: string | null
           last_provider_modified_at: string | null
+          last_remote_hash: string | null
+          last_sync_origin: string
           last_synced_at: string | null
           provider: string
           provider_calendar_id: string
@@ -284,21 +380,27 @@ export type Database = {
           provider_ical_uid: string | null
           sync_direction: string
           sync_status: string
+          sync_suppressed_until: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          base_hash?: string | null
           calendar_connection_id: string
           created_at?: string
           deleted_at?: string | null
+          detached_at?: string | null
           entity_id: string
           entity_type: string
           error_code?: string | null
           error_message?: string | null
           event_hash: string
           id?: string
+          last_local_hash?: string | null
           last_local_modified_at?: string | null
           last_provider_modified_at?: string | null
+          last_remote_hash?: string | null
+          last_sync_origin?: string
           last_synced_at?: string | null
           provider?: string
           provider_calendar_id: string
@@ -308,21 +410,27 @@ export type Database = {
           provider_ical_uid?: string | null
           sync_direction?: string
           sync_status?: string
+          sync_suppressed_until?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          base_hash?: string | null
           calendar_connection_id?: string
           created_at?: string
           deleted_at?: string | null
+          detached_at?: string | null
           entity_id?: string
           entity_type?: string
           error_code?: string | null
           error_message?: string | null
           event_hash?: string
           id?: string
+          last_local_hash?: string | null
           last_local_modified_at?: string | null
           last_provider_modified_at?: string | null
+          last_remote_hash?: string | null
+          last_sync_origin?: string
           last_synced_at?: string | null
           provider?: string
           provider_calendar_id?: string
@@ -332,6 +440,7 @@ export type Database = {
           provider_ical_uid?: string | null
           sync_direction?: string
           sync_status?: string
+          sync_suppressed_until?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -353,6 +462,7 @@ export type Database = {
           expires_at: string
           id: string
           provider: string
+          purpose: string
           redirect_path: string | null
           state_hash: string
           status: string
@@ -366,6 +476,7 @@ export type Database = {
           expires_at: string
           id?: string
           provider?: string
+          purpose?: string
           redirect_path?: string | null
           state_hash: string
           status?: string
@@ -379,6 +490,7 @@ export type Database = {
           expires_at?: string
           id?: string
           provider?: string
+          purpose?: string
           redirect_path?: string | null
           state_hash?: string
           status?: string
@@ -386,6 +498,117 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      calendar_sync_conflicts: {
+        Row: {
+          base_hash: string | null
+          calendar_connection_id: string
+          calendar_event_id: string | null
+          conflict_type: string
+          created_at: string
+          detected_at: string
+          entity_id: string
+          entity_type: string
+          expires_at: string | null
+          id: string
+          ignored_at: string | null
+          local_hash: string | null
+          local_location: string | null
+          local_start_at: string | null
+          local_title: string | null
+          provider_event_id: string
+          reason_code: string
+          remote_etag: string | null
+          remote_hash: string | null
+          remote_location: string | null
+          remote_start_at: string | null
+          remote_title: string | null
+          resolution: string | null
+          resolution_claimed_at: string | null
+          resolution_claimed_by: string | null
+          resolved_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_hash?: string | null
+          calendar_connection_id: string
+          calendar_event_id?: string | null
+          conflict_type: string
+          created_at?: string
+          detected_at?: string
+          entity_id: string
+          entity_type: string
+          expires_at?: string | null
+          id?: string
+          ignored_at?: string | null
+          local_hash?: string | null
+          local_location?: string | null
+          local_start_at?: string | null
+          local_title?: string | null
+          provider_event_id: string
+          reason_code: string
+          remote_etag?: string | null
+          remote_hash?: string | null
+          remote_location?: string | null
+          remote_start_at?: string | null
+          remote_title?: string | null
+          resolution?: string | null
+          resolution_claimed_at?: string | null
+          resolution_claimed_by?: string | null
+          resolved_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_hash?: string | null
+          calendar_connection_id?: string
+          calendar_event_id?: string | null
+          conflict_type?: string
+          created_at?: string
+          detected_at?: string
+          entity_id?: string
+          entity_type?: string
+          expires_at?: string | null
+          id?: string
+          ignored_at?: string | null
+          local_hash?: string | null
+          local_location?: string | null
+          local_start_at?: string | null
+          local_title?: string | null
+          provider_event_id?: string
+          reason_code?: string
+          remote_etag?: string | null
+          remote_hash?: string | null
+          remote_location?: string | null
+          remote_start_at?: string | null
+          remote_title?: string | null
+          resolution?: string | null
+          resolution_claimed_at?: string | null
+          resolution_claimed_by?: string | null
+          resolved_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sync_conflicts_calendar_event_id_fkey"
+            columns: ["calendar_event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_sync_conflicts_owner_fk"
+            columns: ["calendar_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       calendar_sync_jobs: {
         Row: {
@@ -471,6 +694,139 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "calendar_sync_jobs"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_sync_states: {
+        Row: {
+          calendar_connection_id: string
+          created_at: string
+          delivery_mode: string
+          full_sync_required: boolean
+          id: string
+          last_change_count: number
+          last_error_at: string | null
+          last_error_code: string | null
+          last_full_sync_at: string | null
+          last_incremental_sync_at: string | null
+          last_successful_sync_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          provider_calendar_id: string
+          status: string
+          sync_requested_at: string | null
+          sync_token_present: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calendar_connection_id: string
+          created_at?: string
+          delivery_mode?: string
+          full_sync_required?: boolean
+          id?: string
+          last_change_count?: number
+          last_error_at?: string | null
+          last_error_code?: string | null
+          last_full_sync_at?: string | null
+          last_incremental_sync_at?: string | null
+          last_successful_sync_at?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          provider_calendar_id: string
+          status?: string
+          sync_requested_at?: string | null
+          sync_token_present?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calendar_connection_id?: string
+          created_at?: string
+          delivery_mode?: string
+          full_sync_required?: boolean
+          id?: string
+          last_change_count?: number
+          last_error_at?: string | null
+          last_error_code?: string | null
+          last_full_sync_at?: string | null
+          last_incremental_sync_at?: string | null
+          last_successful_sync_at?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          provider_calendar_id?: string
+          status?: string
+          sync_requested_at?: string | null
+          sync_token_present?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sync_states_owner_fk"
+            columns: ["calendar_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      calendar_watch_channels: {
+        Row: {
+          calendar_connection_id: string
+          channel_id: string
+          channel_token_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          last_message_number: number | null
+          last_notification_at: string | null
+          provider_calendar_id: string
+          resource_id: string
+          status: string
+          stopped_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calendar_connection_id: string
+          channel_id: string
+          channel_token_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          last_message_number?: number | null
+          last_notification_at?: string | null
+          provider_calendar_id: string
+          resource_id: string
+          status?: string
+          stopped_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calendar_connection_id?: string
+          channel_id?: string
+          channel_token_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_message_number?: number | null
+          last_notification_at?: string | null
+          provider_calendar_id?: string
+          resource_id?: string
+          status?: string
+          stopped_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_watch_channels_owner_fk"
+            columns: ["calendar_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -1041,6 +1397,50 @@ export type Database = {
         }
         Returns: string
       }
+      claim_calendar_sync_conflict: {
+        Args: {
+          p_conflict_id: string
+          p_lock_timeout_seconds?: number
+          p_worker_id: string
+        }
+        Returns: {
+          base_hash: string | null
+          calendar_connection_id: string
+          calendar_event_id: string | null
+          conflict_type: string
+          created_at: string
+          detected_at: string
+          entity_id: string
+          entity_type: string
+          expires_at: string | null
+          id: string
+          ignored_at: string | null
+          local_hash: string | null
+          local_location: string | null
+          local_start_at: string | null
+          local_title: string | null
+          provider_event_id: string
+          reason_code: string
+          remote_etag: string | null
+          remote_hash: string | null
+          remote_location: string | null
+          remote_start_at: string | null
+          remote_title: string | null
+          resolution: string | null
+          resolution_claimed_at: string | null
+          resolution_claimed_by: string | null
+          resolved_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calendar_sync_conflicts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_calendar_sync_job: {
         Args: {
           p_job_id: string
@@ -1113,6 +1513,41 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_calendar_sync_state: {
+        Args: {
+          p_connection_id: string
+          p_force_full?: boolean
+          p_lock_timeout_seconds?: number
+          p_worker_id: string
+        }
+        Returns: {
+          calendar_connection_id: string
+          created_at: string
+          delivery_mode: string
+          full_sync_required: boolean
+          id: string
+          last_change_count: number
+          last_error_at: string | null
+          last_error_code: string | null
+          last_full_sync_at: string | null
+          last_incremental_sync_at: string | null
+          last_successful_sync_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          provider_calendar_id: string
+          status: string
+          sync_requested_at: string | null
+          sync_token_present: boolean
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calendar_sync_states"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_telegram_link_token: {
         Args: {
           p_display_name?: string
@@ -1123,11 +1558,31 @@ export type Database = {
         }
         Returns: Json
       }
+      cleanup_calendar_sync_metadata: { Args: never; Returns: Json }
       complete_automation_request: {
         Args: {
           p_request_id: string
           p_response_body: Json
           p_response_status_code: number
+        }
+        Returns: boolean
+      }
+      complete_calendar_inbound_sync: {
+        Args: {
+          p_change_count: number
+          p_next_sync_token_encrypted: Json
+          p_sync_state_id: string
+          p_token_key_version: number
+          p_was_full_sync: boolean
+          p_worker_id: string
+        }
+        Returns: boolean
+      }
+      complete_calendar_sync_conflict_resolution: {
+        Args: {
+          p_conflict_id: string
+          p_resolution: string
+          p_worker_id: string
         }
         Returns: boolean
       }
@@ -1183,6 +1638,7 @@ export type Database = {
           expires_at: string
           id: string
           provider: string
+          purpose: string
           redirect_path: string | null
           state_hash: string
           status: string
@@ -1226,6 +1682,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      fail_calendar_inbound_sync: {
+        Args: {
+          p_error_code: string
+          p_sync_state_id: string
+          p_token_expired?: boolean
+          p_worker_id: string
+        }
+        Returns: boolean
+      }
       fail_calendar_sync_job: {
         Args: {
           p_available_at?: string
@@ -1237,6 +1702,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      get_calendar_sync_token: {
+        Args: { p_sync_state_id: string }
+        Returns: Json
+      }
       get_google_calendar_secret: {
         Args: { p_connection_id: string }
         Returns: Json
@@ -1245,10 +1714,24 @@ export type Database = {
         Args: { p_telegram_user_id: number }
         Returns: Json
       }
+      ignore_calendar_sync_conflict: {
+        Args: { p_conflict_id: string }
+        Returns: boolean
+      }
       issue_calendar_oauth_state: {
         Args: {
           p_code_verifier_encrypted: Json
           p_expires_at: string
+          p_redirect_path: string
+          p_state_hash: string
+        }
+        Returns: string
+      }
+      issue_calendar_oauth_state_v2: {
+        Args: {
+          p_code_verifier_encrypted: Json
+          p_expires_at: string
+          p_purpose: string
           p_redirect_path: string
           p_state_hash: string
         }
@@ -1308,6 +1791,15 @@ export type Database = {
         }
         Returns: Json
       }
+      register_calendar_push_notification: {
+        Args: {
+          p_channel_id: string
+          p_channel_token_hash: string
+          p_message_number: number
+          p_resource_id: string
+        }
+        Returns: Json
+      }
       register_telegram_update: {
         Args: {
           p_content_hash?: string
@@ -1320,6 +1812,14 @@ export type Database = {
         Returns: Json
       }
       reject_telegram_connection: { Args: never; Returns: boolean }
+      request_calendar_inbound_sync: {
+        Args: { p_connection_id: string; p_force_full?: boolean }
+        Returns: string
+      }
+      resolve_calendar_sync_conflict: {
+        Args: { p_conflict_id: string; p_resolution: string }
+        Returns: boolean
+      }
       resolve_telegram_pending_action: {
         Args: {
           p_callback_token: string
@@ -1349,6 +1849,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      set_calendar_busy_source_selection: {
+        Args: { p_connection_id: string; p_source_ids: string[] }
+        Returns: number
       }
       store_google_calendar_connection: {
         Args: {

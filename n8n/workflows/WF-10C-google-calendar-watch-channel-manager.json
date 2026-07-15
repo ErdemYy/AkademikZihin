@@ -1,0 +1,141 @@
+{
+  "active": false,
+  "connections": {
+    "Aktif Bağlantılar": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Watch Gateway JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Saatlik": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Aktif Bağlantılar",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Watch Gateway JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Watch Gateway Çalıştır",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Yeni watch kanalı başarıyla açıldıktan sonra eski kanalı durduran yenileme yöneticisi; URL yoksa polling kullanır.",
+  "id": "akademikzihin-wf10c",
+  "name": "WF-10C — Google Calendar Watch Channel Manager",
+  "nodes": [
+    {
+      "id": "wf10c-call",
+      "name": "Watch Gateway Çalıştır",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Aktif Bağlantılar').item.json.id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/calendar/connections/{{ $('Aktif Bağlantılar').item.json.id }}/watch"
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-calendar-gateway-jwt",
+          "name": "AkademikZihin Calendar Gateway JWT"
+        }
+      },
+      "id": "wf10c-jwt",
+      "name": "Watch Gateway JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: '__CALENDAR_GATEWAY_JWT_AUDIENCE__', sub: $json.id, jti: $json.id, workflow: 'calendar.watch', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf10c-list",
+      "name": "Aktif Bağlantılar",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/calendar_connections?select=id&status=eq.active&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf10c-schedule",
+      "name": "Saatlik",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

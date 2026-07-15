@@ -24,12 +24,14 @@ export function loadLocalSupabaseEnvironment() {
     }),
   );
   const apiUrl = values.API_URL ?? values.REST_URL?.replace(/\/rest\/v1\/?$/, "");
-  if (!apiUrl || !values.ANON_KEY)
+  const serviceRoleKey = values.SERVICE_ROLE_KEY ?? values.SECRET_KEY;
+  if (!apiUrl || !values.ANON_KEY || !serviceRoleKey)
     throw new Error("Yerel Supabase çalışma bilgileri alınamadı. Önce pnpm db:start çalıştırın.");
   return {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: values.ANON_KEY,
     NEXT_PUBLIC_SUPABASE_URL: apiUrl,
     SUPABASE_ANON_KEY: values.ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
     SUPABASE_URL: apiUrl,
   };
 }

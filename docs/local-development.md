@@ -1,8 +1,10 @@
 # Yerel Geliştirme
 
-## FAZ 6A anahtarsız Google Calendar testi
+## FAZ 6B anahtarsız Google Calendar testi
 
-`docs/google-calendar.md` içindeki mock sunucu OAuth, Calendar API, token rotation, response-loss recovery, conflict, quota, transient ve timeout davranışlarını canlı credential olmadan sağlar. Gerçek `.env` oluşturmayın; 32-byte base64url encryption key ile OAuth/client/gateway alanlarını yalnız process environment'a verin. Temel komutlar `pnpm --filter @akademikzihin/web mock:google-calendar`, `test:integration`, `E2E_GOOGLE_CALENDAR_MODE=mock test:e2e` ve `pnpm n8n:test:calendar-outbound` şeklindedir.
+`docs/google-calendar.md` içindeki mock sunucu OAuth, pagination/nextSyncToken, cancelled, 410, remote modify/delete, ETag 412, recurring master/instance, watch/stop/push ve FreeBusy davranışlarını canlı credential olmadan sağlar. Gerçek `.env` oluşturmayın; 32-byte base64url encryption key ile OAuth/client/gateway alanlarını yalnız process environment'a verin. `GOOGLE_CALENDAR_WEBHOOK_URL` boş bırakılırsa beklenen yerel mod polling'dir; canlı channel kurulmaz.
+
+Temel komutlar: `pnpm db:reset`, `pnpm db:test`, `pnpm --filter @akademikzihin/web test`, `test:integration`, `E2E_GOOGLE_CALENDAR_MODE=mock test:e2e`, `pnpm n8n:test:calendar-{outbound,inbound,conflicts,watch,freebusy}` ve `pnpm n8n:check-drift`.
 
 ## FAZ 5 anahtarsız entegrasyon testi
 

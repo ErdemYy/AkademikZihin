@@ -1,8 +1,15 @@
 # Yerel n8n
 
-## FAZ 6A Calendar dispatcher
+## FAZ 6B Calendar workflow'ları
 
-Production manifest WF-10A'yı içerir. `AkademikZihin Calendar Gateway JWT` (`jwtAuth`) credential'ı `N8N_CALENDAR_GATEWAY_JWT_SECRET` ile import edilir. Workflow Google tokenı veya Google credential'ı içermez; her çağrıda issuer/audience/sub/jti/exp/workflow claim'li kısa ömürlü HS256 JWT üretip `N8N_CALENDAR_GATEWAY_BASE_URL` üzerindeki server-only gateway'i çağırır. `pnpm n8n:test:calendar-outbound` validate/readiness sonrası dispatcher sözleşmesini test eder.
+Production manifest WF-10A'nın yanında WF-10B Inbound Synchronizer, WF-10C Watch Channel Manager ve WF-10D FreeBusy Refresh'i içerir. Hepsi `AkademikZihin Calendar Gateway JWT` credential'ıyla issuer/audience/sub/jti/exp/workflow claim'li kısa ömürlü HS256 JWT üretir. Workflow JSON'larında Google access/refresh/sync/channel tokenı veya Google credential'ı yoktur.
+
+- WF-10B push/manual isteklerini ve beş dakikalık polling fallback'i tam/artımlı inbound gateway'e taşır; atomik lock gateway RPC'sindedir.
+- WF-10C bağlantıları saatlik kontrol eder; gateway yalnız eksik veya yenileme eşiğindeki kanalı açar, yeni kanal başarılı olmadan eskisini durdurmaz. Public HTTPS URL yoksa polling döner.
+- WF-10D yalnız uygunluk scope'ları verilmiş bağlantıları çağırır; gateway CalendarList metadata'sını ve seçili kaynakların FreeBusy aralıklarını işler.
+- Üç workflow da WF-12'ye bağlıdır ve başarılı/hatalı execution body saklamaz.
+
+Doğrulama komutları: `pnpm n8n:test:calendar-inbound`, `pnpm n8n:test:calendar-conflicts`, `pnpm n8n:test:calendar-watch`, `pnpm n8n:test:calendar-freebusy`.
 
 ## FAZ 5 Telegram workflow işletimi
 

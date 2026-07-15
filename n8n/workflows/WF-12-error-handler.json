@@ -1,8 +1,32 @@
 {
+  "active": false,
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Hatayı Normalize Et ve Maskele",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Hatayı Normalize Et ve Maskele": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Sanitize Hata Logu Yaz",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": null,
   "id": "akademikzihin-wf12",
   "name": "WF-12 — Error Handler",
-  "description": null,
-  "active": false,
   "nodes": [
     {
       "id": "wf12-error-trigger",
@@ -47,30 +71,7 @@
       "typeVersion": 4.4
     }
   ],
-  "connections": {
-    "Error Trigger": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Hatayı Normalize Et ve Maskele",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Hatayı Normalize Et ve Maskele": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Sanitize Hata Logu Yaz",
-            "type": "main"
-          }
-        ]
-      ]
-    }
-  },
+  "pinData": {},
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "none",
@@ -78,12 +79,5 @@
     "saveManualExecutions": false,
     "timezone": "Europe/Istanbul"
   },
-  "nodeGroups": [],
-  "pinData": {},
-  "sourceWorkflowId": null,
-  "tags": [],
-  "versionMetadata": {
-    "name": null,
-    "description": null
-  }
+  "tags": []
 }

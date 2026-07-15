@@ -1,0 +1,141 @@
+{
+  "active": false,
+  "connections": {
+    "FreeBusy Gateway JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "FreeBusy Gateway Çalıştır",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her On Beş Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Uygunluk İzinli Bağlantılar",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Uygunluk İzinli Bağlantılar": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "FreeBusy Gateway JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Kullanıcının seçtiği takvimler için yalnız UTC meşgul aralıklarını kısa süreli cache'e yazar.",
+  "id": "akademikzihin-wf10d",
+  "name": "WF-10D — Google Calendar FreeBusy Refresh",
+  "nodes": [
+    {
+      "id": "wf10d-call",
+      "name": "FreeBusy Gateway Çalıştır",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Uygunluk İzinli Bağlantılar').item.json.id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/calendar/connections/{{ $('Uygunluk İzinli Bağlantılar').item.json.id }}/freebusy"
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-calendar-gateway-jwt",
+          "name": "AkademikZihin Calendar Gateway JWT"
+        }
+      },
+      "id": "wf10d-jwt",
+      "name": "FreeBusy Gateway JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: '__CALENDAR_GATEWAY_JWT_AUDIENCE__', sub: $json.id, jti: $json.id, workflow: 'calendar.freebusy', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf10d-list",
+      "name": "Uygunluk İzinli Bağlantılar",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/calendar_connections?select=id&status=eq.active&granted_scopes=cs.{https://www.googleapis.com/auth/calendar.freebusy,https://www.googleapis.com/auth/calendar.calendarlist.readonly}&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf10d-schedule",
+      "name": "Her On Beş Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

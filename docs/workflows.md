@@ -1,12 +1,15 @@
 # n8n Workflow'ları
 
-## FAZ 6A Calendar workflow'u
+## FAZ 6B Calendar workflow'ları
 
 | Kod | Amaç | Girdi / çıktı |
 | --- | --- | --- |
 | WF-10A | Google Calendar Outbound Dispatcher | Hazır outbox işi → JWT korumalı server gateway → sanitize sonuç logu |
+| WF-10B | Google Calendar Inbound Synchronizer | push/manual/polling adayı → JWT gateway → full/incremental/410 recovery |
+| WF-10C | Google Calendar Watch Channel Manager | aktif bağlantı → eksik/expiring kanal → yeni kanal → eski kanalı durdur |
+| WF-10D | Google Calendar FreeBusy Refresh | uygunluk izinli bağlantı → seçili kaynaklar → privacy-safe busy cache |
 
-WF-10A her dakika çalışır. Supabase'ten seçilen iş gateway içinde atomik claim edilir; n8n Google credential veya token taşımaz. Credential adı `AkademikZihin Calendar Gateway JWT`, source sürümü 1.0.0 ve error workflow'u WF-12'dir. `pnpm n8n:test:calendar-outbound` kaynak sözleşmesini, active/readiness durumunu ve secret içermediğini kontrol eder. Google'dan içe akış FAZ 6B kapsamındadır.
+WF-10A her dakika, WF-10B beş dakikada, WF-10C saatlik, WF-10D on beş dakikada çalışır. Atomik claim, sync token, Google çağrısı ve channel token gateway'dedir; n8n Google credential veya token taşımaz. Credential adı `AkademikZihin Calendar Gateway JWT`, source sürümleri 1.0.0 ve error workflow'ları WF-12'dir. Dört `n8n:test:calendar-*` komutu source/import/readiness, JWT claim'i, server-only gateway ve token taramasını doğrular.
 
 ## FAZ 5 Telegram workflow'ları
 

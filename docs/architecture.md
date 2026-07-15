@@ -1,8 +1,8 @@
 # Sistem Mimarisi
 
-## FAZ 6A Google Calendar sınırı
+## FAZ 6B Google Calendar sınırı
 
-Akademik CRUD aynı transaction'da outbox işi üretir. WF-10A yalnız iş kimliğini kısa ömürlü JWT ile Next.js internal gateway'e taşır; Google tokenları server-only encrypted vault'tan çıkmaz ve n8n'e verilmez. Gateway işi atomik claim eder, Google Calendar'a idempotent create/update/delete uygular ve ETag ile haricî değişikliği ezmeyi önler. Ayrıntı: [`google-calendar.md`](google-calendar.md).
+Akademik CRUD aynı transaction'da WF-10A outbox işi üretir. WF-10B yalnız ayrı AkademikZihin takviminde tam/artımlı inbound sync yapar; WF-10C watch lifecycle'ı, WF-10D seçili kaynakların FreeBusy cache'ini yönetir. n8n yalnız kimlik ve kısa ömürlü JWT taşır; access/refresh/sync/channel tokenları Next.js + private vault sınırından çıkmaz. Push yalnız doğrulanmış sync tetikleyicisidir ve polling fallback'i kaldırmaz. ETag/base-local-remote hash karşılaştırması otomatik overwrite'ı, suppression hash'i sync loop'unu engeller. Ayrıntı: [`google-calendar.md`](google-calendar.md).
 
 ## FAZ 5 Telegram görev akışı
 

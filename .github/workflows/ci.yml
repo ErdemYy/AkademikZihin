@@ -252,6 +252,12 @@ jobs:
         run: pnpm n8n:test:telegram
       - name: Calendar outbound dispatcher testi
         run: pnpm n8n:test:calendar-outbound
+      - name: Calendar inbound, conflict, watch ve FreeBusy workflow testleri
+        run: |
+          pnpm n8n:test:calendar-inbound
+          pnpm n8n:test:calendar-conflicts
+          pnpm n8n:test:calendar-watch
+          pnpm n8n:test:calendar-freebusy
       - name: Otomatik Error Workflow testi
         run: |
           pnpm n8n:test:error
@@ -263,9 +269,9 @@ jobs:
         run: |
           pnpm n8n:check-drift
           pnpm n8n:validate
-          ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' n8n/workflows n8n/tests
+          ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|nextSyncToken.{0,5}[A-Za-z0-9_-]{12,}|channel[_-]?token.{0,5}[A-Za-z0-9_-]{12,}' n8n/workflows n8n/tests
           if [ -d apps/web/.next/static ]; then
-            ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|mock-refresh-token' apps/web/.next/static
+            ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|mock-refresh-token|nextSyncToken|channelTokenHash' apps/web/.next/static
           fi
       - name: Chromium kur
         run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium

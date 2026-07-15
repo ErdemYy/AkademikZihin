@@ -6,6 +6,7 @@ import { getGoogleCalendarEnvironment } from "@/lib/google-calendar/env";
 import { GoogleCalendarError } from "@/lib/google-calendar/errors";
 import {
   exchangeAuthorizationCode,
+  hasAvailabilityScopes,
   hashOAuthState,
   hasRequiredScope,
   parseGrantedScopes,
@@ -50,6 +51,9 @@ export async function GET(request: Request) {
     const tokens = await exchangeAuthorizationCode(code, verifier);
     const scopes = parseGrantedScopes(tokens.scope ?? "");
     if (!hasRequiredScope(scopes)) throw new Error("GOOGLE_CALENDAR_SCOPE_MISSING");
+    if (storedState.purpose === "availability" && !hasAvailabilityScopes(scopes)) {
+      return redirectResult(request.url, redirectPath, "availability_denied");
+    }
     const { data: prepared, error: prepareError } = await admin.rpc(
       "prepare_google_calendar_connection",
       { p_user_id: user.id },

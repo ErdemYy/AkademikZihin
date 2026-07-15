@@ -12,14 +12,66 @@ const calendarSchema = z.object({
   timeZone: z.string(),
 });
 export type GoogleCalendarResponse = z.infer<typeof calendarSchema>;
+const eventDateSchema = z.object({
+  date: z.string().optional(),
+  dateTime: z.string().optional(),
+  timeZone: z.string().optional(),
+});
 const eventSchema = z.object({
   etag: z.string().min(1),
+  extendedProperties: z.object({ private: z.record(z.string(), z.string()).optional() }).optional(),
   htmlLink: z.string().url().optional(),
   iCalUID: z.string().optional(),
   id: z.string().min(1),
+  location: z.string().optional(),
+  originalStartTime: eventDateSchema.optional(),
+  recurrence: z.array(z.string()).optional(),
+  recurringEventId: z.string().optional(),
+  start: eventDateSchema.optional(),
+  status: z.enum(["cancelled", "confirmed", "tentative"]).optional(),
+  summary: z.string().optional(),
   updated: z.string().datetime({ offset: true }).optional(),
 });
 export type GoogleEventResponse = z.infer<typeof eventSchema>;
+const eventsListSchema = z.object({
+  items: z.array(eventSchema).default([]),
+  nextPageToken: z.string().min(1).optional(),
+  nextSyncToken: z.string().min(1).optional(),
+});
+export type GoogleEventsListResponse = z.infer<typeof eventsListSchema>;
+const calendarListSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        accessRole: z.string().min(1),
+        id: z.string().min(1),
+        summary: z.string().min(1),
+      }),
+    )
+    .default([]),
+  nextPageToken: z.string().min(1).optional(),
+});
+const freeBusySchema = z.object({
+  calendars: z.record(
+    z.string(),
+    z.object({
+      busy: z
+        .array(
+          z.object({
+            end: z.string().datetime({ offset: true }),
+            start: z.string().datetime({ offset: true }),
+          }),
+        )
+        .default([]),
+      errors: z.array(z.object({ reason: z.string().optional() })).optional(),
+    }),
+  ),
+});
+const watchSchema = z.object({
+  expiration: z.string().regex(/^\d+$/u).optional(),
+  id: z.string().min(1),
+  resourceId: z.string().min(1),
+});
 
 export class GoogleCalendarClient {
   public constructor(
@@ -104,6 +156,95 @@ export class GoogleCalendarClient {
       path: `calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
       schema: eventSchema,
     });
+  }
+
+  public async listEvents(
+    calendarId: string,
+    input: { pageToken?: string; syncToken?: string; maxResults?: number } = {},
+  ): Promise<GoogleEventsListResponse> {
+    const query = new URLSearchParams({
+      maxResults: String(input.maxResults ?? 250),
+      showDeleted: "true",
+      singleEvents: "false",
+      ...(input.pageToken ? { pageToken: input.pageToken } : {}),
+      ...(input.syncToken ? { syncToken: input.syncToken } : {}),
+    });
+    const value = await this.request({
+      method: "GET",
+      path: `calendars/${encodeURIComponent(calendarId)}/events?${query}`,
+      schema: eventsListSchema,
+    });
+    if (!value) throw new GoogleCalendarError("GOOGLE_INVALID_RESPONSE", false);
+    return value;
+  }
+
+  public async listCalendars(): Promise<z.infer<typeof calendarListSchema>["items"]> {
+    const calendars: z.infer<typeof calendarListSchema>["items"] = [];
+    let pageToken: string | undefined;
+    do {
+      const query = new URLSearchParams({ ...(pageToken ? { pageToken } : {}) });
+      const value = await this.request({
+        method: "GET",
+        path: `users/me/calendarList?${query}`,
+        schema: calendarListSchema,
+      });
+      if (!value) throw new GoogleCalendarError("GOOGLE_INVALID_RESPONSE", false);
+      calendars.push(...value.items);
+      pageToken = value.nextPageToken;
+    } while (pageToken);
+    return calendars;
+  }
+
+  public async queryFreeBusy(input: {
+    calendarIds: readonly string[];
+    timeMax: string;
+    timeMin: string;
+    timeZone: string;
+  }): Promise<z.infer<typeof freeBusySchema>["calendars"]> {
+    const value = await this.request({
+      body: {
+        items: input.calendarIds.slice(0, 50).map((id) => ({ id })),
+        timeMax: input.timeMax,
+        timeMin: input.timeMin,
+        timeZone: input.timeZone,
+      },
+      method: "POST",
+      path: "freeBusy",
+      schema: freeBusySchema,
+    });
+    if (!value) throw new GoogleCalendarError("GOOGLE_INVALID_RESPONSE", false);
+    return value.calendars;
+  }
+
+  public async watchEvents(input: {
+    address: string;
+    calendarId: string;
+    channelId: string;
+    expiration: number;
+    token: string;
+  }): Promise<z.infer<typeof watchSchema>> {
+    const value = await this.request({
+      body: {
+        address: input.address,
+        expiration: input.expiration,
+        id: input.channelId,
+        token: input.token,
+        type: "web_hook",
+      },
+      method: "POST",
+      path: `calendars/${encodeURIComponent(input.calendarId)}/events/watch`,
+      schema: watchSchema,
+    });
+    if (!value) throw new GoogleCalendarError("GOOGLE_INVALID_RESPONSE", false);
+    return value;
+  }
+
+  public stopChannel(channelId: string, resourceId: string): Promise<null> {
+    return this.request({
+      body: { id: channelId, resourceId },
+      method: "POST",
+      path: "channels/stop",
+    }) as Promise<null>;
   }
 
   public async insertEvent(

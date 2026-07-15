@@ -378,6 +378,9 @@ const activate = async () => {
     "akademikzihin-wf07",
     "akademikzihin-wf08",
     "akademikzihin-wf10a",
+    "akademikzihin-wf10b",
+    "akademikzihin-wf10c",
+    "akademikzihin-wf10d",
     "akademikzihin-wf00",
     "akademikzihin-wf05",
   ])
@@ -396,6 +399,9 @@ const deactivate = async () => {
     "akademikzihin-wf07",
     "akademikzihin-wf08",
     "akademikzihin-wf10a",
+    "akademikzihin-wf10b",
+    "akademikzihin-wf10c",
+    "akademikzihin-wf10d",
     "akademikzihin-wf12",
     "akademikzihin-wftest",
   ]) {
@@ -798,15 +804,23 @@ const readiness = async () => {
     "akademikzihin-wf07",
     "akademikzihin-wf08",
     "akademikzihin-wf10a",
+    "akademikzihin-wf10b",
+    "akademikzihin-wf10c",
+    "akademikzihin-wf10d",
   ])
     assert(active.includes(id), `${id} aktif değil.`);
   const wf00Entry = manifest.workflows.find((entry) => entry.code === "WF-00");
   const wf05Entry = manifest.workflows.find((entry) => entry.code === "WF-05");
-  const wf10aEntry = manifest.workflows.find((entry) => entry.code === "WF-10A");
-  assert(wf00Entry && wf05Entry && wf10aEntry, "WF-00, WF-05 veya WF-10A manifest girdisi eksik.");
+  const calendarEntries = ["WF-10A", "WF-10B", "WF-10C", "WF-10D"].map((code) =>
+    manifest.workflows.find((entry) => entry.code === code),
+  );
+  assert(
+    wf00Entry && wf05Entry && calendarEntries.every(Boolean),
+    "WF-00, WF-05 veya Calendar workflow manifest girdisi eksik.",
+  );
   const exported = normalizeWorkflow(exportOne(wf00Entry));
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
-  const calendarExported = normalizeWorkflow(exportOne(wf10aEntry));
+  const calendarExported = calendarEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   cleanupRuntime();
   assert(exported.settings?.errorWorkflow === "akademikzihin-wf12", "WF-12 bağlantısı yok.");
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
@@ -815,14 +829,17 @@ const readiness = async () => {
     "WF-00 JWT credential readiness başarısız.",
   );
   assert(
-    calendarExported.settings?.errorWorkflow === "akademikzihin-wf12" &&
-      calendarExported.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
-      calendarExported.nodes.some(
-        (node) =>
-          node.type === "n8n-nodes-base.jwt" &&
-          node.credentials?.jwtAuth?.name === "AkademikZihin Calendar Gateway JWT",
-      ),
-    "WF-10A schedule/JWT/WF-12 readiness başarısız.",
+    calendarExported.every(
+      (workflow) =>
+        workflow.settings?.errorWorkflow === "akademikzihin-wf12" &&
+        workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
+        workflow.nodes.some(
+          (node) =>
+            node.type === "n8n-nodes-base.jwt" &&
+            node.credentials?.jwtAuth?.name === "AkademikZihin Calendar Gateway JWT",
+        ),
+    ),
+    "WF-10A/B/C/D schedule/JWT/WF-12 readiness başarısız.",
   );
   assert(
     webhook?.parameters?.path === "akademikzihin/v1/integration/ping",
@@ -873,6 +890,48 @@ const calendarOutboundTest = async () => {
   console.log(
     "WF-10A outbound testi başarılı: schedule, minimum batch seçimi, kısa ömürlü JWT, Calendar Gateway ve WF-12 bağlantısı.",
   );
+};
+
+const calendarBidirectionalTest = async (code) => {
+  await health();
+  const expectations = {
+    "WF-10B": { path: "/inbound", workflow: "calendar.inbound" },
+    "WF-10C": { path: "/watch", workflow: "calendar.watch" },
+    "WF-10D": { path: "/freebusy", workflow: "calendar.freebusy" },
+  };
+  const expected = expectations[code];
+  assert(expected, `Bilinmeyen Calendar workflow testi: ${code}`);
+  const entry = manifest.workflows.find((candidate) => candidate.code === code);
+  assert(entry, `${code} manifest girdisi eksik.`);
+  const workflow = readWorkflow(entry.file);
+  const serialized = JSON.stringify(workflow);
+  assert(
+    workflow.settings?.errorWorkflow === "akademikzihin-wf12",
+    `${code} WF-12'ye bağlı değil.`,
+  );
+  assert(
+    workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger"),
+    `${code} Schedule Trigger eksik.`,
+  );
+  assert(
+    workflow.nodes.some(
+      (node) =>
+        node.type === "n8n-nodes-base.httpRequest" &&
+        String(node.parameters.url).includes(expected.path),
+    ),
+    `${code} Calendar Gateway çağrısı eksik.`,
+  );
+  assert(
+    serialized.includes(`workflow: '${expected.workflow}'`) &&
+      serialized.includes("__CALENDAR_GATEWAY_JWT_TTL_SECONDS__") &&
+      !serialized.match(
+        /(?:access|refresh|sync|channel)[_-]?token\s*[=:]\s*[A-Za-z0-9._~-]{12,}/iu,
+      ),
+    `${code} kısa ömürlü JWT veya secret taraması başarısız.`,
+  );
+  const active = n8nCli(["list:workflow", "--active=true"], { capture: true });
+  assert(active.includes(entry.id), `${code} aktif değil.`);
+  console.log(`${code} testi başarılı: schedule, minimum veri seçimi, JWT gateway ve WF-12.`);
 };
 
 const telegramFixtureTest = async () => {
@@ -1138,6 +1197,16 @@ try {
       break;
     case "test-calendar-outbound":
       await calendarOutboundTest();
+      break;
+    case "test-calendar-inbound":
+    case "test-calendar-conflicts":
+      await calendarBidirectionalTest("WF-10B");
+      break;
+    case "test-calendar-watch":
+      await calendarBidirectionalTest("WF-10C");
+      break;
+    case "test-calendar-freebusy":
+      await calendarBidirectionalTest("WF-10D");
       break;
     case "check-drift":
       drift();

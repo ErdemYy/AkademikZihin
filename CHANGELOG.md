@@ -6,6 +6,12 @@ Bu projedeki kayda değer değişiklikler bu dosyada belgelenir. Biçim [Keep a 
 
 ### Added
 
+- FAZ 6B şifreli `nextSyncToken`, sayfalı full/incremental inbound sync, 410 full-sync recovery ve tek-worker state lock'u eklendi.
+- Güvenli üç yönlü hash karşılaştırması, loop suppression, ETag/recurring/remote-delete çakışmaları ve açık onaylı çözüm ekranı eklendi.
+- Doğrulanmış Google push receiver, yeni-kanal-önce yenileme, polling fallback ve raw channel token saklamayan watch metadata'sı eklendi.
+- Artımlı `calendar.freebusy` + `calendar.calendarlist.readonly` izni, kullanıcı kaynak seçimi ve yalnız UTC busy aralıklarını tutan kısa cache eklendi.
+- WF-10B/WF-10C/WF-10D, pagination/410/cancelled/watch/FreeBusy mock'ları, 240 senaryolu pgTAP paketi ve genişletilmiş unit/integration/E2E/CI kontrolleri eklendi.
+
 - FAZ 6A Google OAuth Authorization Code + PKCE, minimum `calendar.app.created` scope ve AES-256-GCM token vault eklendi.
 - Kullanıcı/takvim/etkinlik metadata tabloları, transactional outbox, atomik claim/retry RPC'leri ve 60 senaryolu pgTAP paketi eklendi.
 - WF-10A outbound dispatcher, kısa ömürlü JWT internal gateway, deterministik event ID, ETag conflict ve retry/backoff davranışı eklendi.

@@ -1,6 +1,62 @@
-# Google Calendar Giden Senkronizasyonu (FAZ 6A)
+# Google Calendar İki Yönlü Senkronizasyonu (FAZ 6A + 6B)
 
-Bu belge, AkademikZihin'deki ders programı, ödev ve sınav kayıtlarının kullanıcıya özel bir Google Calendar takvimine tek yönlü aktarımını açıklar. Google Calendar'dan AkademikZihin'e veri alma, iki yönlü birleştirme ve conflict çözme FAZ 6B kapsamındadır.
+Bu belge, AkademikZihin'in oluşturduğu ayrı Google takvimindeki ders, ödev ve sınavların güvenli iki yönlü senkronizasyonunu; isteğe bağlı uygunluk hesabını ve kullanıcı kontrollü çakışma çözümünü açıklar. Kişisel Google takvimlerinin etkinlik ayrıntıları içe aktarılmaz.
+
+## FAZ 6B mimarisi
+
+```text
+Google push ─> /api/webhooks/google-calendar ─> channel doğrulama ─> sync isteği
+polling/manual ─> WF-10B ─> kısa ömürlü JWT ─> inbound gateway
+inbound gateway ─> sync-state kilidi ─> events.list ─> güvenli alan karşılaştırma
+WF-10C ─> watch gateway ─> yeni kanal ─> eski kanalı durdur
+WF-10D ─> FreeBusy gateway ─> yalnız UTC busy blok cache'i
+```
+
+Google ve şifreli sync tokenları yalnız server katmanındadır. n8n token almaz; sadece bağlantı kimliği seçer ve workflow claim'li kısa ömürlü JWT ile gateway'i çağırır. Push bildirimi event payload'ı taşımaz ve yalnız sync tetikler. Push bildirimleri kaybolabileceğinden polling her zaman fallback olarak kalır.
+
+### Scope modeli ve artımlı izin
+
+- Temel outbound ve AkademikZihin takvimi inbound okuması yalnız `calendar.app.created` kullanır.
+- Uygunluk özelliği kullanıcı **Uygunluk iznini ekle** eylemini seçtiğinde `calendar.freebusy` ve `calendar.calendarlist.readonly` scope'larını incremental authorization ile ister.
+- Geniş `calendar` scope'u hiçbir akışta istenmez.
+- Uygunluk izni reddedilirse mevcut refresh token, ayrı uygulama takvimi ve outbound senkronizasyon çalışmaya devam eder; yalnız kaynak seçimi/FreeBusy devre dışı kalır.
+
+### Tam ve artımlı senkronizasyon
+
+İlk çalışmada yalnız bağlantının `calendar_id` değeriyle `events.list` çağrılır. `showDeleted=true` ve `singleEvents=false` bütün sayfalarda sabittir. Bütün `nextPageToken` sayfaları başarıyla işlenmeden `nextSyncToken` kabul edilmez. Son sayfadaki token AES-256-GCM ile, state/user/connection associated data'sıyla `private.calendar_sync_state_secrets` içinde saklanır; loglara ve tarayıcıya girmez.
+
+Artımlı çalışmada aynı sorgu parametreleri ve şifreli token kullanılır. Token bütün sayfalarda değişmeden taşınır. HTTP 410 durumunda token silinir ve state `full_sync_required` olur; mevcut yerel entity veya `calendar_events` eşlemesi silinmez. Kısmi sayfa hatasında yeni token yazılmaz. `claim_calendar_sync_state` atomik lock, `FOR UPDATE SKIP LOCKED` ve beş dakikalık stale-lock recovery uygular.
+
+### Güvenli inbound eşleme
+
+- Ödev: `summary` içindeki `Teslim:` öneki kaldırılarak `title`; `start.dateTime` yalnız `due_at` olur.
+- Sınav: `summary` içindeki `Sınav:` öneki kaldırılarak `title`; başlangıç `exam_at`; `location` yalnız sınav konumudur.
+- Tür, ağırlık, not, öncelik, açıklama, attendee ve diğer kişisel alanlar çıkarılmaz veya tahmin edilmez.
+- Ders recurring master değişikliği doğrudan haftalık programa uygulanmaz; çakışma oluşturur. `recurringEventId`/`originalStartTime` taşıyan instance değişiklikleri `recurring_instance_modified` çakışmasıdır.
+- Mapping yoksa recovery yalnız doğru AkademikZihin private extended property'leri, kullanıcı hash'i, entity ve özel uygulama takvimi birlikte doğrulandığında yapılır. Kişisel etkinlikler entity'ye dönüştürülmez.
+- Google silmesi yerel kaydı asla otomatik silmez; `remote_deleted` çakışması üretir. Yerel silme Google'a idempotent delete olarak gönderilir.
+
+`base_hash`, `last_local_hash`, `last_remote_hash`, `last_sync_origin` ve `sync_suppressed_until` üç yönlü karşılaştırma ve inbound→outbound döngü engellemesi sağlar. Uzak uygulama sonrası oluşabilecek outbox işi aynı güvenli hash'i taşıyorsa Google API çağrısı yapmadan tamamlanır ve `CALENDAR_LOOP_PREVENTED` semantiği uygulanır.
+
+### Çakışma ve ETag çözümü
+
+Çakışmalar yalnız güvenli başlık/tarih/konum snapshot'ı, hash, ETag ve neden kodu saklar. Ham Google event body saklanmaz. Türler: `both_modified`, `remote_deleted`, `local_deleted_remote_modified`, `recurring_series_modified`, `recurring_instance_modified`, `etag_mismatch`, `scope_or_access_changed`. Durumlar `open`, `resolved`, `ignored`, `expired` değerleriyle sınırlıdır.
+
+`/settings/integrations/google-calendar/conflicts` sayfası şu açık onaylı seçenekleri sunar: AkademikZihin sürümünü kullan, Google sürümünü kullan, ikisini de koru, bağlantıyı ayır, şimdilik yoksay. Server action kullanıcıyı oturumdan türetir. Stale remote ETag yeniden kontrol edilir. Yerel sürüm seçiminde en güncel ETag ile `If-Match`; Google seçiminde yalnız güvenli alanlar; ikisini korumada yeni provider ID; ayırmada kalıcı `detached_at` kullanılır. HTTP 412 önce güncel event'i GET eder ve otomatik ezmek yerine `etag_mismatch` oluşturur.
+
+### Push channel ve polling
+
+Public HTTPS `GOOGLE_CALENDAR_WEBHOOK_URL` yoksa gerçek watch channel oluşturulmaz ve kart **Polling** gösterir. URL varsa WF-10C süresi yaklaşan kanalı yeniler: önce rastgele channel ID/token ile yeni kanal açılır, yalnız token SHA-256 hash'i saklanır, yeni kanal başarılı olduktan sonra eski kanal durdurulur. Webhook channel ID, token hash, resource ID ve message number'ı doğrular; tekrar veya sıra dışı numaralar ikinci kez iş üretmez. Raw header/token loglanmaz. Bildirime hızlı 204 verilir.
+
+### Uygunluk gizliliği
+
+CalendarList yalnız kullanıcının kaynak seçimi için takvim adı ve access role metadata'sını getirir. FreeBusy sadece seçilen en fazla 50 kaynak için çağrılır. `calendar_busy_blocks` yalnız UTC `starts_at`, `ends_at`, kısa `cache_expires_at` ve `source_hash` içerir; title, summary, description, location veya attendee kolonları yoktur. Kişisel event ayrıntısı ne loglanır ne veritabanına yazılır.
+
+### Saklama ve hata kodları
+
+Resolved çakışmalar 90 gün, ignored çakışmalar 30 gün, durmuş/expired watch kanalları 30 gün tutulur; busy blokları cache süresinden kısa süre sonra temizlenir. `cleanup_calendar_sync_metadata` yalnız service role tarafından çalıştırılır.
+
+Güvenli hata kodları: `CALENDAR_SYNC_TOKEN_EXPIRED`, `CALENDAR_SYNC_PARTIAL_FAILURE`, `CALENDAR_SYNC_CONFLICT`, `CALENDAR_REMOTE_DELETED`, `CALENDAR_ETAG_MISMATCH`, `CALENDAR_WATCH_AUTH_FAILED`, `CALENDAR_WATCH_EXPIRED`, `CALENDAR_WATCH_RENEW_FAILED`, `CALENDAR_FREEBUSY_SCOPE_REQUIRED`, `CALENDAR_FREEBUSY_FAILED`, `CALENDAR_RECURRING_CONFLICT`, `CALENDAR_LOOP_PREVENTED`.
 
 ## Mimari sınır
 
@@ -97,7 +153,10 @@ Mock; OAuth/PKCE, refresh rotation, `invalid_grant`, deterministik insert recove
 
 ## Bilinen sınırlar
 
-- FAZ 6A yalnız AkademikZihin'den Google'a giden senkronizasyondur.
-- Google'dan gelen değişiklikleri içe alma, webhook/watch channel yönetimi ve otomatik conflict çözümü FAZ 6B'ye bırakılmıştır.
+- Yerel ortamda public HTTPS webhook olmadığından canlı watch channel kurulumu yapılmaz; mock push ve polling fallback doğrulanır.
+- Push teslimi Google tarafından yüzde yüz garanti edilmediği için polling devre dışı bırakılmaz.
+- Recurring instance ve “this and following” değişiklikleri otomatik uygulanmaz.
+- Çakışmalar otomatik çözülmez ve Google silmesi yerel kaydı otomatik silmez.
 - Kullanıcının Google tarafında sildiği takvimin otomatik yeniden oluşturulması yeniden bağlantı sırasında yapılır.
 - Canlı Google testi gerçek credential gerektirdiğinden CI ve varsayılan yerel testlerde çalıştırılmaz; mock doğrulaması zorunludur.
+- FAZ 7 bu belgede veya uygulamada başlatılmamıştır.
