@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(18);
 insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,confirmation_token,email_change,email_change_token_new,recovery_token)
 values('00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000111','authenticated','authenticated','grades@example.test','',now(),'{}','{}',now(),now(),'','','','');
 insert into public.courses(id,user_id,name,difficulty_level,credit) values('11000000-0000-0000-0000-000000000111','00000000-0000-0000-0000-000000000111','İstatistik',3,4);
@@ -20,6 +20,7 @@ select is((public.course_grade_snapshot('11000000-0000-0000-0000-000000000111')-
 select is((public.course_grade_snapshot('11000000-0000-0000-0000-000000000111')->>'neededOnRemaining')::numeric,83.33,'needed final');
 select is((public.course_grade_snapshot('11000000-0000-0000-0000-000000000111')->>'maximumPossible')::numeric,90.00,'maximum possible');
 select is((public.course_grade_snapshot('11000000-0000-0000-0000-000000000111')->>'missingComponents')::int,1,'missing component');
+select is((public.gpa_snapshot()->>'creditGpa')::numeric,2.50,'credit-weighted GPA');
 insert into public.attendance_records(user_id,course_id,attendance_date,status) values
 (auth.uid(),'11000000-0000-0000-0000-000000000111','2026-07-01','present'),
 (auth.uid(),'11000000-0000-0000-0000-000000000111','2026-07-02','late'),

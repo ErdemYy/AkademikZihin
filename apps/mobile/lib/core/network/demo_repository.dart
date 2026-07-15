@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'academic_repository.dart';
 
 class DemoAcademicRepository implements AcademicRepository {
@@ -41,6 +43,12 @@ class DemoAcademicRepository implements AcademicRepository {
     'gradeComponents': <Map<String, dynamic>>[],
     'attendanceSummaries': <Map<String, dynamic>>[],
     'documents': <Map<String, dynamic>>[],
+    'summaries': <Map<String, dynamic>>[],
+    'concepts': <Map<String, dynamic>>[],
+    'quizzes': <Map<String, dynamic>>[],
+    'flashcards': <Map<String, dynamic>>[],
+    'learningProgress': <Map<String, dynamic>>[],
+    'gpa': <String, dynamic>{},
     'courses': [
       {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
     ],
@@ -94,6 +102,31 @@ class DemoAcademicRepository implements AcademicRepository {
     int version,
     String operation,
   ) async {}
+
+  @override
+  Future<void> uploadDocument(
+    String name,
+    Uint8List bytes, {
+    String? courseId,
+  }) async {}
+  @override
+  Future<void> retryDocument(String id) async {}
+  @override
+  Future<Map<String, dynamic>> startQuiz(String id) async => {
+    'id': 'demo-attempt',
+  };
+  @override
+  Future<List<Map<String, dynamic>>> loadQuizQuestions(
+    String quizId,
+    String attemptId,
+  ) async => [];
+  @override
+  Future<void> submitQuiz(
+    String attemptId,
+    Map<String, String> answers,
+  ) async {}
+  @override
+  Future<void> reviewFlashcard(String id, int version, int quality) async {}
 
   @override
   Future<void> saveAssignment(Map<String, dynamic> value) async {

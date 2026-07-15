@@ -12,6 +12,74 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_generation_jobs: {
+        Row: {
+          attempt_count: number
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          document_id: string
+          error_code: string | null
+          generation_type: string
+          id: string
+          idempotency_key: string
+          input_hash: string
+          model_name: string | null
+          provider_mode: string
+          schema_version: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          document_id: string
+          error_code?: string | null
+          generation_type: string
+          id?: string
+          idempotency_key: string
+          input_hash: string
+          model_name?: string | null
+          provider_mode?: string
+          schema_version?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          document_id?: string
+          error_code?: string | null
+          generation_type?: string
+          id?: string
+          idempotency_key?: string
+          input_hash?: string
+          model_name?: string | null
+          provider_mode?: string
+          schema_version?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_jobs_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       ai_interactions: {
         Row: {
           created_at: string
@@ -65,6 +133,51 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "telegram_updates"
             referencedColumns: ["update_id"]
+          },
+        ]
+      }
+      answers: {
+        Row: {
+          answer: Json
+          answered_at: string
+          attempt_id: string
+          id: string
+          is_correct: boolean
+          question_id: string
+          user_id: string
+        }
+        Insert: {
+          answer: Json
+          answered_at?: string
+          attempt_id: string
+          id?: string
+          is_correct: boolean
+          question_id: string
+          user_id: string
+        }
+        Update: {
+          answer?: Json
+          answered_at?: string
+          attempt_id?: string
+          id?: string
+          is_correct?: boolean
+          question_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "answers_attempt_owner_fk"
+            columns: ["attempt_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "attempts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "answers_question_fk"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -132,6 +245,50 @@ export type Database = {
             columns: ["course_id", "user_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      attempts: {
+        Row: {
+          correct_count: number | null
+          id: string
+          idempotency_key: string
+          quiz_id: string
+          score: number | null
+          started_at: string
+          status: string
+          submitted_at: string | null
+          user_id: string
+        }
+        Insert: {
+          correct_count?: number | null
+          id?: string
+          idempotency_key: string
+          quiz_id: string
+          score?: number | null
+          started_at?: string
+          status?: string
+          submitted_at?: string | null
+          user_id: string
+        }
+        Update: {
+          correct_count?: number | null
+          id?: string
+          idempotency_key?: string
+          quiz_id?: string
+          score?: number | null
+          started_at?: string
+          status?: string
+          submitted_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attempts_owner_fk"
+            columns: ["quiz_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -927,6 +1084,47 @@ export type Database = {
           },
         ]
       }
+      concepts: {
+        Row: {
+          created_at: string
+          definition: string
+          document_id: string
+          id: string
+          importance: number
+          name: string
+          source_pages: number[]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          definition: string
+          document_id: string
+          id?: string
+          importance?: number
+          name: string
+          source_pages: number[]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          definition?: string
+          document_id?: string
+          id?: string
+          importance?: number
+          name?: string
+          source_pages?: number[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concepts_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       course_schedules: {
         Row: {
           course_id: string
@@ -1178,6 +1376,56 @@ export type Database = {
           },
         ]
       }
+      document_summaries: {
+        Row: {
+          content: string
+          created_at: string
+          document_id: string
+          id: string
+          model_name: string | null
+          provider_mode: string
+          schema_version: string
+          source_pages: number[]
+          summary_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          document_id: string
+          id?: string
+          model_name?: string | null
+          provider_mode: string
+          schema_version?: string
+          source_pages: number[]
+          summary_type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          model_name?: string | null
+          provider_mode?: string
+          schema_version?: string
+          source_pages?: number[]
+          summary_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_summaries_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           byte_size: number
@@ -1308,6 +1556,112 @@ export type Database = {
           },
         ]
       }
+      flashcard_reviews: {
+        Row: {
+          flashcard_id: string
+          id: string
+          idempotency_key: string
+          new_ease: number
+          new_interval: number
+          previous_ease: number
+          previous_interval: number
+          quality: number
+          reviewed_at: string
+          user_id: string
+        }
+        Insert: {
+          flashcard_id: string
+          id?: string
+          idempotency_key: string
+          new_ease: number
+          new_interval: number
+          previous_ease: number
+          previous_interval: number
+          quality: number
+          reviewed_at?: string
+          user_id: string
+        }
+        Update: {
+          flashcard_id?: string
+          id?: string
+          idempotency_key?: string
+          new_ease?: number
+          new_interval?: number
+          previous_ease?: number
+          previous_interval?: number
+          quality?: number
+          reviewed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_reviews_owner_fk"
+            columns: ["flashcard_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "flashcards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      flashcards: {
+        Row: {
+          back: string
+          created_at: string
+          document_id: string
+          due_at: string
+          ease_factor: number
+          front: string
+          id: string
+          interval_days: number
+          last_reviewed_at: string | null
+          repetition_count: number
+          source_pages: number[]
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          back: string
+          created_at?: string
+          document_id: string
+          due_at?: string
+          ease_factor?: number
+          front: string
+          id?: string
+          interval_days?: number
+          last_reviewed_at?: string | null
+          repetition_count?: number
+          source_pages: number[]
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          back?: string
+          created_at?: string
+          document_id?: string
+          due_at?: string
+          ease_factor?: number
+          front?: string
+          id?: string
+          interval_days?: number
+          last_reviewed_at?: string | null
+          repetition_count?: number
+          source_pages?: number[]
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcards_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       grade_components: {
         Row: {
           category: string
@@ -1414,6 +1768,44 @@ export type Database = {
             columns: ["course_id", "user_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      learning_progress: {
+        Row: {
+          best_quiz_score: number | null
+          document_id: string
+          flashcards_due: number
+          flashcards_reviewed: number
+          last_activity_at: string
+          quizzes_completed: number
+          user_id: string
+        }
+        Insert: {
+          best_quiz_score?: number | null
+          document_id: string
+          flashcards_due?: number
+          flashcards_reviewed?: number
+          last_activity_at?: string
+          quizzes_completed?: number
+          user_id: string
+        }
+        Update: {
+          best_quiz_score?: number | null
+          document_id?: string
+          flashcards_due?: number
+          flashcards_reviewed?: number
+          last_activity_at?: string
+          quizzes_completed?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_progress_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -1738,6 +2130,106 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      questions: {
+        Row: {
+          correct_answer: Json
+          created_at: string
+          explanation: string
+          id: string
+          options: Json | null
+          position: number
+          prompt: string
+          question_type: string
+          quiz_id: string
+          source_pages: number[]
+          user_id: string
+        }
+        Insert: {
+          correct_answer: Json
+          created_at?: string
+          explanation: string
+          id?: string
+          options?: Json | null
+          position: number
+          prompt: string
+          question_type: string
+          quiz_id: string
+          source_pages: number[]
+          user_id: string
+        }
+        Update: {
+          correct_answer?: Json
+          created_at?: string
+          explanation?: string
+          id?: string
+          options?: Json | null
+          position?: number
+          prompt?: string
+          question_type?: string
+          quiz_id?: string
+          source_pages?: number[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_owner_fk"
+            columns: ["quiz_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      quizzes: {
+        Row: {
+          created_at: string
+          document_id: string
+          id: string
+          model_name: string | null
+          provider_mode: string
+          question_count: number
+          quiz_type: string
+          schema_version: string
+          status: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          document_id: string
+          id?: string
+          model_name?: string | null
+          provider_mode?: string
+          question_count: number
+          quiz_type?: string
+          schema_version?: string
+          status?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          id?: string
+          model_name?: string | null
+          provider_mode?: string
+          question_count?: number
+          quiz_type?: string
+          schema_version?: string
+          status?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quizzes_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       study_plan_generation_requests: {
         Row: {
@@ -3039,10 +3531,15 @@ export type Database = {
           token_hash: string
         }[]
       }
+      get_quiz_questions: {
+        Args: { p_attempt_id: string; p_quiz_id: string }
+        Returns: Json
+      }
       get_telegram_command_context: {
         Args: { p_telegram_user_id: number }
         Returns: Json
       }
+      gpa_snapshot: { Args: never; Returns: Json }
       ignore_calendar_sync_conflict: {
         Args: { p_conflict_id: string }
         Returns: boolean
@@ -3239,6 +3736,14 @@ export type Database = {
       }
       reject_own_study_plan: { Args: { p_plan_id: string }; Returns: boolean }
       reject_telegram_connection: { Args: never; Returns: boolean }
+      request_ai_generation: {
+        Args: {
+          p_document_id: string
+          p_generation_type: string
+          p_idempotency_key: string
+        }
+        Returns: string
+      }
       request_calendar_inbound_sync: {
         Args: { p_connection_id: string; p_force_full?: boolean }
         Returns: string
@@ -3308,6 +3813,36 @@ export type Database = {
       }
       retry_calendar_sync_job: { Args: { p_job_id: string }; Returns: boolean }
       retry_own_document: { Args: { p_document_id: string }; Returns: boolean }
+      review_flashcard: {
+        Args: {
+          p_expected_version: number
+          p_flashcard_id: string
+          p_idempotency_key: string
+          p_quality: number
+        }
+        Returns: {
+          back: string
+          created_at: string
+          document_id: string
+          due_at: string
+          ease_factor: number
+          front: string
+          id: string
+          interval_days: number
+          last_reviewed_at: string | null
+          repetition_count: number
+          source_pages: number[]
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "flashcards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       revoke_google_calendar_connection: {
         Args: { p_connection_id: string }
         Returns: boolean
@@ -3370,6 +3905,26 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      start_quiz_attempt: {
+        Args: { p_idempotency_key: string; p_quiz_id: string }
+        Returns: {
+          correct_count: number | null
+          id: string
+          idempotency_key: string
+          quiz_id: string
+          score: number | null
+          started_at: string
+          status: string
+          submitted_at: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attempts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       start_study_session: {
         Args: {
           p_course_id?: string
@@ -3428,6 +3983,26 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      submit_quiz_attempt: {
+        Args: { p_answers: Json; p_attempt_id: string }
+        Returns: {
+          correct_count: number | null
+          id: string
+          idempotency_key: string
+          quiz_id: string
+          score: number | null
+          started_at: string
+          status: string
+          submitted_at: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attempts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_google_calendar_tokens: {
         Args: {

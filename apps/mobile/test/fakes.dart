@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:akademikzihin_mobile/app/app_controller.dart';
 import 'package:akademikzihin_mobile/core/network/academic_repository.dart';
 import 'package:akademikzihin_mobile/core/notifications/push_notifications.dart';
@@ -13,6 +15,30 @@ class FakeRepository implements AcademicRepository {
     int version,
     String operation,
   ) async {}
+  @override
+  Future<void> uploadDocument(
+    String name,
+    Uint8List bytes, {
+    String? courseId,
+  }) async {}
+  @override
+  Future<void> retryDocument(String id) async {}
+  @override
+  Future<Map<String, dynamic>> startQuiz(String id) async => {
+    'id': 'attempt-1',
+  };
+  @override
+  Future<List<Map<String, dynamic>>> loadQuizQuestions(
+    String quizId,
+    String attemptId,
+  ) async => [];
+  @override
+  Future<void> submitQuiz(
+    String attemptId,
+    Map<String, String> answers,
+  ) async {}
+  @override
+  Future<void> reviewFlashcard(String id, int version, int quality) async {}
   FakeRepository({this.userId, Map<String, dynamic>? seed})
     : data = seed ?? academicSeed();
   String? userId;

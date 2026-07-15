@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { deleteDocumentAction, retryDocumentAction } from "@/features/documents/actions";
@@ -36,6 +37,9 @@ export default async function DocumentDetail({
             5 dk erişim
           </a>
         ) : null}
+        <Link className="button button-secondary" href={`/documents/${doc.id}/summary`}>
+          Öğrenme araçları
+        </Link>
       </header>
       {doc.status === "failed" ? (
         <form action={retryDocumentAction}>

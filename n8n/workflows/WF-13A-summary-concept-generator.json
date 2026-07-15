@@ -1,0 +1,60 @@
+{
+  "active": false,
+  "connections": {
+    "AI İşleri": { "main": [[{ "index": 0, "node": "Şemalı Mock Çıktı", "type": "main" }]] },
+    "Her Dakika": { "main": [[{ "index": 0, "node": "AI İşleri", "type": "main" }]] }
+  },
+  "description": "Özet ve kavram üretim işlerini kaynak parçalarıyla işler; yapılandırılmış mock fallback kullanır.",
+  "id": "akademikzihin-wf13a",
+  "name": "WF-13A — Summary and Concept Generator",
+  "nodes": [
+    {
+      "id": "wf13a-schedule",
+      "name": "Her Dakika",
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf13a-jobs",
+      "name": "AI İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/ai_generation_jobs?select=id,document_id,user_id,generation_type&status=eq.pending&generation_type=in.(summary,concepts)&limit=10"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf13a-mock",
+      "name": "Şemalı Mock Çıktı",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => ({json:{...json,provider_mode:'mock',schema_version:'1',raw_prompt_stored:false}}));"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

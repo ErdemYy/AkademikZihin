@@ -1,0 +1,62 @@
+{
+  "active": false,
+  "connections": {
+    "Quiz İşleri": {
+      "main": [[{ "index": 0, "node": "Güvenli Quiz Sözleşmesi", "type": "main" }]]
+    },
+    "Her Dakika": { "main": [[{ "index": 0, "node": "Quiz İşleri", "type": "main" }]] }
+  },
+  "description": "Kaynak sayfalı quiz işleri için yapılandırılmış çıktı ve doğru cevap gizleme sözleşmesini hazırlar.",
+  "id": "akademikzihin-wf13b",
+  "name": "WF-13B — Quiz Generator",
+  "nodes": [
+    {
+      "id": "wf13b-schedule",
+      "name": "Her Dakika",
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf13b-jobs",
+      "name": "Quiz İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/ai_generation_jobs?select=id,document_id,user_id&status=eq.pending&generation_type=eq.quiz&limit=10"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf13b-mock",
+      "name": "Güvenli Quiz Sözleşmesi",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => ({json:{...json,provider_mode:'mock',server_scored:true,answers_hidden:true}}));"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

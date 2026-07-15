@@ -76,6 +76,23 @@ begin
   return jsonb_build_object('weightedEarned',round(v_earned,2),'completedWeight',round(v_done,2),'declaredWeight',round(v_total,2),'currentAverage',case when v_done=0 then null else round(v_earned/v_done*100,2) end,'targetScore',v_target,'neededOnRemaining',case when v_needed is null then null else round(v_needed,2) end,'maximumPossible',round(v_max,2),'estimatedLetter',v_letter,'missingComponents',(select count(*) from public.grade_components where course_id=p_course_id and user_id=v_user and earned_score is null));
 end; $$;
 
+create or replace function public.gpa_snapshot()
+returns jsonb language plpgsql security definer set search_path='' stable as $$
+declare v_user uuid:=(select auth.uid());r record;s numeric;p numeric;credit_sum numeric:=0;credit_points numeric:=0;ects_sum numeric:=0;ects_points numeric:=0;items jsonb:='[]'::jsonb;
+begin
+  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501';end if;
+  for r in select id,name,credit,ects from public.courses where user_id=v_user and is_active loop
+    s:=nullif(public.course_grade_snapshot(r.id)->>'currentAverage','')::numeric;
+    if s is not null then
+      p:=case when s>=90 then 4 when s>=85 then 3.5 when s>=80 then 3 when s>=75 then 2.5 when s>=70 then 2 when s>=65 then 1.5 when s>=60 then 1 when s>=50 then .5 else 0 end;
+      credit_sum:=credit_sum+coalesce(r.credit,0);credit_points:=credit_points+coalesce(r.credit,0)*p;
+      ects_sum:=ects_sum+coalesce(r.ects,0);ects_points:=ects_points+coalesce(r.ects,0)*p;
+      items:=items||jsonb_build_array(jsonb_build_object('courseId',r.id,'name',r.name,'average',s,'gradePoint',p,'credit',r.credit,'ects',r.ects));
+    end if;
+  end loop;
+  return jsonb_build_object('creditGpa',case when credit_sum=0 then null else round(credit_points/credit_sum,2) end,'ectsGpa',case when ects_sum=0 then null else round(ects_points/ects_sum,2) end,'courses',items);
+end;$$;
+
 create or replace function private.refresh_attendance_summary(p_user_id uuid,p_course_id uuid,p_required numeric default 70)
 returns void language plpgsql security definer set search_path='' as $$
 declare t int; a numeric; x int; e int; pct numeric; allowed int; remaining int; risk text;
@@ -102,3 +119,4 @@ grant select,insert,update,delete on public.grading_schemes,public.grade_compone
 grant select on public.attendance_summaries to authenticated;
 grant all on public.grading_schemes,public.grade_components,public.attendance_records,public.attendance_summaries to service_role;
 revoke all on function public.course_grade_snapshot(uuid,numeric) from public,anon; grant execute on function public.course_grade_snapshot(uuid,numeric) to authenticated,service_role;
+revoke all on function public.gpa_snapshot() from public,anon;grant execute on function public.gpa_snapshot() to authenticated,service_role;

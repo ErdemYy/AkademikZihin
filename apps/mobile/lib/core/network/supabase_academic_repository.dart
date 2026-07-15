@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
@@ -75,6 +77,15 @@ class SupabaseAcademicRepository implements AcademicRepository {
       _client.from('grade_components').select().order('occurred_on'),
       _client.from('attendance_summaries').select(),
       _client.from('documents').select().order('created_at', ascending: false),
+      _client
+          .from('document_summaries')
+          .select()
+          .order('created_at', ascending: false),
+      _client.from('concepts').select().order('importance', ascending: false),
+      _client.from('quizzes').select().order('created_at', ascending: false),
+      _client.from('flashcards').select().order('due_at'),
+      _client.from('learning_progress').select(),
+      _client.rpc('gpa_snapshot'),
       _client.from('notification_preferences').select().single(),
       _client
           .from('study_sessions')
@@ -95,6 +106,12 @@ class SupabaseAcademicRepository implements AcademicRepository {
       'gradeComponents': _rows(results[9]),
       'attendanceSummaries': _rows(results[10]),
       'documents': _rows(results[11]),
+      'summaries': _rows(results[12]),
+      'concepts': _rows(results[13]),
+      'quizzes': _rows(results[14]),
+      'flashcards': _rows(results[15]),
+      'learningProgress': _rows(results[16]),
+      'gpa': results[17] as Map<String, dynamic>,
     };
   }
 
@@ -186,6 +203,104 @@ class SupabaseAcademicRepository implements AcademicRepository {
     if (operation == 'complete') params['p_focus_rating'] = 3;
     return _client.rpc(names[operation]!, params: params).then((_) {});
   }
+
+  @override
+  Future<void> uploadDocument(
+    String name,
+    Uint8List bytes, {
+    String? courseId,
+  }) async {
+    final token = accessToken;
+    if (token == null) throw Exception('Belge yüklemek için oturum gerekli.');
+    final extension = name.split('.').last.toLowerCase();
+    const mime = {
+      'pdf': 'application/pdf',
+      'docx':
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'pptx':
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'txt': 'text/plain',
+      'png': 'image/png',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+    };
+    if (bytes.isEmpty ||
+        bytes.length > 25 * 1024 * 1024 ||
+        !mime.containsKey(extension)) {
+      throw Exception('Belge türü veya boyutu desteklenmiyor.');
+    }
+    final request =
+        http.MultipartRequest(
+            'POST',
+            Uri.parse('${AppConfig.apiBaseUrl}/api/documents'),
+          )
+          ..headers['authorization'] = 'Bearer $token'
+          ..fields['title'] = name
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              bytes,
+              filename: name,
+              contentType: MediaType.parse(mime[extension]!),
+            ),
+          );
+    if (courseId != null) request.fields['course_id'] = courseId;
+    final response = await _http.send(request);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Belge güvenli sunucu doğrulamasından geçemedi.');
+    }
+  }
+
+  @override
+  Future<void> retryDocument(String id) => _client
+      .rpc('retry_own_document', params: {'p_document_id': id})
+      .then((_) {});
+
+  @override
+  Future<Map<String, dynamic>> startQuiz(String id) async =>
+      (await _client.rpc(
+            'start_quiz_attempt',
+            params: {
+              'p_quiz_id': id,
+              'p_idempotency_key':
+                  'mobile:${DateTime.now().microsecondsSinceEpoch}',
+            },
+          ))
+          as Map<String, dynamic>;
+
+  @override
+  Future<List<Map<String, dynamic>>> loadQuizQuestions(
+    String quizId,
+    String attemptId,
+  ) async => _rows(
+    await _client.rpc(
+      'get_quiz_questions',
+      params: {'p_quiz_id': quizId, 'p_attempt_id': attemptId},
+    ),
+  );
+
+  @override
+  Future<void> submitQuiz(String attemptId, Map<String, String> answers) =>
+      _client
+          .rpc(
+            'submit_quiz_attempt',
+            params: {'p_attempt_id': attemptId, 'p_answers': answers},
+          )
+          .then((_) {});
+
+  @override
+  Future<void> reviewFlashcard(String id, int version, int quality) => _client
+      .rpc(
+        'review_flashcard',
+        params: {
+          'p_flashcard_id': id,
+          'p_expected_version': version,
+          'p_quality': quality,
+          'p_idempotency_key':
+              'mobile:${DateTime.now().microsecondsSinceEpoch}',
+        },
+      )
+      .then((_) {});
 
   Future<Map<String, dynamic>> _pushRequest(
     String method,

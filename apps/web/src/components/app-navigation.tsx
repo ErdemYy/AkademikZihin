@@ -14,6 +14,8 @@ const items = [
   ["/grades", "Notlar"],
   ["/attendance", "Devam"],
   ["/documents", "Belgeler"],
+  ["/quizzes", "Testler"],
+  ["/flashcards", "Kartlar"],
   ["/settings", "Ayarlar"],
 ] as const;
 

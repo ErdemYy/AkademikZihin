@@ -1,0 +1,27 @@
+begin;create extension if not exists pgtap with schema extensions;select plan(28);
+insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,confirmation_token,email_change,email_change_token_new,recovery_token)
+values('00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000131','authenticated','authenticated','learn@example.test','',now(),'{}','{}',now(),now(),'','','','');
+insert into public.documents(id,user_id,title,original_filename,storage_path,mime_type,file_extension,byte_size,sha256,status,page_count) values('13000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131','Kaynak','x.txt','u/x.txt','text/plain','txt',10,repeat('a',64),'ready',2);
+insert into public.document_chunks(document_id,user_id,page_start,page_end,chunk_index,content,token_estimate,content_hash) values('13000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131',1,2,0,'Kaynak metin',3,repeat('b',64));
+select has_table('public','document_summaries','summaries');select has_table('public','concepts','concepts');select has_table('public','quizzes','quizzes');select has_table('public','questions','questions');select has_table('public','attempts','attempts');select has_table('public','answers','answers');select has_table('public','flashcards','flashcards');select has_table('public','flashcard_reviews','reviews');select has_table('public','learning_progress','progress');select has_table('public','ai_generation_jobs','jobs');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.questions'::regclass),'questions RLS');select ok(not has_table_privilege('authenticated','public.questions','select'),'answers hidden at table');
+set local role authenticated;select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000131',true);
+select lives_ok($$select public.request_ai_generation('13000000-0000-0000-0000-000000000131','summary','summary-1')$$,'request generation');select lives_ok($$select public.request_ai_generation('13000000-0000-0000-0000-000000000131','summary','summary-1')$$,'generation idempotent');reset role;
+select is((select count(*) from public.ai_generation_jobs),1::bigint,'one job');
+set local role service_role;
+insert into public.document_summaries(document_id,user_id,content,source_pages,provider_mode) values('13000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131','Özet',array[1,2],'mock');
+insert into public.concepts(document_id,user_id,name,definition,source_pages) values('13000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131','Kavram','Tanım',array[1]);
+insert into public.quizzes(id,document_id,user_id,title,question_count) values('13100000-0000-0000-0000-000000000131','13000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131','Quiz',1);
+insert into public.questions(id,quiz_id,user_id,position,question_type,prompt,options,correct_answer,explanation,source_pages) values('13200000-0000-0000-0000-000000000131','13100000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131',1,'multiple_choice','Doğru?',jsonb_build_array('A','B'),to_jsonb('A'::text),'Kaynakta A',array[1]);
+insert into public.flashcards(id,document_id,user_id,front,back,source_pages) values('13300000-0000-0000-0000-000000000131','13000000-0000-0000-0000-000000000131','00000000-0000-0000-0000-000000000131','Ön','Arka',array[1]);reset role;
+select is((select source_pages from public.document_summaries),array[1,2],'summary sources');select is((select source_pages from public.concepts),array[1],'concept sources');
+set local role authenticated;select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000131',true);
+select lives_ok($$select public.start_quiz_attempt('13100000-0000-0000-0000-000000000131','attempt-1')$$,'starts attempt');
+select ok(not(public.get_quiz_questions('13100000-0000-0000-0000-000000000131',(select id from public.attempts limit 1))::text like '%correctAnswer%'),'answer hidden');
+select lives_ok($$select public.submit_quiz_attempt((select id from public.attempts limit 1),jsonb_build_object('13200000-0000-0000-0000-000000000131','A'))$$,'server scores');
+select ok(public.get_quiz_questions('13100000-0000-0000-0000-000000000131',(select id from public.attempts limit 1))::text like '%correctAnswer%','answer revealed after submit');reset role;
+select is((select score from public.attempts),100.00,'score correct');select is((select is_correct from public.answers),true,'answer correctness');select is((select quizzes_completed from public.learning_progress),1,'progress updated');
+set local role authenticated;select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000131',true);
+select lives_ok($$select public.review_flashcard('13300000-0000-0000-0000-000000000131',1,5::smallint,'review-1')$$,'SM2 review');select lives_ok($$select public.review_flashcard('13300000-0000-0000-0000-000000000131',2,5::smallint,'review-1')$$,'review idempotent');reset role;
+select is((select interval_days from public.flashcards),1,'first SM2 interval');select is((select count(*) from public.flashcard_reviews),1::bigint,'one review');
+select * from finish();rollback;

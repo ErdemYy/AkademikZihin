@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
@@ -16,6 +18,8 @@ enum AppSection {
   grades,
   attendance,
   documents,
+  quizzes,
+  flashcards,
   notifications,
   settings,
 }
@@ -58,6 +62,9 @@ class AppController extends ChangeNotifier {
   String? selectedEntityId;
   Map<String, dynamic> data = _emptyData;
   PushNotificationCoordinator? _push;
+  String? activeQuizId;
+  String? activeAttemptId;
+  List<Map<String, dynamic>> quizQuestions = [];
 
   static Map<String, dynamic> get _emptyData => {
     'courses': <Map<String, dynamic>>[],
@@ -71,6 +78,12 @@ class AppController extends ChangeNotifier {
     'gradeComponents': <Map<String, dynamic>>[],
     'attendanceSummaries': <Map<String, dynamic>>[],
     'documents': <Map<String, dynamic>>[],
+    'summaries': <Map<String, dynamic>>[],
+    'concepts': <Map<String, dynamic>>[],
+    'quizzes': <Map<String, dynamic>>[],
+    'flashcards': <Map<String, dynamic>>[],
+    'learningProgress': <Map<String, dynamic>>[],
+    'gpa': <String, dynamic>{},
     'preferences': <String, dynamic>{},
   };
 
@@ -226,6 +239,48 @@ class AppController extends ChangeNotifier {
     () => repository.transitionFocusSession(id, version, operation),
     'Oturum güncellendi.',
   );
+  Future<void> uploadDocument(String name, Uint8List bytes) => _mutation(
+    () => repository.uploadDocument(name, bytes),
+    'Belge güvenle yüklendi ve işlendi.',
+  );
+  Future<void> retryDocument(String id) => _mutation(
+    () => repository.retryDocument(id),
+    'Belge yeniden işleme kuyruğuna alındı.',
+  );
+  Future<void> startQuiz(String quizId) async {
+    try {
+      final attempt = await repository.startQuiz(quizId);
+      activeQuizId = quizId;
+      activeAttemptId = attempt['id'] as String;
+      quizQuestions = await repository.loadQuizQuestions(
+        quizId,
+        activeAttemptId!,
+      );
+      notifyListeners();
+    } on Object catch (error) {
+      errorMessage = _friendly(error);
+      notifyListeners();
+    }
+  }
+
+  Future<void> submitQuiz(Map<String, String> answers) async {
+    if (activeAttemptId == null || activeQuizId == null) return;
+    await _mutation(
+      () => repository.submitQuiz(activeAttemptId!, answers),
+      'Test sunucuda puanlandı.',
+    );
+    quizQuestions = await repository.loadQuizQuestions(
+      activeQuizId!,
+      activeAttemptId!,
+    );
+    notifyListeners();
+  }
+
+  Future<void> reviewFlashcard(String id, int version, int quality) =>
+      _mutation(
+        () => repository.reviewFlashcard(id, version, quality),
+        'Kartın SM-2 aralığı güncellendi.',
+      );
 
   void navigate(AppSection value, {String? entityId}) {
     section = value;

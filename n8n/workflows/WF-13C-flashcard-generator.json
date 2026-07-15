@@ -1,0 +1,62 @@
+{
+  "active": false,
+  "connections": {
+    "Kart İşleri": {
+      "main": [[{ "index": 0, "node": "Kaynaklı Kart Sözleşmesi", "type": "main" }]]
+    },
+    "Her Dakika": { "main": [[{ "index": 0, "node": "Kart İşleri", "type": "main" }]] }
+  },
+  "description": "Kaynak sayfalı flashcard üretim işlerini şemalı mock sağlayıcıyla hazırlar.",
+  "id": "akademikzihin-wf13c",
+  "name": "WF-13C — Flashcard Generator",
+  "nodes": [
+    {
+      "id": "wf13c-schedule",
+      "name": "Her Dakika",
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf13c-jobs",
+      "name": "Kart İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/ai_generation_jobs?select=id,document_id,user_id&status=eq.pending&generation_type=eq.flashcards&limit=10"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf13c-mock",
+      "name": "Kaynaklı Kart Sözleşmesi",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => ({json:{...json,provider_mode:'mock',source_pages_required:true,sm2_server_side:true}}));"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

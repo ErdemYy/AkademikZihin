@@ -169,6 +169,11 @@ begin
     update public.study_tasks set status='completed',completed_at=clock_timestamp() where id=v.study_task_id and user_id=v.user_id;
   end if;
   insert into public.study_session_events(session_id,user_id,event_type,idempotency_key,metadata) values(v.id,v.user_id,'segment_completed',p_idempotency_key,jsonb_build_object('segmentType',s.segment_type)) on conflict do nothing;
+  insert into public.notifications(user_id,notification_type,title,body,related_entity_type,related_entity_id,channels,idempotency_key)
+  values(v.user_id,'study_plan',case when s.segment_type='focus' then 'Odak bölümü tamamlandı' else 'Mola tamamlandı' end,
+    case when s.segment_type='focus' then 'Sıradaki mola veya döngü için hazırsınız.' else 'Yeni odak bölümüne başlayabilirsiniz.' end,
+    case when v.study_task_id is null then null else 'study_task' end,v.study_task_id,array['push']::text[],'study-segment:'||s.id||':completed')
+  on conflict(user_id,idempotency_key) do nothing;
   return v;
 end; $$;
 

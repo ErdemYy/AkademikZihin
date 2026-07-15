@@ -18,6 +18,8 @@ class AppShell extends StatelessWidget {
     AppSection.grades: 'Notlar',
     AppSection.attendance: 'Devam',
     AppSection.documents: 'Belgeler',
+    AppSection.quizzes: 'Testler',
+    AppSection.flashcards: 'Bilgi kartları',
     AppSection.notifications: 'Bildirimler',
     AppSection.settings: 'Ayarlar',
   };
@@ -113,6 +115,8 @@ class AppShell extends StatelessWidget {
     AppSection.grades => GradeOverviewPage(controller: controller),
     AppSection.attendance => AttendanceOverviewPage(controller: controller),
     AppSection.documents => DocumentsPage(controller: controller),
+    AppSection.quizzes => QuizzesPage(controller: controller),
+    AppSection.flashcards => FlashcardsPage(controller: controller),
     AppSection.notifications => NotificationsPage(controller: controller),
     AppSection.settings => SettingsPage(controller: controller),
   };
@@ -128,6 +132,8 @@ class AppShell extends StatelessWidget {
     AppSection.grades => Icons.grade_outlined,
     AppSection.attendance => Icons.fact_check_outlined,
     AppSection.documents => Icons.description_outlined,
+    AppSection.quizzes => Icons.quiz_outlined,
+    AppSection.flashcards => Icons.style_outlined,
     AppSection.notifications => Icons.notifications_outlined,
     AppSection.settings => Icons.settings_outlined,
   };

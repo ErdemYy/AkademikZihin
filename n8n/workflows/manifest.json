@@ -4,6 +4,42 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-13A",
+      "file": "WF-13A-summary-concept-generator.json",
+      "id": "akademikzihin-wf13a",
+      "name": "WF-13A — Summary and Concept Generator",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-13B",
+      "file": "WF-13B-quiz-generator.json",
+      "id": "akademikzihin-wf13b",
+      "name": "WF-13B — Quiz Generator",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-13C",
+      "file": "WF-13C-flashcard-generator.json",
+      "id": "akademikzihin-wf13c",
+      "name": "WF-13C — Flashcard Generator",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-13D",
+      "file": "WF-13D-spaced-repetition-reminder.json",
+      "id": "akademikzihin-wf13d",
+      "name": "WF-13D — Spaced Repetition Reminder",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-05B",
       "file": "WF-05B-document-processing.json",
       "id": "akademikzihin-wf05b",

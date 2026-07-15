@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_controller.dart';
@@ -160,6 +161,9 @@ class GradeOverviewPage extends StatelessWidget {
         const Text(
           'Ağırlık, alınan puan ve eksik bileşenler ders bazında gösterilir.',
         ),
+        Text(
+          'Kredi GNO: ${(controller.data['gpa'] as Map?)?['creditGpa'] ?? '—'} · AKTS GNO: ${(controller.data['gpa'] as Map?)?['ectsGpa'] ?? '—'}',
+        ),
         for (final item in controller.rows('gradeComponents'))
           ListTile(
             leading: const Icon(Icons.grade_outlined),
@@ -215,15 +219,189 @@ class DocumentsPage extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const Text('Özel depolama, güvenli işlem durumu ve sayfa bilgileri.'),
+        FilledButton.icon(
+          onPressed: () async {
+            final result = await FilePicker.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const [
+                'pdf',
+                'docx',
+                'pptx',
+                'txt',
+                'png',
+                'jpg',
+                'jpeg',
+              ],
+              withData: true,
+            );
+            final file = result?.files.single;
+            if (file?.bytes != null) {
+              await controller.uploadDocument(file!.name, file.bytes!);
+            }
+          },
+          icon: const Icon(Icons.upload_file),
+          label: const Text('Belge yükle'),
+        ),
         for (final item in controller.rows('documents'))
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(item['title'] as String? ?? 'Belge'),
-            subtitle: Text(
-              '${item['status']} · ${item['page_count'] ?? '—'} sayfa',
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(item['title'] as String? ?? 'Belge'),
+              subtitle: Text(
+                '${item['status']} · ${item['page_count'] ?? '—'} sayfa',
+              ),
+              trailing: item['status'] == 'failed'
+                  ? IconButton(
+                      tooltip: 'Yeniden işle',
+                      onPressed: () =>
+                          controller.retryDocument(item['id'] as String),
+                      icon: const Icon(Icons.replay),
+                    )
+                  : null,
             ),
           ),
       ],
+    ),
+  );
+}
+
+class QuizzesPage extends StatelessWidget {
+  const QuizzesPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) => PageBody(
+    controller: controller,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Kaynak testleri',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const Text(
+          'Doğru yanıtlar yalnızca sunucu puanlamasından sonra açılır.',
+        ),
+        for (final item in controller.rows('quizzes'))
+          ListTile(
+            leading: const Icon(Icons.quiz_outlined),
+            title: Text(item['title'] as String? ?? 'Test'),
+            subtitle: Text(
+              '${item['question_count']} soru · ${item['quiz_type']}',
+            ),
+            trailing: FilledButton(
+              onPressed: () => controller.startQuiz(item['id'] as String),
+              child: const Text('Başlat'),
+            ),
+          ),
+        if (controller.quizQuestions.isNotEmpty)
+          _QuizRunner(controller: controller),
+      ],
+    ),
+  );
+}
+
+class FlashcardsPage extends StatelessWidget {
+  const FlashcardsPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) => PageBody(
+    controller: controller,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Aralıklı tekrar',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const Text(
+          'SM-2 aralıkları ve kaynak sayfaları cihazlar arasında eşit kalır.',
+        ),
+        for (final item in controller.rows('flashcards'))
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.style_outlined),
+              title: Text(item['front'] as String? ?? 'Kart'),
+              subtitle: Text(
+                '${item['interval_days']} gün · EF ${item['ease_factor']} · s. ${(item['source_pages'] as List? ?? const []).join(', ')}',
+              ),
+              trailing: PopupMenuButton<int>(
+                tooltip: 'Hatırlama kalitesi',
+                onSelected: (quality) => controller.reviewFlashcard(
+                  item['id'] as String,
+                  item['version'] as int,
+                  quality,
+                ),
+                itemBuilder: (_) => [
+                  for (var quality = 0; quality <= 5; quality++)
+                    PopupMenuItem(
+                      value: quality,
+                      child: Text('Kalite $quality'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _QuizRunner extends StatefulWidget {
+  const _QuizRunner({required this.controller});
+  final AppController controller;
+  @override
+  State<_QuizRunner> createState() => _QuizRunnerState();
+}
+
+class _QuizRunnerState extends State<_QuizRunner> {
+  final answers = <String, String>{};
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Test', style: Theme.of(context).textTheme.titleLarge),
+          for (final question in widget.controller.quizQuestions) ...[
+            Text(question['prompt'] as String? ?? 'Soru'),
+            if (question['options'] case final List options)
+              RadioGroup<String>(
+                groupValue: answers[question['id']],
+                onChanged: (value) {
+                  if (!question.containsKey('correctAnswer') && value != null) {
+                    setState(() => answers[question['id'] as String] = value);
+                  }
+                },
+                child: Column(
+                  children: [
+                    for (final option in options)
+                      RadioListTile<String>(
+                        value: option.toString(),
+                        title: Text(option.toString()),
+                      ),
+                  ],
+                ),
+              )
+            else
+              TextField(
+                enabled: !question.containsKey('correctAnswer'),
+                onChanged: (value) => answers[question['id'] as String] = value,
+              ),
+            if (question.containsKey('correctAnswer'))
+              Text(
+                'Doğru: ${question['correctAnswer']} · ${question['explanation']}',
+              ),
+          ],
+          if (!widget.controller.quizQuestions.first.containsKey(
+            'correctAnswer',
+          ))
+            FilledButton(
+              onPressed: () => widget.controller.submitQuiz(answers),
+              child: const Text('Sunucuda puanla'),
+            ),
+        ],
+      ),
     ),
   );
 }

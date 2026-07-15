@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 abstract interface class AcademicRepository {
   String? get currentUserId;
   String? get accessToken;
@@ -17,6 +19,15 @@ abstract interface class AcademicRepository {
   Future<void> markNotificationRead(String id);
   Future<void> startFocusSession();
   Future<void> transitionFocusSession(String id, int version, String operation);
+  Future<void> uploadDocument(String name, Uint8List bytes, {String? courseId});
+  Future<void> retryDocument(String id);
+  Future<Map<String, dynamic>> startQuiz(String id);
+  Future<List<Map<String, dynamic>>> loadQuizQuestions(
+    String quizId,
+    String attemptId,
+  );
+  Future<void> submitQuiz(String attemptId, Map<String, String> answers);
+  Future<void> reviewFlashcard(String id, int version, int quality);
   Future<String> registerPushToken(String token, String platform);
   Future<void> revokePushDevice(String deviceId);
 }
