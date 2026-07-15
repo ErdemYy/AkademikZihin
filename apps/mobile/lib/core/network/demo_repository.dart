@@ -1,0 +1,135 @@
+import 'academic_repository.dart';
+
+class DemoAcademicRepository implements AcademicRepository {
+  String? _userId;
+  final List<Map<String, dynamic>> _assignments = [];
+  final List<Map<String, dynamic>> _exams = [];
+
+  @override
+  String? get accessToken => _userId == null ? null : 'mock-access-token';
+  @override
+  String? get currentUserId => _userId;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    if (!email.contains('@') || password.length < 6) {
+      throw Exception('E-posta veya şifre geçersiz.');
+    }
+    _userId = 'local-demo-user';
+  }
+
+  @override
+  Future<void> signUp(String email, String password) => signIn(email, password);
+
+  @override
+  Future<void> signOut() async => _userId = null;
+
+  @override
+  Future<void> refreshSession() async {}
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (!email.contains('@')) throw Exception('Geçerli bir e-posta girin.');
+  }
+
+  @override
+  Future<Map<String, dynamic>> loadAcademicData() async => {
+    'courses': [
+      {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
+    ],
+    'schedules': [
+      {
+        'id': 'schedule-1',
+        'course_id': 'course-1',
+        'day_of_week': DateTime.now().weekday % 7,
+        'start_time': '10:00:00',
+        'end_time': '11:30:00',
+        'location': 'D-204',
+      },
+    ],
+    'assignments': _assignments,
+    'exams': _exams,
+    'plans': [
+      {
+        'id': 'plan-1',
+        'status': 'awaiting_approval',
+        'period_start': '2026-07-15',
+      },
+    ],
+    'studyTasks': [
+      {
+        'id': 'task-1',
+        'study_plan_id': 'plan-1',
+        'title': 'Algoritmalar tekrar',
+        'status': 'planned',
+        'scheduled_start': DateTime.now()
+            .add(const Duration(hours: 2))
+            .toIso8601String(),
+      },
+    ],
+    'notifications': <Map<String, dynamic>>[],
+    'preferences': {
+      'email_enabled': true,
+      'push_enabled': true,
+      'daily_summary_enabled': true,
+      'evening_summary_enabled': true,
+      'assignment_reminders_enabled': true,
+      'exam_reminders_enabled': true,
+    },
+  };
+
+  @override
+  Future<void> saveAssignment(Map<String, dynamic> value) async {
+    final id = value['id'] as String?;
+    if (id == null) {
+      _assignments.add({
+        ...value,
+        'id': 'assignment-${_assignments.length + 1}',
+        'status': 'pending',
+      });
+    } else {
+      final index = _assignments.indexWhere((item) => item['id'] == id);
+      if (index >= 0) _assignments[index] = {..._assignments[index], ...value};
+    }
+  }
+
+  @override
+  Future<void> completeAssignment(String id) async {
+    final index = _assignments.indexWhere((item) => item['id'] == id);
+    if (index >= 0) {
+      _assignments[index] = {..._assignments[index], 'status': 'completed'};
+    }
+  }
+
+  @override
+  Future<void> saveExam(Map<String, dynamic> value) async {
+    final id = value['id'] as String?;
+    if (id == null) {
+      _exams.add({...value, 'id': 'exam-${_exams.length + 1}'});
+    } else {
+      final index = _exams.indexWhere((item) => item['id'] == id);
+      if (index >= 0) _exams[index] = {..._exams[index], ...value};
+    }
+  }
+
+  @override
+  Future<void> approveStudyPlan(String id) async {}
+
+  @override
+  Future<void> updateNotificationPreferences(
+    Map<String, dynamic> value,
+  ) async {}
+
+  @override
+  Future<void> markNotificationRead(String id) async {}
+
+  @override
+  Future<String> registerPushToken(String token, String platform) async =>
+      'mock-device-id';
+
+  @override
+  Future<void> revokePushDevice(String deviceId) async {}
+}

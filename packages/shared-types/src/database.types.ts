@@ -1168,6 +1168,7 @@ export type Database = {
           max_attempts: number
           notification_type: string
           priority: string
+          read_at: string | null
           related_entity_id: string | null
           related_entity_type: string | null
           scheduled_at: string
@@ -1192,6 +1193,7 @@ export type Database = {
           max_attempts?: number
           notification_type: string
           priority?: string
+          read_at?: string | null
           related_entity_id?: string | null
           related_entity_type?: string | null
           scheduled_at?: string
@@ -1216,6 +1218,7 @@ export type Database = {
           max_attempts?: number
           notification_type?: string
           priority?: string
+          read_at?: string | null
           related_entity_id?: string | null
           related_entity_type?: string | null
           scheduled_at?: string
@@ -2049,6 +2052,7 @@ export type Database = {
           max_attempts: number
           notification_type: string
           priority: string
+          read_at: string | null
           related_entity_id: string | null
           related_entity_type: string | null
           scheduled_at: string
@@ -2319,6 +2323,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      mark_own_notification_read: {
+        Args: { p_notification_id: string }
+        Returns: boolean
       }
       persist_study_plan_draft: {
         Args: {

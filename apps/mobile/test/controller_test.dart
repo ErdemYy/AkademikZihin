@@ -1,0 +1,79 @@
+import 'package:akademikzihin_mobile/app/app_controller.dart';
+import 'package:akademikzihin_mobile/core/notifications/push_notifications.dart';
+import 'package:akademikzihin_mobile/core/storage/read_cache.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
+
+void main() {
+  test('auth girişi oturumu açar ve dashboard verisini yükler', () async {
+    final repository = FakeRepository();
+    final controller = testController(repository);
+    await controller.initialize();
+    await controller.signIn('ogrenci@example.com', 'password');
+    expect(controller.authenticated, isTrue);
+    expect(controller.rows('assignments'), hasLength(1));
+  });
+
+  test(
+    'çevrimdışı okuma son başarılı cache verisini ve stale işaretini kullanır',
+    () async {
+      final repository = FakeRepository(userId: 'user-1');
+      final cache = MemoryAcademicReadCache();
+      await cache.write('user-1', academicSeed());
+      final controller = testController(
+        repository,
+        online: false,
+        cache: cache,
+      );
+      await controller.initialize();
+      expect(controller.stale, isTrue);
+      expect(controller.rows('courses').single['name'], 'Algoritmalar');
+    },
+  );
+
+  test('çevrimdışı mutation sessizce başarılı olmaz', () async {
+    final repository = FakeRepository(userId: 'user-1');
+    final controller = testController(repository, online: false);
+    await controller.initialize();
+    await controller.completeAssignment('assignment-1');
+    expect(repository.completions, 0);
+    expect(controller.errorMessage, contains('Çevrimdışıyken'));
+  });
+
+  test(
+    'FCM mock token kaydı ve yenilemesi sunucu registrarını çağırır',
+    () async {
+      final repository = FakeRepository(userId: 'user-1');
+      final source = MockPushTokenSource(value: 'initial-mock-fcm-token');
+      final coordinator = PushNotificationCoordinator(
+        repository,
+        source,
+        onDeepLink: (_) {},
+      );
+      await coordinator.start();
+      source.refresh('refreshed-mock-fcm-token');
+      await Future<void>.delayed(Duration.zero);
+      expect(repository.pushRegistrations, 2);
+      await coordinator.stop();
+      expect(repository.revocations, 1);
+    },
+  );
+
+  test('assignment, exam ve study task deep link doğru ekrana gider', () {
+    final controller = testController(FakeRepository(userId: 'user-1'));
+    controller.handleDeepLink(
+      NotificationDeepLink.parse('akademikzihin://open?type=assignment&id=a1')!,
+    );
+    expect(controller.section, AppSection.assignments);
+    expect(controller.selectedEntityId, 'a1');
+    controller.handleDeepLink(
+      NotificationDeepLink.parse('akademikzihin://open?type=exam&id=e1')!,
+    );
+    expect(controller.section, AppSection.exams);
+    controller.handleDeepLink(
+      NotificationDeepLink.parse('akademikzihin://open?type=study_task&id=s1')!,
+    );
+    expect(controller.section, AppSection.studyPlan);
+  });
+}

@@ -1,22 +1,28 @@
 # AkademikZihin Mobil
 
-Flutter 3.41.1 ve Dart 3.11 tabanlı Android/iOS FAZ 1 uygulamasıdır.
+Flutter 3.41 ve Dart 3.11 tabanlı Android/iOS akademik asistan istemcisidir.
 
-## Kimlikler
+## Yapılandırma
 
-- Teknik proje adı: `akademikzihin_mobile`
-- Görünen uygulama adı: `AkademikZihin`
-- Android application ID: `com.akademikzihin.mobile`
-- iOS bundle ID: `com.akademikzihin.mobile`
+Secret dosyası oluşturulmaz. Public Supabase URL/publishable anahtar ve API adresi build sırasında verilir:
+
+```powershell
+flutter run --dart-define=SUPABASE_URL=http://10.0.2.2:54321 `
+  --dart-define=SUPABASE_ANON_KEY=<public-local-key> `
+  --dart-define=API_BASE_URL=http://10.0.2.2:3000
+```
+
+`ENABLE_FIREBASE=true` yalnız Firebase platform yapılandırması güvenli olarak sağlandığında kullanılmalıdır. Yapılandırma yoksa uygulama push katmanını devre dışı bırakır; testler mock token kaynağını kullanır. Service role, Firebase private key, n8n JWT ve webhook secret mobil binary'ye eklenmez.
+
+Supabase oturumu `flutter_secure_storage` üzerinden Android Keystore/iOS Keychain arkasında saklanır. Android yedekleme kapalıdır.
 
 ## Komutlar
 
 ```powershell
-Set-Location apps/mobile
 flutter pub get
 flutter analyze
 flutter test
-flutter run
+flutter build apk --debug
 ```
 
-Tema sistem ayarını izler ve açık/koyu varyantları içerir. Bu fazda Supabase, Firebase, token saklama veya gerçek kullanıcı verisi yoktur.
+Public kimlikler: Android application ID ve iOS bundle ID `com.akademikzihin.mobile`.

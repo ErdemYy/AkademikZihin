@@ -1,0 +1,177 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../config/app_config.dart';
+import 'academic_repository.dart';
+
+class SupabaseAcademicRepository implements AcademicRepository {
+  SupabaseAcademicRepository(this._client, {http.Client? httpClient})
+    : _http = httpClient ?? http.Client();
+
+  final SupabaseClient _client;
+  final http.Client _http;
+  String? _pushDeviceId;
+
+  @override
+  String? get accessToken => _client.auth.currentSession?.accessToken;
+  @override
+  String? get currentUserId => _client.auth.currentUser?.id;
+
+  @override
+  Future<void> initialize() async {
+    if (_client.auth.currentSession != null) await refreshSession();
+  }
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    await _client.auth.signInWithPassword(email: email, password: password);
+  }
+
+  @override
+  Future<void> signUp(String email, String password) async {
+    await _client.auth.signUp(email: email, password: password);
+  }
+
+  @override
+  Future<void> signOut() => _client.auth.signOut();
+
+  @override
+  Future<void> refreshSession() => _client.auth.refreshSession().then((_) {});
+
+  @override
+  Future<void> sendPasswordReset(String email) =>
+      _client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: 'akademikzihin://open/reset-password',
+      );
+
+  List<Map<String, dynamic>> _rows(dynamic value) =>
+      (value as List).cast<Map<String, dynamic>>();
+
+  @override
+  Future<Map<String, dynamic>> loadAcademicData() async {
+    final results = await Future.wait<dynamic>([
+      _client.from('courses').select().eq('is_active', true).order('name'),
+      _client
+          .from('course_schedules')
+          .select()
+          .order('day_of_week')
+          .order('start_time'),
+      _client.from('assignments').select().order('due_at'),
+      _client.from('exams').select().order('exam_at'),
+      _client
+          .from('study_plans')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(5),
+      _client.from('study_tasks').select().order('scheduled_start'),
+      _client
+          .from('notifications')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(50),
+      _client.from('notification_preferences').select().single(),
+    ]);
+    return {
+      'courses': _rows(results[0]),
+      'schedules': _rows(results[1]),
+      'assignments': _rows(results[2]),
+      'exams': _rows(results[3]),
+      'plans': _rows(results[4]),
+      'studyTasks': _rows(results[5]),
+      'notifications': _rows(results[6]),
+      'preferences': results[7] as Map<String, dynamic>,
+    };
+  }
+
+  @override
+  Future<void> saveAssignment(Map<String, dynamic> value) async {
+    final payload = Map<String, dynamic>.from(value)..remove('id');
+    payload['source_type'] = 'manual';
+    final id = value['id'] as String?;
+    if (id == null) {
+      await _client.from('assignments').insert(payload);
+    } else {
+      await _client.from('assignments').update(payload).eq('id', id);
+    }
+  }
+
+  @override
+  Future<void> completeAssignment(String id) => _client
+      .from('assignments')
+      .update({
+        'status': 'completed',
+        'progress_percent': 100,
+        'completed_at': DateTime.now().toUtc().toIso8601String(),
+      })
+      .eq('id', id)
+      .then((_) {});
+
+  @override
+  Future<void> saveExam(Map<String, dynamic> value) async {
+    final payload = Map<String, dynamic>.from(value)..remove('id');
+    final id = value['id'] as String?;
+    if (id == null) {
+      await _client.from('exams').insert(payload);
+    } else {
+      await _client.from('exams').update(payload).eq('id', id);
+    }
+  }
+
+  @override
+  Future<void> approveStudyPlan(String id) => _client
+      .rpc('approve_own_study_plan', params: {'p_plan_id': id})
+      .then((_) {});
+
+  @override
+  Future<void> updateNotificationPreferences(Map<String, dynamic> value) =>
+      _client
+          .from('notification_preferences')
+          .update(value)
+          .eq('user_id', currentUserId!)
+          .then((_) {});
+
+  @override
+  Future<void> markNotificationRead(String id) => _client
+      .rpc('mark_own_notification_read', params: {'p_notification_id': id})
+      .then((_) {});
+
+  Future<Map<String, dynamic>> _pushRequest(
+    String method,
+    Map<String, dynamic> body,
+  ) async {
+    final token = accessToken;
+    if (token == null) throw Exception('Push kaydı için aktif oturum gerekli.');
+    final uri = Uri.parse('${AppConfig.apiBaseUrl}/api/push-devices');
+    final headers = {
+      'authorization': 'Bearer $token',
+      'content-type': 'application/json',
+    };
+    final response = method == 'POST'
+        ? await _http.post(uri, headers: headers, body: jsonEncode(body))
+        : await _http.delete(uri, headers: headers, body: jsonEncode(body));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Push cihaz kaydı güvenli sunucu tarafından reddedildi.');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  @override
+  Future<String> registerPushToken(String token, String platform) async {
+    final result = await _pushRequest('POST', {
+      'token': token,
+      'platform': platform,
+      'deviceLabel': 'AkademikZihin Flutter',
+      'appVersion': '0.1.0',
+    });
+    return _pushDeviceId = result['deviceId'] as String;
+  }
+
+  @override
+  Future<void> revokePushDevice(String deviceId) async {
+    await _pushRequest('DELETE', {'deviceId': deviceId});
+    if (_pushDeviceId == deviceId) _pushDeviceId = null;
+  }
+}

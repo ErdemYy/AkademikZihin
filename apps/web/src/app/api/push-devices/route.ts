@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { registerPushDevice, revokePushDevice } from "@/lib/notifications/device-vault";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 
 const registrationSchema = z.object({
@@ -13,9 +14,21 @@ const registrationSchema = z.object({
 
 const revokeSchema = z.object({ deviceId: z.uuid() });
 
+const requireRequestUser = async (request: Request) => {
+  const authorization = request.headers.get("authorization");
+  if (authorization?.startsWith("Bearer ")) {
+    const token = authorization.slice("Bearer ".length).trim();
+    if (!token) throw new Error("EMPTY_BEARER_TOKEN");
+    const { data, error } = await createAdminClient().auth.getUser(token);
+    if (error || !data.user) throw new Error("INVALID_BEARER_TOKEN");
+    return data.user;
+  }
+  return requireAuthenticatedUser();
+};
+
 export async function POST(request: Request) {
   try {
-    const user = await requireAuthenticatedUser();
+    const user = await requireRequestUser(request);
     const parsed = registrationSchema.parse(await request.json());
     const deviceId = await registerPushDevice({
       ...(parsed.appVersion ? { appVersion: parsed.appVersion } : {}),
@@ -32,7 +45,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const user = await requireAuthenticatedUser();
+    const user = await requireRequestUser(request);
     const { deviceId } = revokeSchema.parse(await request.json());
     await revokePushDevice(user.id, deviceId);
     return NextResponse.json({ revoked: true });

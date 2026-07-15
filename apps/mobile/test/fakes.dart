@@ -1,0 +1,144 @@
+import 'package:akademikzihin_mobile/app/app_controller.dart';
+import 'package:akademikzihin_mobile/core/network/academic_repository.dart';
+import 'package:akademikzihin_mobile/core/notifications/push_notifications.dart';
+import 'package:akademikzihin_mobile/core/storage/read_cache.dart';
+
+class FakeRepository implements AcademicRepository {
+  FakeRepository({this.userId, Map<String, dynamic>? seed})
+    : data = seed ?? academicSeed();
+  String? userId;
+  Map<String, dynamic> data;
+  int assignmentSaves = 0;
+  int examSaves = 0;
+  int completions = 0;
+  int approvals = 0;
+  int pushRegistrations = 0;
+  int revocations = 0;
+  bool failLoad = false;
+
+  @override
+  String? get accessToken => userId == null ? null : 'test-access-token';
+  @override
+  String? get currentUserId => userId;
+  @override
+  Future<void> initialize() async {}
+  @override
+  Future<void> signIn(String email, String password) async => userId = 'user-1';
+  @override
+  Future<void> signUp(String email, String password) async => userId = 'user-1';
+  @override
+  Future<void> signOut() async => userId = null;
+  @override
+  Future<void> refreshSession() async {}
+  @override
+  Future<void> sendPasswordReset(String email) async {}
+  @override
+  Future<Map<String, dynamic>> loadAcademicData() async {
+    if (failLoad) throw Exception('network failed');
+    return data;
+  }
+
+  @override
+  Future<void> saveAssignment(Map<String, dynamic> value) async {
+    assignmentSaves++;
+    (data['assignments'] as List).add({...value, 'id': 'assignment-new'});
+  }
+
+  @override
+  Future<void> completeAssignment(String id) async {
+    completions++;
+    final rows = (data['assignments'] as List).cast<Map<String, dynamic>>();
+    final index = rows.indexWhere((item) => item['id'] == id);
+    if (index >= 0) rows[index] = {...rows[index], 'status': 'completed'};
+    data['assignments'] = rows;
+  }
+
+  @override
+  Future<void> saveExam(Map<String, dynamic> value) async {
+    examSaves++;
+    (data['exams'] as List).add({...value, 'id': 'exam-new'});
+  }
+
+  @override
+  Future<void> approveStudyPlan(String id) async => approvals++;
+  @override
+  Future<void> updateNotificationPreferences(
+    Map<String, dynamic> value,
+  ) async => data['preferences'] = value;
+  @override
+  Future<void> markNotificationRead(String id) async {}
+  @override
+  Future<String> registerPushToken(String token, String platform) async {
+    pushRegistrations++;
+    return '00000000-0000-4000-8000-000000000001';
+  }
+
+  @override
+  Future<void> revokePushDevice(String deviceId) async => revocations++;
+}
+
+class FakeNetworkStatus implements NetworkStatus {
+  FakeNetworkStatus(this.online);
+  bool online;
+  @override
+  Future<bool> get isOnline async => online;
+}
+
+AppController testController(
+  FakeRepository repository, {
+  bool online = true,
+  AcademicReadCache? cache,
+  MockPushTokenSource? push,
+}) => AppController(
+  repository: repository,
+  cache: cache ?? MemoryAcademicReadCache(),
+  networkStatus: FakeNetworkStatus(online),
+  pushSource: push ?? MockPushTokenSource(value: null),
+);
+
+Map<String, dynamic> academicSeed() => {
+  'courses': [
+    {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
+  ],
+  'schedules': [
+    {
+      'id': 'schedule-1',
+      'course_id': 'course-1',
+      'start_time': '10:00',
+      'end_time': '11:00',
+    },
+  ],
+  'assignments': [
+    {
+      'id': 'assignment-1',
+      'title': 'Proje raporu',
+      'status': 'pending',
+      'priority': 'high',
+    },
+  ],
+  'exams': [
+    {
+      'id': 'exam-1',
+      'title': 'Final',
+      'exam_type': 'final',
+      'exam_at': '2026-08-01T09:00:00Z',
+    },
+  ],
+  'plans': [
+    {
+      'id': 'plan-1',
+      'status': 'awaiting_approval',
+      'period_start': '2026-07-15',
+    },
+  ],
+  'studyTasks': [
+    {
+      'id': 'task-1',
+      'study_plan_id': 'plan-1',
+      'title': 'Final tekrarı',
+      'status': 'planned',
+    },
+  ],
+  'notifications': <Map<String, dynamic>>[],
+  'preferences': {'email_enabled': true, 'push_enabled': true},
+};

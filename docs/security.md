@@ -10,6 +10,7 @@
 ## FAZ 7 bildirim güvenliği
 
 - FCM tokenı SHA-256 hash + AES-256-GCM zarfı olarak private şemada tutulur; authenticated rol token RPC'lerini çalıştıramaz.
+- Flutter oturumu Android Keystore/iOS Keychain destekli secure storage içinde tutulur; mobil bearer token yalnız push cihaz kayıt gateway'ine gönderilir ve loglanmaz.
 - E-posta/Firebase private key ve Notification Gateway JWT secret browser'a veya workflow JSON'una girmez.
 - Kanal idempotency, atomik claim, bounded retry ve invalid-token revoke uygulanır.
 - HTML bildirim içeriği escapedir; provider logları token, adres veya kişisel body içermez.

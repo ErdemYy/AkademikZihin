@@ -337,3 +337,5 @@ jobs:
         run: flutter analyze
       - name: Widget testleri
         run: flutter test
+      - name: Android debug APK
+        run: flutter build apk --debug

@@ -1,5 +1,7 @@
 # AkademikZihin
 
+FAZ 9 ile Android/iOS Flutter istemcisi; güvenli Supabase Auth oturumu, akademik dashboard ve CRUD akışları, çalışma planı onayı, bildirim tercihleri, FCM/mock cihaz kaydı, deep link ve çevrimdışı okuma önbelleğiyle temel kullanılabilir sürüme ulaşmıştır. Kurulum ve güvenlik ayrıntıları [`docs/mobile.md`](docs/mobile.md) belgesindedir.
+
 FAZ 8 ile ödev, sınav, ders programı, Google FreeBusy ve kullanıcı tercihlerini birleştiren deterministik çalışma planı; açık kullanıcı onayı ve yalnız onay sonrasında Calendar outbox entegrasyonu eklenmiştir. Ayrıntılar [`docs/study-planning.md`](docs/study-planning.md) belgesindedir.
 
 FAZ 7 ile şifreli FCM token kasası, kanal bazlı idempotent e-posta/push dağıtımı, sessiz saat ve tercih denetimi ile WF-02/WF-03/WF-09 bildirim akışları eklenmiştir. Canlı credential olmadan mock doğrulama ve kurulum ayrıntıları [`docs/notifications.md`](docs/notifications.md) belgesindedir.

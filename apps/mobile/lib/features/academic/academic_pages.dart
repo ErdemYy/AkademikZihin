@@ -1,0 +1,678 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_controller.dart';
+
+class PageBody extends StatelessWidget {
+  const PageBody({super.key, required this.controller, required this.child});
+  final AppController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: controller.load,
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+      children: [
+        if (controller.stale)
+          const _Banner(
+            icon: Icons.cloud_off_outlined,
+            text: 'Çevrimdışı önbellek gösteriliyor.',
+          ),
+        if (controller.errorMessage case final message?)
+          _Banner(icon: Icons.error_outline, text: message, error: true),
+        if (controller.notice case final message?)
+          _Banner(icon: Icons.info_outline, text: message),
+        child,
+      ],
+    ),
+  );
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.icon, required this.text, this.error = false});
+  final IconData icon;
+  final String text;
+  final bool error;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Card(
+      color: error
+          ? Theme.of(context).colorScheme.errorContainer
+          : Theme.of(context).colorScheme.secondaryContainer,
+      child: ListTile(leading: Icon(icon), title: Text(text)),
+    ),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.title, required this.icon});
+  final String title;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 48),
+    child: Column(
+      children: [
+        Icon(icon, size: 52),
+        const SizedBox(height: 12),
+        Text(title, textAlign: TextAlign.center),
+      ],
+    ),
+  );
+}
+
+class DashboardPage extends StatelessWidget {
+  const DashboardPage({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final assignments = controller
+        .rows('assignments')
+        .where((item) => item['status'] != 'completed')
+        .take(3)
+        .toList();
+    final exams = controller.rows('exams').take(3).toList();
+    final tasks = controller
+        .rows('studyTasks')
+        .where((item) => item['status'] != 'completed')
+        .take(3)
+        .toList();
+    return PageBody(
+      controller: controller,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Bugünün akademik görünümü',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 12),
+          _DashboardCard(
+            title: 'Bugünkü dersler',
+            icon: Icons.school_outlined,
+            rows: controller.rows('schedules').take(3).toList(),
+            label: (item) =>
+                '${item['start_time']} · ${_courseName(controller, item['course_id'])}',
+            onTap: () => controller.navigate(AppSection.schedule),
+          ),
+          _DashboardCard(
+            title: 'Yaklaşan ödevler',
+            icon: Icons.task_outlined,
+            rows: assignments,
+            label: (item) => item['title'] as String? ?? 'Ödev',
+            onTap: () => controller.navigate(AppSection.assignments),
+            onComplete: (item) =>
+                controller.completeAssignment(item['id'] as String),
+          ),
+          _DashboardCard(
+            title: 'Yaklaşan sınavlar',
+            icon: Icons.event_note_outlined,
+            rows: exams,
+            label: (item) => item['title'] as String? ?? 'Sınav',
+            onTap: () => controller.navigate(AppSection.exams),
+          ),
+          _DashboardCard(
+            title: 'Onaylı çalışma planı',
+            icon: Icons.auto_awesome_outlined,
+            rows: tasks,
+            label: (item) => item['title'] as String? ?? 'Çalışma görevi',
+            onTap: () => controller.navigate(AppSection.studyPlan),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardCard extends StatelessWidget {
+  const _DashboardCard({
+    required this.title,
+    required this.icon,
+    required this.rows,
+    required this.label,
+    required this.onTap,
+    this.onComplete,
+  });
+  final String title;
+  final IconData icon;
+  final List<Map<String, dynamic>> rows;
+  final String Function(Map<String, dynamic>) label;
+  final VoidCallback onTap;
+  final ValueChanged<Map<String, dynamic>>? onComplete;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (rows.isEmpty)
+              const Text('Şimdilik kayıt yok.')
+            else
+              for (final row in rows)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Text(label(row)),
+                      ),
+                    ),
+                    if (onComplete != null)
+                      IconButton(
+                        tooltip: 'Tamamla',
+                        onPressed: () => onComplete!(row),
+                        icon: const Icon(Icons.check_circle_outline),
+                      ),
+                  ],
+                ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class SchedulePage extends StatelessWidget {
+  const SchedulePage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final rows = controller.rows('schedules');
+    return PageBody(
+      controller: controller,
+      child: rows.isEmpty
+          ? const EmptyState(
+              title: 'Ders programı web uygulamasından oluşturulabilir.',
+              icon: Icons.today_outlined,
+            )
+          : Column(
+              children: [
+                for (final item in rows)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.schedule),
+                      title: Text(_courseName(controller, item['course_id'])),
+                      subtitle: Text(
+                        '${item['start_time']}–${item['end_time']} · ${item['location'] ?? 'Konum yok'}',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class CoursesPage extends StatelessWidget {
+  const CoursesPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final rows = controller.rows('courses');
+    return PageBody(
+      controller: controller,
+      child: rows.isEmpty
+          ? const EmptyState(
+              title: 'Henüz ders eklenmemiş.',
+              icon: Icons.school_outlined,
+            )
+          : Column(
+              children: [
+                for (final item in rows)
+                  Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.menu_book_outlined),
+                      ),
+                      title: Text(item['name'] as String? ?? 'Ders'),
+                      subtitle: Text(
+                        item['code'] as String? ?? 'Ders kodu yok',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class AssignmentsPage extends StatelessWidget {
+  const AssignmentsPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final rows = controller.rows('assignments');
+    return PageBody(
+      controller: controller,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            key: const Key('add-assignment'),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => AssignmentDialog(controller: controller),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Ödev ekle'),
+          ),
+          if (rows.isEmpty)
+            const EmptyState(
+              title: 'Henüz ödev yok.',
+              icon: Icons.task_outlined,
+            )
+          else
+            for (final item in rows)
+              Card(
+                color: controller.selectedEntityId == item['id']
+                    ? Theme.of(context).colorScheme.primaryContainer
+                    : null,
+                child: ListTile(
+                  title: Text(item['title'] as String? ?? 'Ödev'),
+                  subtitle: Text(
+                    '${item['priority'] ?? 'medium'} · ${item['due_at'] ?? 'Tarih yok'}',
+                  ),
+                  leading: Icon(
+                    item['status'] == 'completed'
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                  ),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) =>
+                        AssignmentDialog(controller: controller, value: item),
+                  ),
+                  trailing: item['status'] == 'completed'
+                      ? null
+                      : IconButton(
+                          key: Key('complete-${item['id']}'),
+                          tooltip: 'Tamamla',
+                          onPressed: () => controller.completeAssignment(
+                            item['id'] as String,
+                          ),
+                          icon: const Icon(Icons.done),
+                        ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class AssignmentDialog extends StatefulWidget {
+  const AssignmentDialog({super.key, required this.controller, this.value});
+  final AppController controller;
+  final Map<String, dynamic>? value;
+  @override
+  State<AssignmentDialog> createState() => _AssignmentDialogState();
+}
+
+class _AssignmentDialogState extends State<AssignmentDialog> {
+  final key = GlobalKey<FormState>();
+  late final title = TextEditingController(
+    text: widget.value?['title'] as String?,
+  );
+  late final minutes = TextEditingController(
+    text: '${widget.value?['estimated_minutes'] ?? 60}',
+  );
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.value == null ? 'Ödev ekle' : 'Ödevi düzenle'),
+    content: Form(
+      key: key,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              key: const Key('assignment-title'),
+              controller: title,
+              decoration: const InputDecoration(labelText: 'Başlık'),
+              validator: (value) =>
+                  (value?.trim().isEmpty ?? true) ? 'Başlık gerekli.' : null,
+            ),
+            TextFormField(
+              key: const Key('assignment-minutes'),
+              controller: minutes,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Tahmini dakika'),
+              validator: (value) => (int.tryParse(value ?? '') ?? 0) > 0
+                  ? null
+                  : 'Pozitif bir süre girin.',
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Vazgeç'),
+      ),
+      FilledButton(
+        key: const Key('save-assignment'),
+        onPressed: () async {
+          if (!(key.currentState?.validate() ?? false)) return;
+          await widget.controller.saveAssignment({
+            if (widget.value?['id'] != null) 'id': widget.value!['id'],
+            'title': title.text.trim(),
+            'estimated_minutes': int.parse(minutes.text),
+            'priority': widget.value?['priority'] ?? 'medium',
+            'status': widget.value?['status'] ?? 'pending',
+          });
+          if (context.mounted && widget.controller.errorMessage == null) {
+            Navigator.pop(context);
+          }
+        },
+        child: const Text('Kaydet'),
+      ),
+    ],
+  );
+}
+
+class ExamsPage extends StatelessWidget {
+  const ExamsPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final rows = controller.rows('exams');
+    return PageBody(
+      controller: controller,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            key: const Key('add-exam'),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => ExamDialog(controller: controller),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Sınav ekle'),
+          ),
+          if (rows.isEmpty)
+            const EmptyState(
+              title: 'Henüz sınav yok.',
+              icon: Icons.event_note_outlined,
+            )
+          else
+            for (final item in rows)
+              Card(
+                child: ListTile(
+                  title: Text(item['title'] as String? ?? 'Sınav'),
+                  subtitle: Text(
+                    '${item['exam_type'] ?? 'other'} · ${item['exam_at'] ?? ''}',
+                  ),
+                  leading: const Icon(Icons.event_note),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) =>
+                        ExamDialog(controller: controller, value: item),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class ExamDialog extends StatefulWidget {
+  const ExamDialog({super.key, required this.controller, this.value});
+  final AppController controller;
+  final Map<String, dynamic>? value;
+  @override
+  State<ExamDialog> createState() => _ExamDialogState();
+}
+
+class _ExamDialogState extends State<ExamDialog> {
+  final key = GlobalKey<FormState>();
+  late final title = TextEditingController(
+    text: widget.value?['title'] as String?,
+  );
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.value == null ? 'Sınav ekle' : 'Sınavı düzenle'),
+    content: Form(
+      key: key,
+      child: TextFormField(
+        key: const Key('exam-title'),
+        controller: title,
+        decoration: const InputDecoration(labelText: 'Başlık'),
+        validator: (value) =>
+            (value?.trim().isEmpty ?? true) ? 'Başlık gerekli.' : null,
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Vazgeç'),
+      ),
+      FilledButton(
+        key: const Key('save-exam'),
+        onPressed: () async {
+          if (!(key.currentState?.validate() ?? false)) return;
+          final courses = widget.controller.rows('courses');
+          if (courses.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Önce web uygulamasından bir ders ekleyin.'),
+              ),
+            );
+            return;
+          }
+          await widget.controller.saveExam({
+            if (widget.value?['id'] != null) 'id': widget.value!['id'],
+            'title': title.text.trim(),
+            'course_id': widget.value?['course_id'] ?? courses.first['id'],
+            'exam_type': widget.value?['exam_type'] ?? 'other',
+            'exam_at':
+                widget.value?['exam_at'] ??
+                DateTime.now()
+                    .add(const Duration(days: 7))
+                    .toUtc()
+                    .toIso8601String(),
+            'preparation_level': widget.value?['preparation_level'] ?? 0,
+          });
+          if (context.mounted && widget.controller.errorMessage == null) {
+            Navigator.pop(context);
+          }
+        },
+        child: const Text('Kaydet'),
+      ),
+    ],
+  );
+}
+
+class StudyPlanPage extends StatelessWidget {
+  const StudyPlanPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final plans = controller.rows('plans');
+    final tasks = controller.rows('studyTasks');
+    return PageBody(
+      controller: controller,
+      child: plans.isEmpty
+          ? const EmptyState(
+              title: 'Çalışma planınızı web uygulamasından oluşturun.',
+              icon: Icons.auto_awesome_outlined,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final plan in plans)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Plan · ${plan['status']}',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            '${plan['period_start'] ?? ''} – ${plan['period_end'] ?? ''}',
+                          ),
+                          if (plan['status'] == 'awaiting_approval' ||
+                              plan['status'] == 'approved')
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: FilledButton(
+                                key: Key('approve-${plan['id']}'),
+                                onPressed: () => controller.approvePlan(
+                                  plan['id'] as String,
+                                ),
+                                child: const Text('Planı onayla'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                for (final task in tasks)
+                  Card(
+                    color: controller.selectedEntityId == task['id']
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : null,
+                    child: ListTile(
+                      leading: const Icon(Icons.timer_outlined),
+                      title: Text(task['title'] as String? ?? 'Çalışma görevi'),
+                      subtitle: Text(
+                        '${task['scheduled_start'] ?? ''} · ${task['status']}',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class NotificationsPage extends StatelessWidget {
+  const NotificationsPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) {
+    final rows = controller.rows('notifications');
+    return PageBody(
+      controller: controller,
+      child: rows.isEmpty
+          ? const EmptyState(
+              title: 'Henüz bildirim yok.',
+              icon: Icons.notifications_none,
+            )
+          : Column(
+              children: [
+                for (final item in rows)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.notifications_outlined),
+                      title: Text(item['title'] as String? ?? 'Bildirim'),
+                      subtitle: Text(item['body'] as String? ?? ''),
+                      trailing: item['read_at'] == null
+                          ? const Icon(Icons.mark_email_unread_outlined)
+                          : const Icon(Icons.drafts_outlined),
+                      onTap: item['read_at'] == null
+                          ? () => controller.markNotificationRead(
+                              item['id'] as String,
+                            )
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  late Map<String, dynamic> values = {...widget.controller.preferences};
+  static const switches = {
+    'email_enabled': 'E-posta bildirimleri',
+    'push_enabled': 'Push bildirimleri',
+    'daily_summary_enabled': 'Günlük özet',
+    'evening_summary_enabled': 'Akşam özeti',
+    'assignment_reminders_enabled': 'Ödev hatırlatmaları',
+    'exam_reminders_enabled': 'Sınav hatırlatmaları',
+  };
+  @override
+  Widget build(BuildContext context) => PageBody(
+    controller: widget.controller,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Tema', style: Theme.of(context).textTheme.titleLarge),
+        SegmentedButton<ThemeMode>(
+          segments: const [
+            ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
+            ButtonSegment(value: ThemeMode.light, label: Text('Açık')),
+            ButtonSegment(value: ThemeMode.dark, label: Text('Koyu')),
+          ],
+          selected: {widget.controller.themeMode},
+          onSelectionChanged: (selection) =>
+              widget.controller.setTheme(selection.first),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Bildirim tercihleri',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        for (final entry in switches.entries)
+          SwitchListTile(
+            title: Text(entry.value),
+            value: values[entry.key] as bool? ?? true,
+            onChanged: (value) => setState(() => values[entry.key] = value),
+          ),
+        FilledButton(
+          key: const Key('save-preferences'),
+          onPressed: () => widget.controller.savePreferences(values),
+          child: const Text('Tercihleri kaydet'),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: widget.controller.signOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Güvenli çıkış yap'),
+        ),
+      ],
+    ),
+  );
+}
+
+String _courseName(AppController controller, dynamic id) {
+  final course = controller
+      .rows('courses')
+      .where((item) => item['id'] == id)
+      .firstOrNull;
+  return course?['name'] as String? ?? 'Ders';
+}

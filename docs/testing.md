@@ -122,3 +122,6 @@ Integration/E2E öncesinde `pnpm db:start && pnpm db:reset` çalıştırılır. 
 - Error workflow: `pnpm n8n:test:error`, publish edilmiş WF-TEST workflow'unda `Stop And Error` üretir, WF-12 automatic Error Trigger execution'ını ve sanitize `failed` DB logunu doğrular, fixture'ı unpublish eder.
 - E2E: `E2E_N8N_MODE=online` authenticated integration kartı, request ID, console ve axe kontrolü; `offline` n8n-down Türkçe güvenli hata. Desktop Chrome ve Pixel 7 projeleri çalışır.
 - CI `automation` job'u local Supabase + n8n kurar, runtime credential import eder, publish/readiness, test/error/drift/secret scan ve E2E çalıştırır; başarısızlıkta yalnız sanitize container logu verir.
+# Mobil FAZ 9
+
+`flutter test` auth, dashboard, ödev/sınav formu, tamamlama, plan onayı, FCM mock kayıt/yenileme, deep link, çevrimdışı cache/mutation hatası, empty/error, tema ve büyük text scale senaryolarını kapsar. Android artifact kapısı `flutter build apk --debug` komutudur.

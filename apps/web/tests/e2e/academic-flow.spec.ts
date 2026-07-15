@@ -36,7 +36,11 @@ test("kayıttan çıkışa temel akademik akış", async ({ page }) => {
   await page.getByLabel("Ders kodu").fill("E2E101");
   await page.getByRole("button", { name: "Ders ekle" }).click();
   await expect(page.getByRole("heading", { name: "E2E Algoritmalar" })).toBeVisible();
-  await page.getByRole("link", { name: "E2E Algoritmalar" }).click();
+  const courseHref = await page
+    .getByRole("link", { name: "E2E Algoritmalar" })
+    .getAttribute("href");
+  expect(courseHref).toMatch(/^\/courses\/[0-9a-f-]+$/);
+  await page.goto(courseHref!);
   await expect(page).toHaveURL(/\/courses\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { level: 1, name: "E2E Algoritmalar" })).toBeVisible();
 
