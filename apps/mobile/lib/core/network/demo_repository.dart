@@ -38,6 +38,8 @@ class DemoAcademicRepository implements AcademicRepository {
   @override
   Future<Map<String, dynamic>> loadAcademicData() async => {
     'studySessions': <Map<String, dynamic>>[],
+    'gradeComponents': <Map<String, dynamic>>[],
+    'attendanceSummaries': <Map<String, dynamic>>[],
     'courses': [
       {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
     ],

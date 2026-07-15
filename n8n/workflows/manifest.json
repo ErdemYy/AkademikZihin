@@ -4,6 +4,15 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-07A",
+      "file": "WF-07A-attendance-risk-alert.json",
+      "id": "akademikzihin-wf07a",
+      "name": "WF-07A — Attendance Risk Alert",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-04",
       "file": "WF-04-smart-study-plan-generator.json",
       "id": "akademikzihin-wf04",

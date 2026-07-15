@@ -1,0 +1,64 @@
+{
+  "active": false,
+  "connections": {
+    "Günlük Kontrol": {
+      "main": [[{ "index": 0, "node": "Riskli Devam Özetleri", "type": "main" }]]
+    },
+    "Riskli Devam Özetleri": {
+      "main": [[{ "index": 0, "node": "İdempotent Uyarı Adayı", "type": "main" }]]
+    }
+  },
+  "description": "Devam özetlerindeki kritik ve limit aşımı durumlarını idempotent bildirim adaylarına dönüştürür.",
+  "id": "akademikzihin-wf07a",
+  "name": "WF-07A — Attendance Risk Alert",
+  "nodes": [
+    {
+      "id": "wf07a-schedule",
+      "name": "Günlük Kontrol",
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 24 }] } },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf07a-risk",
+      "name": "Riskli Devam Özetleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/attendance_summaries?select=user_id,course_id,risk_status,remaining_absences&risk_status=in.(critical,limit_exceeded)&limit=500"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf07a-key",
+      "name": "İdempotent Uyarı Adayı",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => ({json: {...json, idempotency_key: `attendance:${json.course_id}:${json.risk_status}:${new Date().toISOString().slice(0,10)}`, provider_mode: 'mock'}}));"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

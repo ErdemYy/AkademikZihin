@@ -144,6 +144,63 @@ class FocusSessionPage extends StatelessWidget {
   }
 }
 
+class GradeOverviewPage extends StatelessWidget {
+  const GradeOverviewPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) => PageBody(
+    controller: controller,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Not bileşenleri',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const Text(
+          'Ağırlık, alınan puan ve eksik bileşenler ders bazında gösterilir.',
+        ),
+        for (final item in controller.rows('gradeComponents'))
+          ListTile(
+            leading: const Icon(Icons.grade_outlined),
+            title: Text(item['name'] as String? ?? 'Bileşen'),
+            subtitle: Text(
+              '%${item['weight']} · ${item['earned_score'] ?? 'Eksik'}/${item['max_score']}',
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class AttendanceOverviewPage extends StatelessWidget {
+  const AttendanceOverviewPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) => PageBody(
+    controller: controller,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Devam riski', style: Theme.of(context).textTheme.headlineSmall),
+        const Text(
+          'Güvenli, uyarı, kritik ve limit aşımı sınıfları sunucu hesabıdır.',
+        ),
+        for (final item in controller.rows('attendanceSummaries'))
+          ListTile(
+            leading: const Icon(Icons.fact_check_outlined),
+            title: Text(
+              '%${item['attendance_percent']} · ${item['risk_status']}',
+            ),
+            subtitle: Text(
+              'Kalan devamsızlık hakkı: ${item['remaining_absences']}',
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, required this.controller});
   final AppController controller;

@@ -72,6 +72,8 @@ class SupabaseAcademicRepository implements AcademicRepository {
           .select()
           .order('created_at', ascending: false)
           .limit(50),
+      _client.from('grade_components').select().order('occurred_on'),
+      _client.from('attendance_summaries').select(),
       _client.from('notification_preferences').select().single(),
       _client
           .from('study_sessions')
@@ -89,6 +91,8 @@ class SupabaseAcademicRepository implements AcademicRepository {
       'notifications': _rows(results[6]),
       'preferences': results[7] as Map<String, dynamic>,
       'studySessions': _rows(results[8]),
+      'gradeComponents': _rows(results[9]),
+      'attendanceSummaries': _rows(results[10]),
     };
   }
 

@@ -13,6 +13,8 @@ enum AppSection {
   exams,
   studyPlan,
   focus,
+  grades,
+  attendance,
   notifications,
   settings,
 }
@@ -65,6 +67,8 @@ class AppController extends ChangeNotifier {
     'studyTasks': <Map<String, dynamic>>[],
     'notifications': <Map<String, dynamic>>[],
     'studySessions': <Map<String, dynamic>>[],
+    'gradeComponents': <Map<String, dynamic>>[],
+    'attendanceSummaries': <Map<String, dynamic>>[],
     'preferences': <String, dynamic>{},
   };
 

@@ -11,6 +11,8 @@ const items = [
   ["/exams", "Sınavlar"],
   ["/study-plan", "Çalışma planı"],
   ["/study-session", "Odak"],
+  ["/grades", "Notlar"],
+  ["/attendance", "Devam"],
   ["/settings", "Ayarlar"],
 ] as const;
 

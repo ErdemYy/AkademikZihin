@@ -136,6 +136,103 @@ export type Database = {
           },
         ]
       }
+      attendance_records: {
+        Row: {
+          attendance_date: string
+          course_id: string
+          created_at: string
+          id: string
+          minutes_attended: number | null
+          note: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attendance_date: string
+          course_id: string
+          created_at?: string
+          id?: string
+          minutes_attended?: number | null
+          note?: string | null
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attendance_date?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          minutes_attended?: number | null
+          note?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_records_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      attendance_summaries: {
+        Row: {
+          absent_sessions: number
+          allowed_absences: number
+          attendance_percent: number
+          attended_sessions: number
+          course_id: string
+          excused_sessions: number
+          last_calculated_at: string
+          remaining_absences: number
+          required_percent: number
+          risk_status: string
+          total_sessions: number
+          user_id: string
+        }
+        Insert: {
+          absent_sessions?: number
+          allowed_absences?: number
+          attendance_percent?: number
+          attended_sessions?: number
+          course_id: string
+          excused_sessions?: number
+          last_calculated_at?: string
+          remaining_absences?: number
+          required_percent?: number
+          risk_status?: string
+          total_sessions?: number
+          user_id: string
+        }
+        Update: {
+          absent_sessions?: number
+          allowed_absences?: number
+          attendance_percent?: number
+          attended_sessions?: number
+          course_id?: string
+          excused_sessions?: number
+          last_calculated_at?: string
+          remaining_absences?: number
+          required_percent?: number
+          risk_status?: string
+          total_sessions?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_summaries_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       automation_requests: {
         Row: {
           completed_at: string | null
@@ -986,6 +1083,116 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "exams_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      grade_components: {
+        Row: {
+          category: string
+          course_id: string
+          created_at: string
+          earned_score: number | null
+          grading_scheme_id: string | null
+          id: string
+          is_extra_credit: boolean
+          max_score: number
+          name: string
+          occurred_on: string | null
+          updated_at: string
+          user_id: string
+          weight: number
+        }
+        Insert: {
+          category?: string
+          course_id: string
+          created_at?: string
+          earned_score?: number | null
+          grading_scheme_id?: string | null
+          id?: string
+          is_extra_credit?: boolean
+          max_score?: number
+          name: string
+          occurred_on?: string | null
+          updated_at?: string
+          user_id: string
+          weight: number
+        }
+        Update: {
+          category?: string
+          course_id?: string
+          created_at?: string
+          earned_score?: number | null
+          grading_scheme_id?: string | null
+          id?: string
+          is_extra_credit?: boolean
+          max_score?: number
+          name?: string
+          occurred_on?: string | null
+          updated_at?: string
+          user_id?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade_components_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "grade_components_scheme_owner_fk"
+            columns: ["grading_scheme_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "grading_schemes"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      grading_schemes: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          letter_thresholds: Json
+          name: string
+          scheme_type: string
+          target_score: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          letter_thresholds?: Json
+          name?: string
+          scheme_type?: string
+          target_score?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          letter_thresholds?: Json
+          name?: string
+          scheme_type?: string
+          target_score?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grading_schemes_course_owner_fk"
             columns: ["course_id", "user_id"]
             isOneToOne: false
             referencedRelation: "courses"
@@ -2542,6 +2749,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      course_grade_snapshot: {
+        Args: { p_course_id: string; p_target_score?: number }
+        Returns: Json
       }
       create_telegram_pending_action: {
         Args: {

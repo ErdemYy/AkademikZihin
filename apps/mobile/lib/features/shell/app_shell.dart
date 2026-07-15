@@ -15,6 +15,8 @@ class AppShell extends StatelessWidget {
     AppSection.exams: 'Sınavlar',
     AppSection.studyPlan: 'Çalışma planı',
     AppSection.focus: 'Odak oturumu',
+    AppSection.grades: 'Notlar',
+    AppSection.attendance: 'Devam',
     AppSection.notifications: 'Bildirimler',
     AppSection.settings: 'Ayarlar',
   };
@@ -107,6 +109,8 @@ class AppShell extends StatelessWidget {
     AppSection.exams => ExamsPage(controller: controller),
     AppSection.studyPlan => StudyPlanPage(controller: controller),
     AppSection.focus => FocusSessionPage(controller: controller),
+    AppSection.grades => GradeOverviewPage(controller: controller),
+    AppSection.attendance => AttendanceOverviewPage(controller: controller),
     AppSection.notifications => NotificationsPage(controller: controller),
     AppSection.settings => SettingsPage(controller: controller),
   };
@@ -119,6 +123,8 @@ class AppShell extends StatelessWidget {
     AppSection.exams => Icons.event_note_outlined,
     AppSection.studyPlan => Icons.auto_awesome_outlined,
     AppSection.focus => Icons.timer_outlined,
+    AppSection.grades => Icons.grade_outlined,
+    AppSection.attendance => Icons.fact_check_outlined,
     AppSection.notifications => Icons.notifications_outlined,
     AppSection.settings => Icons.settings_outlined,
   };
