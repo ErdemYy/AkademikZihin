@@ -13,6 +13,7 @@ import {
   loadSupabaseServerEnvironment,
   loadSupabaseTestEnvironment,
   loadSupabaseWebEnvironment,
+  notificationEnvironmentSchema,
 } from "../src/index.js";
 
 describe("loadAppEnvironment", () => {
@@ -44,6 +45,44 @@ describe("loadAppEnvironment", () => {
       expect((error as Error).message).toContain("APP_URL");
       expect((error as Error).message).not.toContain(secretLikeValue);
     }
+  });
+});
+
+describe("Bildirim ortamı", () => {
+  const environment = {
+    EMAIL_API_BASE_URL: "http://127.0.0.1:4030/email/",
+    EMAIL_FROM: "bildirim@example.test",
+    EMAIL_PROVIDER: "mock",
+    EMAIL_PROVIDER_API_KEY: "mock-email-provider-key",
+    FCM_API_BASE_URL: "http://127.0.0.1:4030/fcm/v1/",
+    FCM_PROVIDER: "mock",
+    FIREBASE_CLIENT_EMAIL: "firebase@example.test",
+    FIREBASE_PRIVATE_KEY: "mock-private-key-value",
+    FIREBASE_PROJECT_ID: "mock-project",
+    FIREBASE_TOKEN_URL: "http://127.0.0.1:4030/token",
+    N8N_NOTIFICATION_GATEWAY_JWT_AUDIENCE: "akademikzihin-notification-gateway",
+    N8N_NOTIFICATION_GATEWAY_JWT_ISSUER: "akademikzihin-n8n",
+    N8N_NOTIFICATION_GATEWAY_JWT_SECRET: "n".repeat(32),
+    N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS: "60",
+    NOTIFICATION_REQUEST_TIMEOUT_MS: "1000",
+    NOTIFICATION_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 8).toString("base64url"),
+    NOTIFICATION_TOKEN_ENCRYPTION_KEY_VERSION: "1",
+  } as const;
+
+  it("mock provider sözleşmesini ve canonical 256-bit key'i kabul eder", () => {
+    const parsed = notificationEnvironmentSchema.parse(environment);
+    expect(parsed.NOTIFICATION_REQUEST_TIMEOUT_MS).toBe(1000);
+    expect(parsed.NOTIFICATION_TOKEN_ENCRYPTION_KEY_VERSION).toBe(1);
+  });
+
+  it("kısa token encryption key ve uzun JWT TTL değerini reddeder", () => {
+    expect(
+      notificationEnvironmentSchema.safeParse({
+        ...environment,
+        N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS: "121",
+        NOTIFICATION_TOKEN_ENCRYPTION_KEY: "short",
+      }).success,
+    ).toBe(false);
   });
 });
 

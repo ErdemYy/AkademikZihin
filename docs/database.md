@@ -1,5 +1,9 @@
 # Veritabanı
 
+## FAZ 7 bildirim tabloları ve RPC'leri
+
+`notifications`, `notification_deliveries`, `push_devices` ve `notification_templates` public şemadadır; kişisel tablolarda RLS + FORCE RLS vardır. `private.push_device_secrets` yalnız şifreli token zarfını tutar. `claim_due_notifications`, `complete_notification_dispatch`, `upsert_push_device_secret`, `get_push_device_secret` ve `revoke_push_device` service-role-only RPC'lerdir.
+
 ## FAZ 6B Calendar tabloları, outbox ve inbound state
 
 | Tablo | Şema / amaç | Browser erişimi |

@@ -1,5 +1,12 @@
 # Güvenlik
 
+## FAZ 7 bildirim güvenliği
+
+- FCM tokenı SHA-256 hash + AES-256-GCM zarfı olarak private şemada tutulur; authenticated rol token RPC'lerini çalıştıramaz.
+- E-posta/Firebase private key ve Notification Gateway JWT secret browser'a veya workflow JSON'una girmez.
+- Kanal idempotency, atomik claim, bounded retry ve invalid-token revoke uygulanır.
+- HTML bildirim içeriği escapedir; provider logları token, adres veya kişisel body içermez.
+
 ## FAZ 6B Google OAuth, sync ve uygunluk güvenliği
 
 - Authorization Code + PKCE S256 kullanılır; state 256-bit, tek kullanımlık, süreli ve veritabanında yalnız hash olarak aranır.

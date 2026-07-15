@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PreferencesForm, ProfileForm } from "@/features/settings/components/settings-forms";
+import {
+  NotificationTestForm,
+  PreferencesForm,
+  ProfileForm,
+} from "@/features/settings/components/settings-forms";
 import { getSettings } from "@/features/settings/queries";
 
 export const metadata: Metadata = { title: "Ayarlar" };
@@ -26,6 +30,10 @@ export default async function SettingsPage() {
       <section className="panel">
         <h2>Bildirim tercihleri</h2>
         <PreferencesForm preferences={preferences} />
+      </section>
+      <section className="panel">
+        <h2>Bildirim kanallarını test et</h2>
+        <NotificationTestForm />
       </section>
       <section className="panel">
         <h2>Entegrasyonlar</h2>

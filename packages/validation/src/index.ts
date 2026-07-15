@@ -161,6 +161,26 @@ const googleEncryptionKeySchema = z.string().regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcg
   message: "Google token encryption key canonical 32-byte base64url olmalıdır.",
 });
 
+export const notificationEnvironmentSchema = z.object({
+  EMAIL_API_BASE_URL: z.url(),
+  EMAIL_FROM: z.email(),
+  EMAIL_PROVIDER: z.enum(["mock", "resend"]),
+  EMAIL_PROVIDER_API_KEY: secretValueSchema,
+  FIREBASE_CLIENT_EMAIL: z.email(),
+  FIREBASE_PRIVATE_KEY: secretValueSchema,
+  FIREBASE_PROJECT_ID: z.string().trim().min(3).max(100),
+  FIREBASE_TOKEN_URL: z.url(),
+  FCM_API_BASE_URL: z.url(),
+  FCM_PROVIDER: z.enum(["mock", "http_v1"]),
+  NOTIFICATION_REQUEST_TIMEOUT_MS: positiveIntegerFromEnvironment(100, 60_000),
+  NOTIFICATION_TOKEN_ENCRYPTION_KEY: googleEncryptionKeySchema,
+  NOTIFICATION_TOKEN_ENCRYPTION_KEY_VERSION: positiveIntegerFromEnvironment(1, 2_147_483_647),
+  N8N_NOTIFICATION_GATEWAY_JWT_AUDIENCE: z.string().trim().min(1).max(100),
+  N8N_NOTIFICATION_GATEWAY_JWT_ISSUER: z.string().trim().min(1).max(100),
+  N8N_NOTIFICATION_GATEWAY_JWT_SECRET: z.string().min(32).max(4096),
+  N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS: positiveIntegerFromEnvironment(1, 120),
+});
+
 export const googleCalendarEnvironmentSchema = z.object({
   GOOGLE_CALENDAR_API_BASE_URL: z.url(),
   GOOGLE_CALENDAR_ASSIGNMENT_BLOCK_MINUTES: positiveIntegerFromEnvironment(5, 240),

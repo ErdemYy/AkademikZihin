@@ -1,5 +1,12 @@
 # Test Stratejisi
 
+## FAZ 7 test matrisi
+
+- pgTAP: tablo/RLS/FORCE RLS, browser grant sınırı, idempotency, atomik claim, partial completion ve şifreli cihaz upsert'i.
+- Vitest: e-posta ve FCM başarı/429/timeout/5xx, invalid token, AES-GCM AAD, escaped HTML, sessiz saat, tercihler, backoff ve gateway JWT.
+- n8n: WF-02/03/09 schedule, credential, endpoint ve WF-12 bağlantısı.
+- Ortak kontroller: typecheck, build, lint, format, audit, workflow drift ve secret taraması.
+
 ## FAZ 6B test matrisi
 
 - 60 pgTAP kontrolü: tablo/indeks/constraint, RLS/FORCE RLS/grant, OAuth state tüketimi, token vault sınırı, outbox, claim, retry, revoke ve iki kullanıcı izolasyonu.

@@ -1,5 +1,9 @@
 # Sistem Mimarisi
 
+## FAZ 7 bildirim sınırı
+
+n8n yalnız kısa ömürlü workflow JWT'siyle Next.js bildirim gateway'ini tetikler. Atomik claim, tercih/sessiz saat kontrolü, provider erişimi ve token çözme server katmanındadır. Ham push tokenı private şifreli kasadan çıkıp yalnız FCM isteğinde bellekte kullanılır. Kanal idempotency ayrı delivery kaydıyla korunur. Ayrıntı: [`notifications.md`](notifications.md).
+
 ## FAZ 6B Google Calendar sınırı
 
 Akademik CRUD aynı transaction'da WF-10A outbox işi üretir. WF-10B yalnız ayrı AkademikZihin takviminde tam/artımlı inbound sync yapar; WF-10C watch lifecycle'ı, WF-10D seçili kaynakların FreeBusy cache'ini yönetir. n8n yalnız kimlik ve kısa ömürlü JWT taşır; access/refresh/sync/channel tokenları Next.js + private vault sınırından çıkmaz. Push yalnız doğrulanmış sync tetikleyicisidir ve polling fallback'i kaldırmaz. ETag/base-local-remote hash karşılaştırması otomatik overwrite'ı, suppression hash'i sync loop'unu engeller. Ayrıntı: [`google-calendar.md`](google-calendar.md).

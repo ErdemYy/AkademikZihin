@@ -88,9 +88,13 @@ const validateWorkflow = (workflow, entry) => {
       );
     }
     if (node.type === "n8n-nodes-base.jwt") {
+      const notificationJwt = JSON.stringify(node.parameters).includes("notification.");
       assert(
-        node.credentials?.jwtAuth?.name === "AkademikZihin Calendar Gateway JWT",
-        `${entry.file}: Calendar Gateway JWT credential referansı eksik.`,
+        node.credentials?.jwtAuth?.name ===
+          (notificationJwt
+            ? "AkademikZihin Notification Gateway JWT"
+            : "AkademikZihin Calendar Gateway JWT"),
+        `${entry.file}: Gateway JWT credential referansı eksik.`,
       );
     }
   }
@@ -170,6 +174,10 @@ const requireRuntimeSecrets = () => {
   assert(
     (process.env.N8N_CALENDAR_GATEWAY_JWT_SECRET ?? "").length >= 32,
     "N8N_CALENDAR_GATEWAY_JWT_SECRET çalışma anında en az 32 karakter olmalıdır.",
+  );
+  assert(
+    (process.env.N8N_NOTIFICATION_GATEWAY_JWT_SECRET ?? "").length >= 32,
+    "N8N_NOTIFICATION_GATEWAY_JWT_SECRET çalışma anında en az 32 karakter olmalıdır.",
   );
 };
 
@@ -252,6 +260,20 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
     1,
     Math.min(Number(process.env.N8N_CALENDAR_SYNC_BATCH_SIZE ?? "10"), 50),
   );
+  const notificationGatewayBaseUrl =
+    process.env.N8N_NOTIFICATION_GATEWAY_BASE_URL ?? "http://host.docker.internal:3000";
+  const notificationGatewayIssuer =
+    process.env.N8N_NOTIFICATION_GATEWAY_JWT_ISSUER ?? "akademikzihin-n8n";
+  const notificationGatewayAudience =
+    process.env.N8N_NOTIFICATION_GATEWAY_JWT_AUDIENCE ?? "akademikzihin-notification-gateway";
+  const notificationGatewayTtl = Math.max(
+    1,
+    Math.min(Number(process.env.N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS ?? "60"), 120),
+  );
+  const notificationBatchSize = Math.max(
+    1,
+    Math.min(Number(process.env.N8N_NOTIFICATION_BATCH_SIZE ?? "20"), 100),
+  );
   rmSync(runtimeDirectory, { force: true, recursive: true });
   mkdirSync(runtimeWorkflowDirectory, { recursive: true });
   for (const entry of manifest.workflows) {
@@ -267,6 +289,11 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
         .replaceAll("__CALENDAR_GATEWAY_JWT_AUDIENCE__", calendarGatewayAudience)
         .replaceAll("__CALENDAR_GATEWAY_JWT_TTL_SECONDS__", String(calendarGatewayTtl))
         .replaceAll("__CALENDAR_SYNC_BATCH_SIZE__", String(calendarBatchSize))
+        .replaceAll("__NOTIFICATION_GATEWAY_BASE_URL__", notificationGatewayBaseUrl)
+        .replaceAll("__NOTIFICATION_GATEWAY_JWT_ISSUER__", notificationGatewayIssuer)
+        .replaceAll("__NOTIFICATION_GATEWAY_JWT_AUDIENCE__", notificationGatewayAudience)
+        .replaceAll("__NOTIFICATION_GATEWAY_JWT_TTL_SECONDS__", String(notificationGatewayTtl))
+        .replaceAll("__NOTIFICATION_BATCH_SIZE__", String(notificationBatchSize))
         .replaceAll(
           "__OPENAI_MODEL_TASK_PARSER__",
           process.env.OPENAI_MODEL_TASK_PARSER ?? "mock-structured-parser",
@@ -303,6 +330,16 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
           },
           id: "akademikzihin-calendar-gateway-jwt",
           name: "AkademikZihin Calendar Gateway JWT",
+          type: "jwtAuth",
+        },
+        {
+          data: {
+            algorithm: "HS256",
+            keyType: "passphrase",
+            secret: process.env.N8N_NOTIFICATION_GATEWAY_JWT_SECRET,
+          },
+          id: "akademikzihin-notification-gateway-jwt",
+          name: "AkademikZihin Notification Gateway JWT",
           type: "jwtAuth",
         },
         {
@@ -381,6 +418,9 @@ const activate = async () => {
     "akademikzihin-wf10b",
     "akademikzihin-wf10c",
     "akademikzihin-wf10d",
+    "akademikzihin-wf02",
+    "akademikzihin-wf03",
+    "akademikzihin-wf09",
     "akademikzihin-wf00",
     "akademikzihin-wf05",
   ])
@@ -402,6 +442,9 @@ const deactivate = async () => {
     "akademikzihin-wf10b",
     "akademikzihin-wf10c",
     "akademikzihin-wf10d",
+    "akademikzihin-wf02",
+    "akademikzihin-wf03",
+    "akademikzihin-wf09",
     "akademikzihin-wf12",
     "akademikzihin-wftest",
   ]) {
@@ -807,6 +850,9 @@ const readiness = async () => {
     "akademikzihin-wf10b",
     "akademikzihin-wf10c",
     "akademikzihin-wf10d",
+    "akademikzihin-wf02",
+    "akademikzihin-wf03",
+    "akademikzihin-wf09",
   ])
     assert(active.includes(id), `${id} aktif değil.`);
   const wf00Entry = manifest.workflows.find((entry) => entry.code === "WF-00");
@@ -814,13 +860,19 @@ const readiness = async () => {
   const calendarEntries = ["WF-10A", "WF-10B", "WF-10C", "WF-10D"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
+  const notificationEntries = ["WF-02", "WF-03", "WF-09"].map((code) =>
+    manifest.workflows.find((entry) => entry.code === code),
+  );
   assert(
-    wf00Entry && wf05Entry && calendarEntries.every(Boolean),
-    "WF-00, WF-05 veya Calendar workflow manifest girdisi eksik.",
+    wf00Entry && wf05Entry && calendarEntries.every(Boolean) && notificationEntries.every(Boolean),
+    "WF-00, WF-05, Calendar veya Notification workflow manifest girdisi eksik.",
   );
   const exported = normalizeWorkflow(exportOne(wf00Entry));
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
   const calendarExported = calendarEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
+  const notificationExported = notificationEntries.map((entry) =>
+    normalizeWorkflow(exportOne(entry)),
+  );
   cleanupRuntime();
   assert(exported.settings?.errorWorkflow === "akademikzihin-wf12", "WF-12 bağlantısı yok.");
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
@@ -840,6 +892,19 @@ const readiness = async () => {
         ),
     ),
     "WF-10A/B/C/D schedule/JWT/WF-12 readiness başarısız.",
+  );
+  assert(
+    notificationExported.every(
+      (workflow) =>
+        workflow.settings?.errorWorkflow === "akademikzihin-wf12" &&
+        workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
+        workflow.nodes.some(
+          (node) =>
+            node.type === "n8n-nodes-base.jwt" &&
+            node.credentials?.jwtAuth?.name === "AkademikZihin Notification Gateway JWT",
+        ),
+    ),
+    "WF-02/03/09 schedule/JWT/WF-12 readiness başarısız.",
   );
   assert(
     webhook?.parameters?.path === "akademikzihin/v1/integration/ping",
@@ -1169,6 +1234,40 @@ const telegramFixtureTest = async () => {
   );
 };
 
+const notificationWorkflowTest = async () => {
+  validate();
+  const expectations = {
+    "WF-02": "/api/internal/notifications/users/",
+    "WF-03": "/api/internal/notifications/dispatch",
+    "WF-09": "/api/internal/notifications/users/",
+  };
+  for (const [code, endpoint] of Object.entries(expectations)) {
+    const entry = manifest.workflows.find((candidate) => candidate.code === code);
+    assert(entry, `${code} manifest girdisi eksik.`);
+    const workflow = readWorkflow(entry.file);
+    assert(
+      workflow.settings?.errorWorkflow === "akademikzihin-wf12",
+      `${code} WF-12 bağlantısı eksik.`,
+    );
+    assert(
+      workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger"),
+      `${code} schedule trigger eksik.`,
+    );
+    assert(
+      workflow.nodes.some(
+        (node) =>
+          node.type === "n8n-nodes-base.jwt" &&
+          node.credentials?.jwtAuth?.name === "AkademikZihin Notification Gateway JWT",
+      ),
+      `${code} notification JWT eksik.`,
+    );
+    assert(JSON.stringify(workflow).includes(endpoint), `${code} gateway endpoint eksik.`);
+  }
+  console.log(
+    "Bildirim workflow testi başarılı: WF-02/03/09 schedule, JWT, gateway ve WF-12 bağlantıları doğrulandı.",
+  );
+};
+
 try {
   switch (command) {
     case "validate":
@@ -1207,6 +1306,9 @@ try {
       break;
     case "test-calendar-freebusy":
       await calendarBidirectionalTest("WF-10D");
+      break;
+    case "test-notifications":
+      await notificationWorkflowTest();
       break;
     case "check-drift":
       drift();

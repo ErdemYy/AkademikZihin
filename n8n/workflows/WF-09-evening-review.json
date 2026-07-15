@@ -1,0 +1,162 @@
+{
+  "active": false,
+  "connections": {
+    "Akşam Özeti JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Akşam Özetini Oluştur",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Akşam Özeti Kullanıcıları": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Akşam Zaman Kontrolü",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Akşam Zaman Kontrolü": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Akşam Özeti JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Akşam Özeti Kullanıcıları",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Kullanıcının yerel akşam özet saatinde deterministik değerlendirme bildirimi oluşturur.",
+  "id": "akademikzihin-wf09",
+  "name": "WF-09 — Evening Review",
+  "nodes": [
+    {
+      "id": "wf09-call",
+      "name": "Akşam Özetini Oluştur",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Akşam Zaman Kontrolü').item.json.request_id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/notifications/users/{{ $('Akşam Zaman Kontrolü').item.json.id }}/evening-review"
+      },
+      "position": [360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-notification-gateway-jwt",
+          "name": "AkademikZihin Notification Gateway JWT"
+        }
+      },
+      "id": "wf09-jwt",
+      "name": "Akşam Özeti JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: 'akademikzihin-notification-gateway', sub: $json.id, jti: $json.request_id, workflow: 'notification.evening', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "id": "wf09-schedule",
+      "name": "Her Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "id": "wf09-time",
+      "name": "Akşam Zaman Kontrolü",
+      "parameters": {
+        "jsCode": "return items.filter((item) => { const now = new Date(); const value = new Intl.DateTimeFormat('en-GB', { timeZone: item.json.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(now); const expected = String(item.json.evening_summary_time).slice(0,5); if (value !== expected) return false; item.json.request_id = `${item.json.id}:${now.toISOString().slice(0,16)}`; return true; });"
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf09-users",
+      "name": "Akşam Özeti Kullanıcıları",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/profiles?select=id,timezone,evening_summary_time,notification_preferences!inner(evening_summary_enabled)&evening_summary_time=not.is.null&notification_preferences.evening_summary_enabled=eq.true&limit=200"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

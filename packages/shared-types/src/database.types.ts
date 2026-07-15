@@ -993,6 +993,72 @@ export type Database = {
           },
         ]
       }
+      notification_deliveries: {
+        Row: {
+          attempt_count: number
+          channel: string
+          created_at: string
+          destination_key: string
+          id: string
+          notification_id: string
+          provider_error_code: string | null
+          provider_message_id: string | null
+          push_device_id: string | null
+          retry_at: string | null
+          sent_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          channel: string
+          created_at?: string
+          destination_key: string
+          id?: string
+          notification_id: string
+          provider_error_code?: string | null
+          provider_message_id?: string | null
+          push_device_id?: string | null
+          retry_at?: string | null
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          channel?: string
+          created_at?: string
+          destination_key?: string
+          id?: string
+          notification_id?: string
+          provider_error_code?: string | null
+          provider_message_id?: string | null
+          push_device_id?: string | null
+          retry_at?: string | null
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_deliveries_device_owner_fk"
+            columns: ["push_device_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "push_devices"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notification_deliveries_notification_owner_fk"
+            columns: ["notification_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           assignment_reminders_enabled: boolean
@@ -1041,6 +1107,126 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_templates: {
+        Row: {
+          body_html_template: string | null
+          body_text_template: string
+          channel: string
+          created_at: string
+          id: string
+          is_active: boolean
+          locale: string
+          subject_template: string | null
+          template_key: string
+          title_template: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          body_html_template?: string | null
+          body_text_template: string
+          channel: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          locale?: string
+          subject_template?: string | null
+          template_key: string
+          title_template: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          body_html_template?: string | null
+          body_text_template?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          locale?: string
+          subject_template?: string | null
+          template_key?: string
+          title_template?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          attempt_count: number
+          available_at: string
+          body: string
+          cancelled_at: string | null
+          channels: string[]
+          created_at: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          notification_type: string
+          priority: string
+          related_entity_id: string | null
+          related_entity_type: string | null
+          scheduled_at: string
+          sent_at: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          available_at?: string
+          body: string
+          cancelled_at?: string | null
+          channels?: string[]
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          last_error_code?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          notification_type: string
+          priority?: string
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+          scheduled_at?: string
+          sent_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          available_at?: string
+          body?: string
+          cancelled_at?: string | null
+          channels?: string[]
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          last_error_code?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          notification_type?: string
+          priority?: string
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+          scheduled_at?: string
+          sent_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1080,6 +1266,48 @@ export type Database = {
           timezone?: string
           updated_at?: string
           week_starts_on?: number
+        }
+        Relationships: []
+      }
+      push_devices: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          device_label: string | null
+          id: string
+          is_active: boolean
+          last_seen_at: string
+          platform: string
+          revoked_at: string | null
+          token_fingerprint: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          device_label?: string | null
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string
+          platform: string
+          revoked_at?: string | null
+          token_fingerprint: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          device_label?: string | null
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string
+          platform?: string
+          revoked_at?: string | null
+          token_fingerprint?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1548,6 +1776,43 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_due_notifications: {
+        Args: {
+          p_batch_size?: number
+          p_lock_timeout_seconds?: number
+          p_worker_id: string
+        }
+        Returns: {
+          attempt_count: number
+          available_at: string
+          body: string
+          cancelled_at: string | null
+          channels: string[]
+          created_at: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          notification_type: string
+          priority: string
+          related_entity_id: string | null
+          related_entity_type: string | null
+          scheduled_at: string
+          sent_at: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_telegram_link_token: {
         Args: {
           p_display_name?: string
@@ -1597,6 +1862,16 @@ export type Database = {
           p_provider_html_link: string
           p_provider_ical_uid: string
           p_provider_modified_at: string
+          p_worker_id: string
+        }
+        Returns: boolean
+      }
+      complete_notification_dispatch: {
+        Args: {
+          p_error_code?: string
+          p_notification_id: string
+          p_retry_at?: string
+          p_status: string
           p_worker_id: string
         }
         Returns: boolean
@@ -1709,6 +1984,14 @@ export type Database = {
       get_google_calendar_secret: {
         Args: { p_connection_id: string }
         Returns: Json
+      }
+      get_push_device_secret: {
+        Args: { p_device_id: string }
+        Returns: {
+          key_version: number
+          token_encrypted: Json
+          token_hash: string
+        }[]
       }
       get_telegram_command_context: {
         Args: { p_telegram_user_id: number }
@@ -1838,6 +2121,10 @@ export type Database = {
         Args: { p_connection_id: string }
         Returns: boolean
       }
+      revoke_push_device: {
+        Args: { p_device_id: string; p_user_id: string }
+        Returns: boolean
+      }
       revoke_telegram_connection: { Args: never; Returns: boolean }
       save_google_calendar_secret: {
         Args: {
@@ -1879,6 +2166,19 @@ export type Database = {
           p_token_key_version: number
         }
         Returns: boolean
+      }
+      upsert_push_device_secret: {
+        Args: {
+          p_app_version: string
+          p_device_label: string
+          p_key_version: number
+          p_platform: string
+          p_token_encrypted: Json
+          p_token_fingerprint: string
+          p_token_hash: string
+          p_user_id: string
+        }
+        Returns: string
       }
     }
     Enums: {

@@ -169,6 +169,7 @@ jobs:
           encryption_key="$(openssl rand -hex 32)"
           webhook_secret="$(openssl rand -hex 32)"
           calendar_gateway_secret="$(openssl rand -hex 32)"
+          notification_gateway_secret="$(openssl rand -hex 32)"
           google_encryption_key="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
           telegram_webhook_secret="$(openssl rand -hex 24)"
           telegram_bot_token="123456789:$(openssl rand -base64 30 | tr -dc 'A-Za-z0-9_-')"
@@ -181,6 +182,7 @@ jobs:
           echo "::add-mask::$encryption_key"
           echo "::add-mask::$webhook_secret"
           echo "::add-mask::$calendar_gateway_secret"
+          echo "::add-mask::$notification_gateway_secret"
           echo "::add-mask::$google_encryption_key"
           echo "::add-mask::$server_secret"
           echo "::add-mask::$telegram_webhook_secret"
@@ -195,6 +197,12 @@ jobs:
             echo "N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS=60"
             echo "N8N_CALENDAR_GATEWAY_BASE_URL=http://host.docker.internal:3000"
             echo "N8N_CALENDAR_SYNC_BATCH_SIZE=10"
+            echo "N8N_NOTIFICATION_GATEWAY_JWT_SECRET=$notification_gateway_secret"
+            echo "N8N_NOTIFICATION_GATEWAY_JWT_ISSUER=akademikzihin-n8n"
+            echo "N8N_NOTIFICATION_GATEWAY_JWT_AUDIENCE=akademikzihin-notification-gateway"
+            echo "N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS=60"
+            echo "N8N_NOTIFICATION_GATEWAY_BASE_URL=http://host.docker.internal:3000"
+            echo "N8N_NOTIFICATION_BATCH_SIZE=20"
             echo "N8N_INTERNAL_BASE_URL=http://127.0.0.1:5678"
             echo "N8N_SUPABASE_URL=http://host.docker.internal:54321"
             echo "SUPABASE_URL=${rest_url%/rest/v1}"
@@ -258,6 +266,8 @@ jobs:
           pnpm n8n:test:calendar-conflicts
           pnpm n8n:test:calendar-watch
           pnpm n8n:test:calendar-freebusy
+      - name: Bildirim workflow testleri
+        run: pnpm n8n:test:notifications
       - name: Otomatik Error Workflow testi
         run: |
           pnpm n8n:test:error
@@ -271,7 +281,7 @@ jobs:
           pnpm n8n:validate
           ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|nextSyncToken.{0,5}[A-Za-z0-9_-]{12,}|channel[_-]?token.{0,5}[A-Za-z0-9_-]{12,}' n8n/workflows n8n/tests
           if [ -d apps/web/.next/static ]; then
-            ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|mock-refresh-token|nextSyncToken|channelTokenHash' apps/web/.next/static
+            ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|N8N_NOTIFICATION_GATEWAY_JWT_SECRET|FIREBASE_PRIVATE_KEY|NOTIFICATION_TOKEN_ENCRYPTION_KEY|mock-refresh-token|nextSyncToken|channelTokenHash' apps/web/.next/static
           fi
       - name: Chromium kur
         run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium

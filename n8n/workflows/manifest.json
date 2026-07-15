@@ -4,6 +4,39 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-02",
+      "file": "WF-02-daily-summary.json",
+      "id": "akademikzihin-wf02",
+      "name": "WF-02 — Daily Summary",
+      "requiredCredentials": [
+        "AkademikZihin Notification Gateway JWT",
+        "AkademikZihin Local Supabase"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-03",
+      "file": "WF-03-notification-dispatcher.json",
+      "id": "akademikzihin-wf03",
+      "name": "WF-03 — Notification Dispatcher",
+      "requiredCredentials": ["AkademikZihin Notification Gateway JWT"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-09",
+      "file": "WF-09-evening-review.json",
+      "id": "akademikzihin-wf09",
+      "name": "WF-09 — Evening Review",
+      "requiredCredentials": [
+        "AkademikZihin Notification Gateway JWT",
+        "AkademikZihin Local Supabase"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-10B",
       "file": "WF-10B-google-calendar-inbound-synchronizer.json",
       "id": "akademikzihin-wf10b",

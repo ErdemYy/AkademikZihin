@@ -1,0 +1,162 @@
+{
+  "active": false,
+  "connections": {
+    "Günlük Özet JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Günlük Özeti Oluştur",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Günlük Özet Kullanıcıları": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Profil Zaman Kontrolü",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Günlük Özet Kullanıcıları",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Profil Zaman Kontrolü": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Günlük Özet JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Kullanıcının yerel günlük özet saatinde deterministik özet bildirimi oluşturur.",
+  "id": "akademikzihin-wf02",
+  "name": "WF-02 — Daily Summary",
+  "nodes": [
+    {
+      "id": "wf02-call",
+      "name": "Günlük Özeti Oluştur",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Profil Zaman Kontrolü').item.json.request_id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/notifications/users/{{ $('Profil Zaman Kontrolü').item.json.id }}/daily-summary"
+      },
+      "position": [360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-notification-gateway-jwt",
+          "name": "AkademikZihin Notification Gateway JWT"
+        }
+      },
+      "id": "wf02-jwt",
+      "name": "Günlük Özet JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: 'akademikzihin-notification-gateway', sub: $json.id, jti: $json.request_id, workflow: 'notification.daily', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "id": "wf02-schedule",
+      "name": "Her Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "id": "wf02-time",
+      "name": "Profil Zaman Kontrolü",
+      "parameters": {
+        "jsCode": "return items.filter((item) => { const now = new Date(); const value = new Intl.DateTimeFormat('en-GB', { timeZone: item.json.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(now); const expected = String(item.json.daily_summary_time).slice(0,5); if (value !== expected) return false; item.json.request_id = `${item.json.id}:${now.toISOString().slice(0,16)}`; return true; });"
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf02-users",
+      "name": "Günlük Özet Kullanıcıları",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/profiles?select=id,timezone,daily_summary_time,notification_preferences!inner(daily_summary_enabled)&daily_summary_time=not.is.null&notification_preferences.daily_summary_enabled=eq.true&limit=200"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

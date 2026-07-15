@@ -48,6 +48,7 @@
     "n8n:test:calendar-conflicts": "node infrastructure/scripts/n8n.mjs test-calendar-conflicts",
     "n8n:test:calendar-watch": "node infrastructure/scripts/n8n.mjs test-calendar-watch",
     "n8n:test:calendar-freebusy": "node infrastructure/scripts/n8n.mjs test-calendar-freebusy",
+    "n8n:test:notifications": "node infrastructure/scripts/n8n.mjs test-notifications",
     "n8n:validate": "node infrastructure/scripts/n8n.mjs validate",
     "test": "pnpm test:node && pnpm test:mobile",
     "test:mobile": "cd apps/mobile && flutter test",

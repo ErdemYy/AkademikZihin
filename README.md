@@ -1,6 +1,6 @@
 # AkademikZihin
 
-FAZ 6B ile FAZ 6A'nın güvenli Google OAuth/outbox temeli üzerine şifreli incremental sync tokenı, tam/artımlı inbound sync, kullanıcı kontrollü çatışma çözümü, watch/polling ve ayrıntı tutmayan FreeBusy uygunluk cache'i eklenmiştir. Canlı Google anahtarı olmadan mock doğrulama ve kurulum ayrıntıları [`docs/google-calendar.md`](docs/google-calendar.md) belgesindedir. FAZ 7 başlatılmamıştır.
+FAZ 7 ile şifreli FCM token kasası, kanal bazlı idempotent e-posta/push dağıtımı, sessiz saat ve tercih denetimi ile WF-02/WF-03/WF-09 bildirim akışları eklenmiştir. Canlı credential olmadan mock doğrulama ve kurulum ayrıntıları [`docs/notifications.md`](docs/notifications.md) belgesindedir.
 
 FAZ 5 ile iki aşamalı Telegram hesap bağlantısı, Türkçe komutlar ve açık callback onaylı doğal dil assignment/exam akışı eklenmiştir. Canlı anahtar olmadan Telegram/OpenAI davranışı 11 fixture ve yerel mock sunucuyla sınanır; ayrıntılar [`apps/telegram-bot/README.md`](apps/telegram-bot/README.md) ve [`n8n/README.md`](n8n/README.md) belgelerindedir.
 
@@ -10,7 +10,7 @@ Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJ
 
 ## Faz durumu
 
-**FAZ 6B — Google Calendar iki yönlü senkronizasyonu uygulanmıştır.** Yalnız uygulama takviminde giden/gelen senkronizasyon, 410 toparlama, ETag/recurring çakışmaları, push + polling fallback ve isteğe bağlı privacy-safe FreeBusy hazırdır. FAZ 7 kapsam dışıdır.
+**FAZ 7 — E-posta ve mobil bildirim altyapısı uygulanmıştır.** Tarayıcı ham FCM tokenına veya provider secretlarına erişemez; kanal sonuçları ve retry durumu ayrı kaydedilir.
 
 ## Monorepo yapısı
 

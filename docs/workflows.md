@@ -1,5 +1,9 @@
 # n8n Workflow'ları
 
+## FAZ 7 bildirim workflow'ları
+
+WF-02 günlük özet, WF-03 dispatcher ve WF-09 akşam değerlendirmesidir. Üçü de schedule trigger, workflow'a özel kısa ömürlü JWT, server-only gateway ve `errorWorkflow=akademikzihin-wf12` kullanır. Kaynak exportları execution payload saklamaz ve `pnpm n8n:test:notifications` ile drift/credential/endpoint bağı doğrulanır.
+
 ## FAZ 6B Calendar workflow'ları
 
 | Kod | Amaç | Girdi / çıktı |

@@ -1,0 +1,140 @@
+{
+  "active": false,
+  "connections": {
+    "Dispatch İsteği": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Dispatcher JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Dispatcher JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Bildirimleri Gönder",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Dispatch İsteği",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Zamanı gelen bildirimleri atomik claim eden güvenli server dispatcher uç noktasını çağırır.",
+  "id": "akademikzihin-wf03",
+  "name": "WF-03 — Notification Dispatcher",
+  "nodes": [
+    {
+      "id": "wf03-call",
+      "name": "Bildirimleri Gönder",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "batchSize",
+              "value": "=20"
+            }
+          ]
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Dispatch İsteği').item.json.request_id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "sendHeaders": true,
+        "url": "__CALENDAR_GATEWAY_BASE_URL__/api/internal/notifications/dispatch"
+      },
+      "position": [240, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-notification-gateway-jwt",
+          "name": "AkademikZihin Notification Gateway JWT"
+        }
+      },
+      "id": "wf03-jwt",
+      "name": "Dispatcher JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: 'akademikzihin-notification-gateway', sub: $json.subject, jti: $json.request_id, workflow: 'notification.dispatch', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [0, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "id": "wf03-request",
+      "name": "Dispatch İsteği",
+      "parameters": {
+        "jsCode": "return [{ json: { subject: 'batch', request_id: `dispatch:${Date.now()}:${Math.random().toString(36).slice(2)}` } }];"
+      },
+      "position": [-240, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "wf03-schedule",
+      "name": "Her Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-480, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

@@ -5,10 +5,41 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
 import { errorState, successState, validationErrorState } from "@/lib/action-state";
 import { toSafeMessage } from "@/lib/errors";
+import { dispatchNotificationBatch } from "@/lib/notifications/dispatcher";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { preferencesSchema, profileSchema } from "./schemas";
+
+export async function sendTestNotificationAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const channel = formData.get("channel");
+  if (channel !== "email" && channel !== "push") return errorState("Geçersiz bildirim kanalı.");
+  try {
+    const user = await requireAuthenticatedUser();
+    const idempotencyKey = `settings-test:${channel}:${crypto.randomUUID()}`;
+    const { error } = await createAdminClient()
+      .from("notifications")
+      .insert({
+        body: `${channel === "email" ? "E-posta" : "Push"} bildirim kanalınız çalışıyor.`,
+        channels: [channel],
+        idempotency_key: idempotencyKey,
+        notification_type: "test",
+        scheduled_at: new Date().toISOString(),
+        title: "AkademikZihin test bildirimi",
+        user_id: user.id,
+      });
+    if (error) throw error;
+    const result = await dispatchNotificationBatch(`settings:${crypto.randomUUID()}`, 1);
+    if (!result[0]?.ok) throw new Error("TEST_NOTIFICATION_FAILED");
+    return successState(`${channel === "email" ? "Test e-postası" : "Test push"} işlendi.`);
+  } catch (error) {
+    return errorState(toSafeMessage(error));
+  }
+}
 
 export async function updateProfileAction(
   _state: ActionState,

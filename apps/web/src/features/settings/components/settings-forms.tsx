@@ -13,7 +13,11 @@ import {
 import { INITIAL_ACTION_STATE } from "@/lib/action-state";
 import { DAY_LABELS } from "@/lib/labels";
 
-import { updatePreferencesAction, updateProfileAction } from "../actions";
+import {
+  sendTestNotificationAction,
+  updatePreferencesAction,
+  updateProfileAction,
+} from "../actions";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Preferences = Database["public"]["Tables"]["notification_preferences"]["Row"];
@@ -125,6 +129,26 @@ export function PreferencesForm({ preferences }: { readonly preferences: Prefere
       </Field>
       <div className="form-actions">
         <SubmitButton>Tercihleri kaydet</SubmitButton>
+      </div>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function NotificationTestForm() {
+  const [state, action] = useActionState(sendTestNotificationAction, INITIAL_ACTION_STATE);
+  return (
+    <form action={action} className="form-grid">
+      <p className="muted">
+        Test gönderimleri yalnızca kimliği doğrulanmış sunucu işlemi üzerinden yapılır.
+      </p>
+      <div className="form-actions">
+        <button className="button button-secondary" name="channel" type="submit" value="email">
+          Test e-postası gönder
+        </button>
+        <button className="button button-secondary" name="channel" type="submit" value="push">
+          Test push gönder
+        </button>
       </div>
       <FormMessage state={state} />
     </form>
