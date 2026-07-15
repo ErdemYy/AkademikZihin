@@ -1,5 +1,17 @@
 # Veritabanı
 
+## FAZ 6A Calendar tabloları ve outbox
+
+| Tablo | Şema / amaç | Browser erişimi |
+| --- | --- | --- |
+| `calendar_connections` | public bağlantı/takvim metadata'sı | authenticated yalnız kendi satırını okur |
+| `calendar_connection_secrets` | private AES-GCM token ciphertext'i | yok |
+| `calendar_oauth_states` | public API'de grant verilmeyen süreli state/hash metadata'sı | yok; yalnız dar RPC |
+| `calendar_events` | entity-provider ID/ETag/sync durumu | authenticated yalnız kendi satırını okur |
+| `calendar_sync_jobs` | transactional outbox, retry ve worker lock | authenticated yalnız kendi satırını okur |
+
+Akademik tablolardaki trigger yalnız aktif bağlantı varsa aynı transaction içinde outbox işi oluşturur. Polymorphic entity sahipliği trigger ile doğrulanır; tek canlı bağlantı ve tek aktif entity işi partial unique indekslerle korunur. Browser tabloları yazamaz, private token tablosuna hiçbir exposed rol erişemez. Worker işlemleri sabit `search_path`, dar execute grant, satır kilidi ve `SKIP LOCKED` kullanan `SECURITY DEFINER` RPC'lerdedir.
+
 ## FAZ 5 Telegram ve AI tabloları
 
 | Tablo | Amaç | Browser erişimi |

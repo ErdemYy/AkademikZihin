@@ -1,5 +1,9 @@
 # Yerel Geliştirme
 
+## FAZ 6A anahtarsız Google Calendar testi
+
+`docs/google-calendar.md` içindeki mock sunucu OAuth, Calendar API, token rotation, response-loss recovery, conflict, quota, transient ve timeout davranışlarını canlı credential olmadan sağlar. Gerçek `.env` oluşturmayın; 32-byte base64url encryption key ile OAuth/client/gateway alanlarını yalnız process environment'a verin. Temel komutlar `pnpm --filter @akademikzihin/web mock:google-calendar`, `test:integration`, `E2E_GOOGLE_CALENDAR_MODE=mock test:e2e` ve `pnpm n8n:test:calendar-outbound` şeklindedir.
+
 ## FAZ 5 anahtarsız entegrasyon testi
 
 İlk terminalde `MOCK_INTEGRATION_PORT=4010` ile `pnpm --filter @akademikzihin/telegram-bot mock:start` çalıştırın. İkinci terminalde geçici process secretları ve `TELEGRAM_API_BASE_URL=http://host.docker.internal:4010`, `OPENAI_API_BASE_URL=http://host.docker.internal:4010/v1` tanımlayın. Gerçek `.env` oluşturmayın.

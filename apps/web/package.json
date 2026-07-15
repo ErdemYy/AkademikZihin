@@ -7,6 +7,7 @@
     "dev": "next dev",
     "dev:local": "node scripts/run-with-local-supabase.mjs dev",
     "lint": "eslint .",
+    "mock:google-calendar": "tsx src/test/google-calendar/mock-server.ts",
     "start": "next start",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 
 import { errorState } from "@/lib/action-state";
 import { AutomationClientError, createPingRequest, sendPingRequest } from "@/lib/automation";
+import { GoogleCalendarClient } from "@/lib/google-calendar/client";
+import { getGoogleAccessToken } from "@/lib/google-calendar/token-vault";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -126,4 +128,62 @@ export async function rejectTelegramConnection(): Promise<void> {
 
 export async function revokeTelegramConnection(): Promise<void> {
   await changeTelegramConnection("revoke_telegram_connection");
+}
+
+export async function resyncGoogleCalendar(): Promise<void> {
+  const user = await requireAuthenticatedUser();
+  const supabase = await createClient();
+  const [{ data: assignments }, { data: exams }, { data: schedules }] = await Promise.all([
+    supabase
+      .from("assignments")
+      .select("id")
+      .eq("user_id", user.id)
+      .not("due_at", "is", null)
+      .neq("status", "cancelled"),
+    supabase.from("exams").select("id").eq("user_id", user.id),
+    supabase.from("course_schedules").select("id").eq("user_id", user.id),
+  ]);
+  for (const [entityType, rows] of [
+    ["assignment", assignments],
+    ["exam", exams],
+    ["course_schedule", schedules],
+  ] as const) {
+    for (const row of rows ?? []) {
+      const { error } = await supabase.rpc("retry_calendar_entity", {
+        p_entity_id: row.id,
+        p_entity_type: entityType,
+      });
+      if (error) throw error;
+    }
+  }
+  revalidatePath("/settings/integrations");
+  revalidatePath("/assignments");
+  revalidatePath("/exams");
+  revalidatePath("/schedule");
+}
+
+export async function revokeGoogleCalendarConnection(formData: FormData): Promise<void> {
+  const user = await requireAuthenticatedUser();
+  const connectionId = automationRequestIdSchema.parse(formData.get("connectionId"));
+  const cleanup = formData.get("cleanup") === "calendar";
+  const supabase = await createClient();
+  const { data: connection, error } = await supabase
+    .from("calendar_connections")
+    .select("id, calendar_id, status")
+    .eq("id", connectionId)
+    .eq("user_id", user.id)
+    .single();
+  if (error) throw error;
+  if (cleanup && connection.calendar_id && connection.status !== "revoked") {
+    const accessToken = await getGoogleAccessToken(connection.id);
+    await new GoogleCalendarClient(accessToken).deleteCalendar(connection.calendar_id);
+  }
+  const { error: revokeError } = await supabase.rpc("revoke_google_calendar_connection", {
+    p_connection_id: connection.id,
+  });
+  if (revokeError) throw revokeError;
+  revalidatePath("/settings/integrations");
+  revalidatePath("/assignments");
+  revalidatePath("/exams");
+  revalidatePath("/schedule");
 }

@@ -1,5 +1,9 @@
 # Sistem Mimarisi
 
+## FAZ 6A Google Calendar sınırı
+
+Akademik CRUD aynı transaction'da outbox işi üretir. WF-10A yalnız iş kimliğini kısa ömürlü JWT ile Next.js internal gateway'e taşır; Google tokenları server-only encrypted vault'tan çıkmaz ve n8n'e verilmez. Gateway işi atomik claim eder, Google Calendar'a idempotent create/update/delete uygular ve ETag ile haricî değişikliği ezmeyi önler. Ayrıntı: [`google-calendar.md`](google-calendar.md).
+
 ## FAZ 5 Telegram görev akışı
 
 ```text

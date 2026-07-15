@@ -6,6 +6,11 @@ Bu projedeki kayda değer değişiklikler bu dosyada belgelenir. Biçim [Keep a 
 
 ### Added
 
+- FAZ 6A Google OAuth Authorization Code + PKCE, minimum `calendar.app.created` scope ve AES-256-GCM token vault eklendi.
+- Kullanıcı/takvim/etkinlik metadata tabloları, transactional outbox, atomik claim/retry RPC'leri ve 60 senaryolu pgTAP paketi eklendi.
+- WF-10A outbound dispatcher, kısa ömürlü JWT internal gateway, deterministik event ID, ETag conflict ve retry/backoff davranışı eklendi.
+- Ders programı, ödev ve sınav ekranlarına senkronizasyon durumu/yeniden deneme; mock Google entegrasyon ve Playwright testleri eklendi.
+
 - FAZ 5 iki aşamalı Telegram bağlantısı, private-chat sınırı ve hash tabanlı link/callback tokenları eklendi.
 - Telegram bağlantı/update/pending action ve raw içerik tutmayan AI metadata tabloları ile atomik RPC'ler eklendi.
 - WF-05 Telegram Update Receiver, WF-06 Structured Academic Task Parser, WF-07 Command Router ve WF-08 Confirmation Handler eklendi.

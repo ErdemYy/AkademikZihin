@@ -199,6 +199,281 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_connections: {
+        Row: {
+          calendar_id: string | null
+          calendar_name: string | null
+          calendar_timezone: string | null
+          connected_at: string | null
+          created_at: string
+          granted_scopes: string[]
+          id: string
+          last_successful_sync_at: string | null
+          last_sync_error_at: string | null
+          last_sync_error_code: string | null
+          last_token_refresh_at: string | null
+          provider: string
+          provider_account_email: string | null
+          provider_account_id: string | null
+          revoked_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calendar_id?: string | null
+          calendar_name?: string | null
+          calendar_timezone?: string | null
+          connected_at?: string | null
+          created_at?: string
+          granted_scopes?: string[]
+          id?: string
+          last_successful_sync_at?: string | null
+          last_sync_error_at?: string | null
+          last_sync_error_code?: string | null
+          last_token_refresh_at?: string | null
+          provider?: string
+          provider_account_email?: string | null
+          provider_account_id?: string | null
+          revoked_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calendar_id?: string | null
+          calendar_name?: string | null
+          calendar_timezone?: string | null
+          connected_at?: string | null
+          created_at?: string
+          granted_scopes?: string[]
+          id?: string
+          last_successful_sync_at?: string | null
+          last_sync_error_at?: string | null
+          last_sync_error_code?: string | null
+          last_token_refresh_at?: string | null
+          provider?: string
+          provider_account_email?: string | null
+          provider_account_id?: string | null
+          revoked_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_events: {
+        Row: {
+          calendar_connection_id: string
+          created_at: string
+          deleted_at: string | null
+          entity_id: string
+          entity_type: string
+          error_code: string | null
+          error_message: string | null
+          event_hash: string
+          id: string
+          last_local_modified_at: string | null
+          last_provider_modified_at: string | null
+          last_synced_at: string | null
+          provider: string
+          provider_calendar_id: string
+          provider_etag: string | null
+          provider_event_id: string
+          provider_html_link: string | null
+          provider_ical_uid: string | null
+          sync_direction: string
+          sync_status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calendar_connection_id: string
+          created_at?: string
+          deleted_at?: string | null
+          entity_id: string
+          entity_type: string
+          error_code?: string | null
+          error_message?: string | null
+          event_hash: string
+          id?: string
+          last_local_modified_at?: string | null
+          last_provider_modified_at?: string | null
+          last_synced_at?: string | null
+          provider?: string
+          provider_calendar_id: string
+          provider_etag?: string | null
+          provider_event_id: string
+          provider_html_link?: string | null
+          provider_ical_uid?: string | null
+          sync_direction?: string
+          sync_status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calendar_connection_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          entity_id?: string
+          entity_type?: string
+          error_code?: string | null
+          error_message?: string | null
+          event_hash?: string
+          id?: string
+          last_local_modified_at?: string | null
+          last_provider_modified_at?: string | null
+          last_synced_at?: string | null
+          provider?: string
+          provider_calendar_id?: string
+          provider_etag?: string | null
+          provider_event_id?: string
+          provider_html_link?: string | null
+          provider_ical_uid?: string | null
+          sync_direction?: string
+          sync_status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_connection_owner_fk"
+            columns: ["calendar_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      calendar_oauth_states: {
+        Row: {
+          code_verifier_encrypted: Json
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          provider: string
+          redirect_path: string | null
+          state_hash: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          code_verifier_encrypted: Json
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          provider?: string
+          redirect_path?: string | null
+          state_hash: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          code_verifier_encrypted?: Json
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          provider?: string
+          redirect_path?: string | null
+          state_hash?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_sync_jobs: {
+        Row: {
+          attempt_count: number
+          available_at: string
+          calendar_connection_id: string
+          completed_at: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          last_error_message: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          operation: string
+          payload_hash: string
+          started_at: string | null
+          status: string
+          superseded_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          available_at?: string
+          calendar_connection_id: string
+          completed_at?: string | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          idempotency_key: string
+          last_error_code?: string | null
+          last_error_message?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          operation: string
+          payload_hash: string
+          started_at?: string | null
+          status?: string
+          superseded_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          available_at?: string
+          calendar_connection_id?: string
+          completed_at?: string | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          idempotency_key?: string
+          last_error_code?: string | null
+          last_error_message?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          operation?: string
+          payload_hash?: string
+          started_at?: string | null
+          status?: string
+          superseded_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sync_jobs_connection_owner_fk"
+            columns: ["calendar_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "calendar_sync_jobs_superseded_by_fkey"
+            columns: ["superseded_by"]
+            isOneToOne: false
+            referencedRelation: "calendar_sync_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_schedules: {
         Row: {
           course_id: string
@@ -735,6 +1010,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_google_calendar_connection: {
+        Args: {
+          p_calendar_id: string
+          p_calendar_name: string
+          p_calendar_timezone: string
+          p_connection_id: string
+          p_granted_scopes: string[]
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       append_workflow_log: {
         Args: {
           p_correlation_id: string
@@ -755,6 +1041,78 @@ export type Database = {
         }
         Returns: string
       }
+      claim_calendar_sync_job: {
+        Args: {
+          p_job_id: string
+          p_lock_timeout_seconds?: number
+          p_worker_id: string
+        }
+        Returns: {
+          attempt_count: number
+          available_at: string
+          calendar_connection_id: string
+          completed_at: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          last_error_message: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          operation: string
+          payload_hash: string
+          started_at: string | null
+          status: string
+          superseded_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calendar_sync_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      claim_calendar_sync_jobs: {
+        Args: {
+          p_batch_size?: number
+          p_lock_timeout_seconds?: number
+          p_worker_id: string
+        }
+        Returns: {
+          attempt_count: number
+          available_at: string
+          calendar_connection_id: string
+          completed_at: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          last_error_message: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          operation: string
+          payload_hash: string
+          started_at: string | null
+          status: string
+          superseded_by: string | null
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "calendar_sync_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_telegram_link_token: {
         Args: {
           p_display_name?: string
@@ -770,6 +1128,21 @@ export type Database = {
           p_request_id: string
           p_response_body: Json
           p_response_status_code: number
+        }
+        Returns: boolean
+      }
+      complete_calendar_sync_job: {
+        Args: {
+          p_deleted?: boolean
+          p_event_hash: string
+          p_job_id: string
+          p_provider_calendar_id: string
+          p_provider_etag: string
+          p_provider_event_id: string
+          p_provider_html_link: string
+          p_provider_ical_uid: string
+          p_provider_modified_at: string
+          p_worker_id: string
         }
         Returns: boolean
       }
@@ -797,6 +1170,28 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "telegram_connections"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      consume_calendar_oauth_state: {
+        Args: { p_state_hash: string; p_user_id: string }
+        Returns: {
+          code_verifier_encrypted: Json
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          provider: string
+          redirect_path: string | null
+          state_hash: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "calendar_oauth_states"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -831,9 +1226,33 @@ export type Database = {
         }
         Returns: boolean
       }
+      fail_calendar_sync_job: {
+        Args: {
+          p_available_at?: string
+          p_error_code: string
+          p_error_message: string
+          p_job_id: string
+          p_status: string
+          p_worker_id: string
+        }
+        Returns: boolean
+      }
+      get_google_calendar_secret: {
+        Args: { p_connection_id: string }
+        Returns: Json
+      }
       get_telegram_command_context: {
         Args: { p_telegram_user_id: number }
         Returns: Json
+      }
+      issue_calendar_oauth_state: {
+        Args: {
+          p_code_verifier_encrypted: Json
+          p_expires_at: string
+          p_redirect_path: string
+          p_state_hash: string
+        }
+        Returns: string
       }
       issue_telegram_link_token: {
         Args: { p_expires_at: string; p_token_hash: string }
@@ -857,6 +1276,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      prepare_google_calendar_connection: {
+        Args: { p_user_id: string }
+        Returns: string
       }
       process_integration_ping: {
         Args: {
@@ -906,7 +1329,53 @@ export type Database = {
         }
         Returns: Json
       }
+      retry_calendar_entity: {
+        Args: { p_entity_id: string; p_entity_type: string }
+        Returns: string
+      }
+      retry_calendar_sync_job: { Args: { p_job_id: string }; Returns: boolean }
+      revoke_google_calendar_connection: {
+        Args: { p_connection_id: string }
+        Returns: boolean
+      }
       revoke_telegram_connection: { Args: never; Returns: boolean }
+      save_google_calendar_secret: {
+        Args: {
+          p_access_token_encrypted: Json
+          p_access_token_expires_at: string
+          p_connection_id: string
+          p_refresh_token_encrypted: Json
+          p_token_key_version: number
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      store_google_calendar_connection: {
+        Args: {
+          p_access_token_encrypted: Json
+          p_access_token_expires_at: string
+          p_calendar_id: string
+          p_calendar_name: string
+          p_calendar_timezone: string
+          p_granted_scopes: string[]
+          p_provider_account_email: string
+          p_provider_account_id: string
+          p_refresh_token_encrypted: Json
+          p_token_key_version: number
+          p_user_id: string
+        }
+        Returns: string
+      }
+      update_google_calendar_tokens: {
+        Args: {
+          p_access_token_encrypted: Json
+          p_access_token_expires_at: string
+          p_connection_id: string
+          p_refresh_token_encrypted: Json
+          p_token_key_version: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

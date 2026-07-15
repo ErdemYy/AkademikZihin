@@ -1,5 +1,7 @@
 # AkademikZihin
 
+FAZ 6A ile güvenli Google OAuth/PKCE bağlantısı, encrypted server-only token vault, transactional Calendar outbox, WF-10A dispatcher ve tek yönlü ders/ödev/sınav senkronizasyonu eklenmiştir. Canlı Google anahtarı olmadan mock doğrulama ve kurulum ayrıntıları [`docs/google-calendar.md`](docs/google-calendar.md) belgesindedir. FAZ 6B açık onay olmadan başlatılmaz.
+
 FAZ 5 ile iki aşamalı Telegram hesap bağlantısı, Türkçe komutlar ve açık callback onaylı doğal dil assignment/exam akışı eklenmiştir. Canlı anahtar olmadan Telegram/OpenAI davranışı 11 fixture ve yerel mock sunucuyla sınanır; ayrıntılar [`apps/telegram-bot/README.md`](apps/telegram-bot/README.md) ve [`n8n/README.md`](n8n/README.md) belgelerindedir.
 
 AkademikZihin; üniversite öğrencisinin ders, ödev, sınav, çalışma planı ve ders materyallerini tek merkezden yönetmesine yardımcı olacak yapay zekâ destekli kişisel akademik asistandır.
@@ -8,7 +10,7 @@ Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJ
 
 ## Faz durumu
 
-**FAZ 4 — n8n Temel Entegrasyon Katmanı uygulanmıştır.** Server-only HS256 webhook istemcisi, request/correlation/idempotency/replay altyapısı, automation tabloları, WF-00/WF-12 workflow'ları, deterministic import/export/drift scriptleri ve yerel Supabase+n8n testleri hazırdır. FAZ 5 proje sahibi açıkça onay vermeden başlatılmaz.
+**FAZ 6A — Google Calendar giden senkronizasyonu uygulanmıştır.** Uygulama tarafından oluşturulan ayrı takvime tek yönlü aktarım, ETag conflict koruması, retry/backoff, yeniden yetkilendirme ve kullanıcı kontrollü revoke akışları hazırdır. FAZ 6B ve FAZ 7 kapsam dışıdır.
 
 ## Monorepo yapısı
 
@@ -94,7 +96,7 @@ n8n:
 
 Script encryption key'i maskeli olarak ister. Editör `http://localhost:5678` adresinde açılır. İlk girişte yerleşik owner hesabı oluşturulur.
 
-FAZ 4 workflow kaynakları ve güvenli runtime credential kurulumu için [`n8n/README.md`](n8n/README.md) belgesini izleyin. Browser n8n'e doğrudan bağlanmaz; geliştirme bağlantı testi `/settings/integrations` sayfasındadır.
+Workflow kaynakları ve güvenli runtime credential kurulumu için [`n8n/README.md`](n8n/README.md) belgesini izleyin. Browser n8n'e doğrudan bağlanmaz; geliştirme bağlantı testi `/settings/integrations` sayfasındadır.
 
 ## Kalite komutları
 

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState } from "@/components/ui/states";
+import { listCalendarSyncStates } from "@/features/calendar/queries";
+import { CalendarSyncStatus } from "@/features/calendar/sync-status";
 import { listCourses } from "@/features/courses/queries";
 import { deleteScheduleAction } from "@/features/schedule/actions";
 import { ScheduleForm } from "@/features/schedule/components/schedule-form";
@@ -12,6 +14,10 @@ export const metadata: Metadata = { title: "Ders programı" };
 
 export default async function SchedulePage() {
   const [courses, schedules] = await Promise.all([listCourses(true), listSchedules()]);
+  const scheduleSyncStates = await listCalendarSyncStates(
+    "course_schedule",
+    schedules.map((item) => item.id),
+  );
   return (
     <div className="page-stack">
       <header className="page-heading">
@@ -55,6 +61,11 @@ export default async function SchedulePage() {
                   <p className="overline">{SCHEDULE_TYPE_LABELS[item.schedule_type]}</p>
                   <h3>{item.courses?.name}</h3>
                   <p className="muted">{item.location ?? "Konum belirtilmedi"}</p>
+                  <CalendarSyncStatus
+                    entityId={item.id}
+                    entityType="course_schedule"
+                    state={scheduleSyncStates.get(item.id)}
+                  />
                   <details>
                     <summary>Düzenle</summary>
                     <ScheduleForm courses={courses} schedule={item} />

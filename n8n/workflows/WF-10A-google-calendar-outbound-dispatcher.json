@@ -1,0 +1,177 @@
+{
+  "active": false,
+  "connections": {
+    "Calendar Gateway Çalıştır": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Workflow Sonucunu Kaydet",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Hazır Calendar Jobları": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Kısa Ömürlü Gateway JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Hazır Calendar Jobları",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Kısa Ömürlü Gateway JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Calendar Gateway Çalıştır",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": null,
+  "id": "akademikzihin-wf10a",
+  "name": "WF-10A — Google Calendar Outbound Dispatcher",
+  "nodes": [
+    {
+      "id": "wf10a-call-gateway",
+      "name": "Calendar Gateway Çalıştır",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "contentType": "raw",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Hazır Calendar Jobları').item.json.id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/calendar/jobs/{{ $('Hazır Calendar Jobları').item.json.id }}/execute"
+      },
+      "position": [0, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf10a-list-jobs",
+      "name": "Hazır Calendar Jobları",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/calendar_sync_jobs?select=id&status=in.(pending,retry_wait)&available_at=lte.now()&order=available_at.asc&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-480, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf10a-log",
+      "name": "Workflow Sonucunu Kaydet",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { workflow_name: 'WF-10A', workflow_version: '1.0.0', execution_id: String($execution.id), request_id: $json.requestId ?? $('Hazır Calendar Jobları').item.json.id, correlation_id: $json.requestId ?? $('Hazır Calendar Jobları').item.json.id, idempotency_key: 'wf10a:' + $('Hazır Calendar Jobları').item.json.id + ':' + String($execution.id), status: $json.status === 'succeeded' ? 'succeeded' : ($json.status === 'conflict' ? 'rejected' : 'failed'), started_at: $now.toISO(), finished_at: $now.toISO(), duration_ms: 0, last_node: 'Calendar Gateway Çalıştır', metadata_json: { jobId: $('Hazır Calendar Jobları').item.json.id, result: $json.status ?? 'transport_error' } } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/workflow_logs"
+      },
+      "position": [240, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf10a-schedule",
+      "name": "Her Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-720, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-calendar-gateway-jwt",
+          "name": "AkademikZihin Calendar Gateway JWT"
+        }
+      },
+      "id": "wf10a-sign-jwt",
+      "name": "Kısa Ömürlü Gateway JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: '__CALENDAR_GATEWAY_JWT_AUDIENCE__', sub: $json.id, jti: $json.id, workflow: 'calendar.outbound', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [-240, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

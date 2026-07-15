@@ -155,6 +155,38 @@ export const automationServerEnvironmentSchema = z.object({
   N8N_WEBHOOK_PATH_PREFIX: z.string().regex(/^\/[A-Za-z0-9/_-]*[A-Za-z0-9_-]$/),
 });
 
+// Padding kullanılmayan 32-byte base64url değerinin uzunluğu tam olarak 43 karakterdir.
+// Son karakterin kullanılmayan iki bitinin sıfır olması canonical encoding'i zorunlu kılar.
+const googleEncryptionKeySchema = z.string().regex(/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/, {
+  message: "Google token encryption key canonical 32-byte base64url olmalıdır.",
+});
+
+export const googleCalendarEnvironmentSchema = z.object({
+  GOOGLE_CALENDAR_API_BASE_URL: z.url(),
+  GOOGLE_CALENDAR_ASSIGNMENT_BLOCK_MINUTES: positiveIntegerFromEnvironment(5, 240),
+  GOOGLE_CALENDAR_AUTH_URL: z.url(),
+  GOOGLE_CALENDAR_DEFAULT_EXAM_DURATION_MINUTES: positiveIntegerFromEnvironment(15, 720),
+  GOOGLE_CALENDAR_NAME: z.string().trim().min(1).max(200),
+  GOOGLE_CALENDAR_REQUEST_TIMEOUT_MS: positiveIntegerFromEnvironment(100, 60_000),
+  GOOGLE_CALENDAR_TIMEZONE: z.literal(DEFAULT_TIMEZONE),
+  GOOGLE_CALENDAR_TOKEN_URL: z.url(),
+  GOOGLE_CLIENT_ID: z.string().trim().min(10).max(512),
+  GOOGLE_CLIENT_SECRET: secretValueSchema,
+  GOOGLE_OAUTH_REDIRECT_URI: z.url(),
+  GOOGLE_OAUTH_SCOPES: z
+    .string()
+    .trim()
+    .transform((value) => value.split(/\s+/u))
+    .pipe(z.array(z.literal("https://www.googleapis.com/auth/calendar.app.created")).length(1)),
+  GOOGLE_OAUTH_STATE_TTL_SECONDS: positiveIntegerFromEnvironment(60, 600),
+  GOOGLE_TOKEN_ENCRYPTION_KEY: googleEncryptionKeySchema,
+  GOOGLE_TOKEN_ENCRYPTION_KEY_VERSION: positiveIntegerFromEnvironment(1, 2_147_483_647),
+  N8N_CALENDAR_GATEWAY_JWT_AUDIENCE: z.string().trim().min(1).max(100),
+  N8N_CALENDAR_GATEWAY_JWT_ISSUER: z.string().trim().min(1).max(100),
+  N8N_CALENDAR_GATEWAY_JWT_SECRET: z.string().min(32).max(4096),
+  N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS: positiveIntegerFromEnvironment(1, 120),
+});
+
 export const automationOperationSchema = z.literal("integration.ping");
 export const automationRequestIdSchema = z.uuid();
 export const automationIdempotencyKeySchema = z
@@ -260,6 +292,7 @@ export type SupabaseServerEnvironment = z.infer<typeof supabaseServerEnvironment
 export type SupabaseTestEnvironment = z.infer<typeof supabaseTestEnvironmentSchema>;
 export type SupabaseWebEnvironment = z.infer<typeof supabaseWebEnvironmentSchema>;
 export type AutomationServerEnvironment = z.infer<typeof automationServerEnvironmentSchema>;
+export type GoogleCalendarEnvironment = z.infer<typeof googleCalendarEnvironmentSchema>;
 export type AutomationRequestInput = z.infer<typeof automationRequestSchema>;
 export type AutomationResponseInput = z.infer<typeof automationResponseSchema>;
 
@@ -288,6 +321,11 @@ export const loadAutomationServerEnvironment = (
   input: Record<string, string | undefined>,
 ): AutomationServerEnvironment =>
   validateEnvironment(automationServerEnvironmentSchema, input, "n8n otomasyon sunucusu");
+
+export const loadGoogleCalendarEnvironment = (
+  input: Record<string, string | undefined>,
+): GoogleCalendarEnvironment =>
+  validateEnvironment(googleCalendarEnvironmentSchema, input, "Google Calendar sunucusu");
 
 export const loadBotEnvironment = (
   input: Record<string, string | undefined>,

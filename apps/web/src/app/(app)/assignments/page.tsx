@@ -13,6 +13,8 @@ import {
   type AssignmentStatus,
   assignmentTransitionOptions,
 } from "@/features/assignments/transitions";
+import { listCalendarSyncStates } from "@/features/calendar/queries";
+import { CalendarSyncStatus } from "@/features/calendar/sync-status";
 import { listCourses } from "@/features/courses/queries";
 import { daysUntil, formatDateTime } from "@/lib/date-time";
 import { ASSIGNMENT_STATUS_LABELS, PRIORITY_LABELS } from "@/lib/labels";
@@ -43,6 +45,15 @@ export default async function AssignmentsPage({
   const filters = parseAssignmentFilters(params);
   const { sort } = filters;
   const assignments = await listAssignments(filters);
+  const assignmentSyncStates = await listCalendarSyncStates(
+    "assignment",
+    assignments.map((item) => item.id),
+    new Set(
+      assignments
+        .filter((item) => !item.due_at || item.status === "cancelled")
+        .map((item) => item.id),
+    ),
+  );
   return (
     <div className="page-stack">
       <header className="page-heading">
@@ -163,6 +174,11 @@ export default async function AssignmentsPage({
                       aria-label={`${item.title} ilerlemesi`}
                       max="100"
                       value={item.progress_percent}
+                    />
+                    <CalendarSyncStatus
+                      entityId={item.id}
+                      entityType="assignment"
+                      state={assignmentSyncStates.get(item.id)}
                     />
                   </div>
                   <div className="task-actions">

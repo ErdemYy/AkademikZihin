@@ -87,6 +87,12 @@ const validateWorkflow = (workflow, entry) => {
         `${entry.file}: Supabase credential referansı eksik.`,
       );
     }
+    if (node.type === "n8n-nodes-base.jwt") {
+      assert(
+        node.credentials?.jwtAuth?.name === "AkademikZihin Calendar Gateway JWT",
+        `${entry.file}: Calendar Gateway JWT credential referansı eksik.`,
+      );
+    }
   }
 
   const source = JSON.stringify(workflow);
@@ -161,6 +167,10 @@ const requireRuntimeSecrets = () => {
     (process.env.N8N_WEBHOOK_JWT_SECRET ?? "").length >= 32,
     "N8N_WEBHOOK_JWT_SECRET çalışma anında en az 32 karakter olmalıdır.",
   );
+  assert(
+    (process.env.N8N_CALENDAR_GATEWAY_JWT_SECRET ?? "").length >= 32,
+    "N8N_CALENDAR_GATEWAY_JWT_SECRET çalışma anında en az 32 karakter olmalıdır.",
+  );
 };
 
 const health = async () => {
@@ -195,26 +205,32 @@ const bootstrapOwner = async () => {
   await health();
   const baseUrl = process.env.N8N_INTERNAL_BASE_URL ?? "http://127.0.0.1:5678";
   const password = process.env.N8N_OWNER_PASSWORD ?? `Az!${randomBytes(24).toString("base64url")}9`;
-  const response = await fetch(new URL("/rest/owner/setup", baseUrl), {
-    body: JSON.stringify({
-      email: "owner@akademikzihin.local",
-      firstName: "AkademikZihin",
-      lastName: "Local",
-      password,
-    }),
-    headers: { "Content-Type": "application/json" },
-    method: "POST",
-  });
-  if (response.ok) {
-    console.log("Geçici yerel n8n owner hesabı hazırlandı.");
-    return;
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const response = await fetch(new URL("/rest/owner/setup", baseUrl), {
+      body: JSON.stringify({
+        email: "owner@akademikzihin.local",
+        firstName: "AkademikZihin",
+        lastName: "Local",
+        password,
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    if (response.ok) {
+      console.log("Geçici yerel n8n owner hesabı hazırlandı.");
+      return;
+    }
+    const text = await response.text();
+    if (response.status === 400 || response.status === 409) {
+      console.log("n8n owner hesabı zaten mevcut; mevcut yerel owner korundu.");
+      return;
+    }
+    if (response.status === 404 && attempt < 29) {
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 1000));
+      continue;
+    }
+    throw new Error(`n8n owner bootstrap başarısız (${response.status}): ${text.slice(0, 200)}`);
   }
-  const text = await response.text();
-  if (response.status === 400 || response.status === 409) {
-    console.log("n8n owner hesabı zaten mevcut; mevcut yerel owner korundu.");
-    return;
-  }
-  throw new Error(`n8n owner bootstrap başarısız (${response.status}): ${text.slice(0, 200)}`);
 };
 
 const prepareRuntime = ({ includeFixture = false } = {}) => {
@@ -223,6 +239,19 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
   const runtimeSupabaseUrl = process.env.N8N_SUPABASE_URL ?? "http://host.docker.internal:54321";
   const runtimeTelegramUrl = process.env.TELEGRAM_API_BASE_URL ?? "https://api.telegram.org";
   const runtimeOpenAiUrl = process.env.OPENAI_API_BASE_URL ?? "https://api.openai.com/v1";
+  const calendarGatewayBaseUrl =
+    process.env.N8N_CALENDAR_GATEWAY_BASE_URL ?? "http://host.docker.internal:3000";
+  const calendarGatewayIssuer = process.env.N8N_CALENDAR_GATEWAY_JWT_ISSUER ?? "akademikzihin-n8n";
+  const calendarGatewayAudience =
+    process.env.N8N_CALENDAR_GATEWAY_JWT_AUDIENCE ?? "akademikzihin-calendar-gateway";
+  const calendarGatewayTtl = Math.max(
+    1,
+    Math.min(Number(process.env.N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS ?? "60"), 120),
+  );
+  const calendarBatchSize = Math.max(
+    1,
+    Math.min(Number(process.env.N8N_CALENDAR_SYNC_BATCH_SIZE ?? "10"), 50),
+  );
   rmSync(runtimeDirectory, { force: true, recursive: true });
   mkdirSync(runtimeWorkflowDirectory, { recursive: true });
   for (const entry of manifest.workflows) {
@@ -233,6 +262,11 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
         .replaceAll("__N8N_SUPABASE_URL__", runtimeSupabaseUrl)
         .replaceAll("__TELEGRAM_API_BASE_URL__", runtimeTelegramUrl)
         .replaceAll("__OPENAI_API_BASE_URL__", runtimeOpenAiUrl)
+        .replaceAll("__CALENDAR_GATEWAY_BASE_URL__", calendarGatewayBaseUrl)
+        .replaceAll("__CALENDAR_GATEWAY_JWT_ISSUER__", calendarGatewayIssuer)
+        .replaceAll("__CALENDAR_GATEWAY_JWT_AUDIENCE__", calendarGatewayAudience)
+        .replaceAll("__CALENDAR_GATEWAY_JWT_TTL_SECONDS__", String(calendarGatewayTtl))
+        .replaceAll("__CALENDAR_SYNC_BATCH_SIZE__", String(calendarBatchSize))
         .replaceAll(
           "__OPENAI_MODEL_TASK_PARSER__",
           process.env.OPENAI_MODEL_TASK_PARSER ?? "mock-structured-parser",
@@ -259,6 +293,16 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
           },
           id: "akademikzihin-webhook-jwt",
           name: "AkademikZihin Webhook JWT",
+          type: "jwtAuth",
+        },
+        {
+          data: {
+            algorithm: "HS256",
+            keyType: "passphrase",
+            secret: process.env.N8N_CALENDAR_GATEWAY_JWT_SECRET,
+          },
+          id: "akademikzihin-calendar-gateway-jwt",
+          name: "AkademikZihin Calendar Gateway JWT",
           type: "jwtAuth",
         },
         {
@@ -333,6 +377,7 @@ const activate = async () => {
     "akademikzihin-wf06",
     "akademikzihin-wf07",
     "akademikzihin-wf08",
+    "akademikzihin-wf10a",
     "akademikzihin-wf00",
     "akademikzihin-wf05",
   ])
@@ -350,6 +395,7 @@ const deactivate = async () => {
     "akademikzihin-wf06",
     "akademikzihin-wf07",
     "akademikzihin-wf08",
+    "akademikzihin-wf10a",
     "akademikzihin-wf12",
     "akademikzihin-wftest",
   ]) {
@@ -636,6 +682,17 @@ const normalizeWorkflow = (
   const runtimeTelegramUrl = process.env.TELEGRAM_API_BASE_URL ?? "https://api.telegram.org";
   const runtimeOpenAiUrl = process.env.OPENAI_API_BASE_URL ?? "https://api.openai.com/v1";
   const runtimeModel = process.env.OPENAI_MODEL_TASK_PARSER ?? "mock-structured-parser";
+  const calendarGatewayBaseUrl =
+    process.env.N8N_CALENDAR_GATEWAY_BASE_URL ?? "http://host.docker.internal:3000";
+  const calendarGatewayIssuer = process.env.N8N_CALENDAR_GATEWAY_JWT_ISSUER ?? "akademikzihin-n8n";
+  const calendarGatewayAudience =
+    process.env.N8N_CALENDAR_GATEWAY_JWT_AUDIENCE ?? "akademikzihin-calendar-gateway";
+  const calendarGatewayTtl = String(
+    Math.max(1, Math.min(Number(process.env.N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS ?? "60"), 120)),
+  );
+  const calendarBatchSize = String(
+    Math.max(1, Math.min(Number(process.env.N8N_CALENDAR_SYNC_BATCH_SIZE ?? "10"), 50)),
+  );
   const copy = structuredClone(Array.isArray(workflow) ? workflow[0] : workflow);
   for (const key of [
     "createdAt",
@@ -662,12 +719,17 @@ const normalizeWorkflow = (
       node.parameters.url = node.parameters.url
         .replace(runtimeSupabaseUrl, "__N8N_SUPABASE_URL__")
         .replace(runtimeOpenAiUrl, "__OPENAI_API_BASE_URL__")
-        .replace(runtimeTelegramUrl, "__TELEGRAM_API_BASE_URL__");
+        .replace(runtimeTelegramUrl, "__TELEGRAM_API_BASE_URL__")
+        .replace(calendarGatewayBaseUrl, "__CALENDAR_GATEWAY_BASE_URL__")
+        .replace(`limit=${calendarBatchSize}`, "limit=__CALENDAR_SYNC_BATCH_SIZE__");
     const serializedParameters = JSON.stringify(node.parameters ?? {});
-    if (serializedParameters.includes(runtimeModel))
-      node.parameters = JSON.parse(
-        serializedParameters.replaceAll(runtimeModel, "__OPENAI_MODEL_TASK_PARSER__"),
-      );
+    node.parameters = JSON.parse(
+      serializedParameters
+        .replaceAll(runtimeModel, "__OPENAI_MODEL_TASK_PARSER__")
+        .replaceAll(calendarGatewayIssuer, "__CALENDAR_GATEWAY_JWT_ISSUER__")
+        .replaceAll(calendarGatewayAudience, "__CALENDAR_GATEWAY_JWT_AUDIENCE__")
+        .replace(`+ ${calendarGatewayTtl}`, "+ __CALENDAR_GATEWAY_JWT_TTL_SECONDS__"),
+    );
   }
   copy.nodes?.sort((left, right) => left.id.localeCompare(right.id));
   const canonicalizeKeys = (value) =>
@@ -735,19 +797,32 @@ const readiness = async () => {
     "akademikzihin-wf06",
     "akademikzihin-wf07",
     "akademikzihin-wf08",
+    "akademikzihin-wf10a",
   ])
     assert(active.includes(id), `${id} aktif değil.`);
   const wf00Entry = manifest.workflows.find((entry) => entry.code === "WF-00");
   const wf05Entry = manifest.workflows.find((entry) => entry.code === "WF-05");
-  assert(wf00Entry && wf05Entry, "WF-00 veya WF-05 manifest girdisi eksik.");
+  const wf10aEntry = manifest.workflows.find((entry) => entry.code === "WF-10A");
+  assert(wf00Entry && wf05Entry && wf10aEntry, "WF-00, WF-05 veya WF-10A manifest girdisi eksik.");
   const exported = normalizeWorkflow(exportOne(wf00Entry));
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
+  const calendarExported = normalizeWorkflow(exportOne(wf10aEntry));
   cleanupRuntime();
   assert(exported.settings?.errorWorkflow === "akademikzihin-wf12", "WF-12 bağlantısı yok.");
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
   assert(
     webhook?.parameters?.authentication === "jwtAuth",
     "WF-00 JWT credential readiness başarısız.",
+  );
+  assert(
+    calendarExported.settings?.errorWorkflow === "akademikzihin-wf12" &&
+      calendarExported.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
+      calendarExported.nodes.some(
+        (node) =>
+          node.type === "n8n-nodes-base.jwt" &&
+          node.credentials?.jwtAuth?.name === "AkademikZihin Calendar Gateway JWT",
+      ),
+    "WF-10A schedule/JWT/WF-12 readiness başarısız.",
   );
   assert(
     webhook?.parameters?.path === "akademikzihin/v1/integration/ping",
@@ -763,6 +838,40 @@ const readiness = async () => {
   );
   console.log(
     "n8n readiness başarılı: health, WF-00 active, production webhook, JWT/Supabase refs ve WF-12 bağlantısı.",
+  );
+};
+
+const calendarOutboundTest = async () => {
+  await health();
+  const entry = manifest.workflows.find((candidate) => candidate.code === "WF-10A");
+  assert(entry, "WF-10A manifest girdisi eksik.");
+  const workflow = readWorkflow(entry.file);
+  assert(workflow.settings?.errorWorkflow === "akademikzihin-wf12", "WF-10A WF-12'ye bağlı değil.");
+  assert(
+    workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger"),
+    "WF-10A Schedule Trigger eksik.",
+  );
+  assert(
+    workflow.nodes.some(
+      (node) =>
+        node.type === "n8n-nodes-base.httpRequest" &&
+        String(node.parameters.url).includes("/api/internal/calendar/jobs/"),
+    ),
+    "WF-10A Calendar Gateway çağrısı eksik.",
+  );
+  const serialized = JSON.stringify(workflow);
+  assert(
+    serialized.includes("__CALENDAR_GATEWAY_BASE_URL__") &&
+      serialized.includes("__CALENDAR_GATEWAY_JWT_ISSUER__") &&
+      serialized.includes("__CALENDAR_GATEWAY_JWT_AUDIENCE__") &&
+      serialized.includes("__CALENDAR_GATEWAY_JWT_TTL_SECONDS__") &&
+      serialized.includes("workflow: 'calendar.outbound'"),
+    "WF-10A gateway/JWT ortam placeholder veya workflow claim'i eksik.",
+  );
+  const active = n8nCli(["list:workflow", "--active=true"], { capture: true });
+  assert(active.includes(entry.id), "WF-10A aktif değil.");
+  console.log(
+    "WF-10A outbound testi başarılı: schedule, minimum batch seçimi, kısa ömürlü JWT, Calendar Gateway ve WF-12 bağlantısı.",
   );
 };
 
@@ -1026,6 +1135,9 @@ try {
       break;
     case "test-telegram":
       await telegramFixtureTest();
+      break;
+    case "test-calendar-outbound":
+      await calendarOutboundTest();
       break;
     case "check-drift":
       drift();

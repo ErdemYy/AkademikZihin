@@ -4,6 +4,15 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-10A",
+      "file": "WF-10A-google-calendar-outbound-dispatcher.json",
+      "id": "akademikzihin-wf10a",
+      "name": "WF-10A — Google Calendar Outbound Dispatcher",
+      "requiredCredentials": ["AkademikZihin Calendar Gateway JWT", "AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-05",
       "file": "WF-05-telegram-update-receiver.json",
       "id": "akademikzihin-wf05",

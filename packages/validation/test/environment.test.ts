@@ -7,6 +7,7 @@ import {
   isIssuedAtWithinWindow,
   loadAppEnvironment,
   loadAutomationServerEnvironment,
+  loadGoogleCalendarEnvironment,
   loadSupabaseAdminEnvironment,
   loadSupabaseCliEnvironment,
   loadSupabaseServerEnvironment,
@@ -151,5 +152,48 @@ describe("Supabase ortamları", () => {
         SUPABASE_URL: "gecersiz-url",
       }),
     ).toThrowError(expect.not.stringContaining(secret));
+  });
+});
+
+describe("Google Calendar ortamı", () => {
+  const environment = {
+    GOOGLE_CALENDAR_API_BASE_URL: "https://www.googleapis.com/calendar/v3",
+    GOOGLE_CALENDAR_ASSIGNMENT_BLOCK_MINUTES: "15",
+    GOOGLE_CALENDAR_AUTH_URL: "https://accounts.google.com/o/oauth2/v2/auth",
+    GOOGLE_CALENDAR_DEFAULT_EXAM_DURATION_MINUTES: "120",
+    GOOGLE_CALENDAR_NAME: "AkademikZihin",
+    GOOGLE_CALENDAR_REQUEST_TIMEOUT_MS: "15000",
+    GOOGLE_CALENDAR_TIMEZONE: "Europe/Istanbul",
+    GOOGLE_CALENDAR_TOKEN_URL: "https://oauth2.googleapis.com/token",
+    GOOGLE_CLIENT_ID: "mock-google-client-id",
+    GOOGLE_CLIENT_SECRET: "mock-google-client-secret",
+    GOOGLE_OAUTH_REDIRECT_URI: "http://localhost:3000/api/integrations/google-calendar/callback",
+    GOOGLE_OAUTH_SCOPES: "https://www.googleapis.com/auth/calendar.app.created",
+    GOOGLE_OAUTH_STATE_TTL_SECONDS: "600",
+    GOOGLE_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url"),
+    GOOGLE_TOKEN_ENCRYPTION_KEY_VERSION: "1",
+    N8N_CALENDAR_GATEWAY_JWT_AUDIENCE: "akademikzihin-calendar-gateway",
+    N8N_CALENDAR_GATEWAY_JWT_ISSUER: "akademikzihin-n8n",
+    N8N_CALENDAR_GATEWAY_JWT_SECRET: "g".repeat(32),
+    N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS: "60",
+  };
+
+  it("minimum scope ve 256-bit key kabul eder", () => {
+    const parsed = loadGoogleCalendarEnvironment(environment);
+    expect(parsed.GOOGLE_OAUTH_SCOPES).toEqual([
+      "https://www.googleapis.com/auth/calendar.app.created",
+    ]);
+    expect(parsed.GOOGLE_TOKEN_ENCRYPTION_KEY_VERSION).toBe(1);
+  });
+
+  it("geniş scope ve kısa key'i değerleri sızdırmadan reddeder", () => {
+    const leaked = "short-secret";
+    expect(() =>
+      loadGoogleCalendarEnvironment({
+        ...environment,
+        GOOGLE_OAUTH_SCOPES: "https://www.googleapis.com/auth/calendar",
+        GOOGLE_TOKEN_ENCRYPTION_KEY: leaked,
+      }),
+    ).toThrowError(expect.not.stringContaining(leaked));
   });
 });

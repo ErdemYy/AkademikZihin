@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState } from "@/components/ui/states";
+import { listCalendarSyncStates } from "@/features/calendar/queries";
+import { CalendarSyncStatus } from "@/features/calendar/sync-status";
 import { listCourses } from "@/features/courses/queries";
 import { deleteExamAction } from "@/features/exams/actions";
 import { ExamForm } from "@/features/exams/components/exam-form";
@@ -21,6 +23,10 @@ export default async function ExamsPage({
   const courses = await listCourses();
   const courseFilter = z.string().uuid().safeParse(params.course);
   const exams = await listExams(courseFilter.success ? courseFilter.data : undefined);
+  const examSyncStates = await listCalendarSyncStates(
+    "exam",
+    exams.map((item) => item.id),
+  );
   return (
     <div className="page-stack">
       <header className="page-heading">
@@ -85,6 +91,9 @@ export default async function ExamsPage({
                     {EXAM_TYPE_LABELS[exam.exam_type]} · {formatDateTime(exam.exam_at)}
                   </p>
                   <p className="muted">{exam.location ?? "Konum belirtilmedi"}</p>
+                  <p className="muted">
+                    Google Calendar’da yapılandırılmış varsayılan sınav süresi kullanılır.
+                  </p>
                   <dl className="inline-stats">
                     <div>
                       <dt>Hazırlık</dt>
@@ -99,6 +108,11 @@ export default async function ExamsPage({
                       <dd>{exam.weight_percent ? `%${exam.weight_percent}` : "—"}</dd>
                     </div>
                   </dl>
+                  <CalendarSyncStatus
+                    entityId={exam.id}
+                    entityType="exam"
+                    state={examSyncStates.get(exam.id)}
+                  />
                   <div className="card-actions">
                     <details>
                       <summary>Düzenle</summary>

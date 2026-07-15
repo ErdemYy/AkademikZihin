@@ -496,6 +496,16 @@ h3 {
   background: var(--danger-soft);
   color: var(--danger);
 }
+.calendar-sync-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+.calendar-sync-status form {
+  display: inline-flex;
+}
 .schedule-list,
 .list-stack,
 .compact-list {

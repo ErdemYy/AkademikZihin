@@ -1,5 +1,16 @@
 # Güvenlik
 
+## FAZ 6A Google OAuth ve token güvenliği
+
+- Authorization Code + PKCE S256 kullanılır; state 256-bit, tek kullanımlık, süreli ve veritabanında yalnız hash olarak aranır.
+- Yalnız `calendar.app.created` scope'u istenir. OAuth client secret ve token exchange tarayıcıya taşınmaz.
+- Access/refresh tokenları AES-256-GCM ile random IV, authentication tag, key version ve user/connection/token associated data kullanılarak `private` şemada saklanır.
+- Supabase service role yalnız server-only admin client'tadır. Browser bundle'a `GOOGLE_*` secret, service role veya gateway JWT secret aktarılmaz.
+- n8n Google tokenı görmez; internal gateway kısa ömürlü HS256 JWT'nin algorithm, issuer, audience, expiry, subject, JTI ve workflow claim'lerini doğrular.
+- Google hata gövdeleri, Authorization header'ı ve tokenlar loglanmaz. Kullanıcı yalnız allowlist hata kodu ve güvenli Türkçe mesaj görür.
+- ETag `If-Match` haricî değişikliğin sessizce ezilmesini engeller. 412 conflict otomatik overwrite edilmez.
+- Development/production OAuth istemcileri, encryption key'leri ve gateway secret'ları ayrıdır. Encryption key backup'tan ayrı saklanır.
+
 ## FAZ 5 Telegram ve AI güvenliği
 
 - Webhook `X-Telegram-Bot-Api-Secret-Token` credential ile doğrulanır.

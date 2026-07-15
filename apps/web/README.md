@@ -1,5 +1,9 @@
 # AkademikZihin Web
 
+## Google Calendar giden senkronizasyonu
+
+`/settings/integrations` Google OAuth bağlantısı ve revoke/resync işlemlerini sunar. OAuth callback, token vault ve `/api/internal/calendar/sync` gateway'i server-only'dir. Ders programı, ödev ve sınav listeleri yalnız güvenli senkronizasyon metadata'sını ve Google HTTPS bağlantısını gösterir; secret veya provider hata gövdesi tarayıcıya gönderilmez. Yerel ve production kurulumu için [`../../docs/google-calendar.md`](../../docs/google-calendar.md) belgesine bakın.
+
 ## Telegram bağlantı ekranı
 
 `/settings/integrations`, oturum kullanıcısının kendi bağlantısını RLS ile gösterir. Server action 192-bit tek kullanımlık kod üretir, yalnız SHA-256 hash'i RPC'ye yollar ve `t.me` deep linkini bir kez döndürür. Bot `/start` sonrası bağlantı `pending` görünür; kullanıcı görünen hesabı onaylar/reddeder veya aktif bağlantıyı confirmation dialog ile kaldırır. Formdan `user_id` ya da Telegram ID kabul edilmez.

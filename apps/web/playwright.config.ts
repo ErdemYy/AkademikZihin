@@ -18,7 +18,7 @@ export default defineConfig({
     {
       name: "mobile-chromium",
       use: { ...devices["Pixel 7"] },
-      testMatch: /(responsive|integrations)\.spec\.ts/,
+      testMatch: /(responsive|integrations|calendar)\.spec\.ts/,
     },
   ],
   webServer: {

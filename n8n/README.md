@@ -1,5 +1,9 @@
 # Yerel n8n
 
+## FAZ 6A Calendar dispatcher
+
+Production manifest WF-10A'yı içerir. `AkademikZihin Calendar Gateway JWT` (`jwtAuth`) credential'ı `N8N_CALENDAR_GATEWAY_JWT_SECRET` ile import edilir. Workflow Google tokenı veya Google credential'ı içermez; her çağrıda issuer/audience/sub/jti/exp/workflow claim'li kısa ömürlü HS256 JWT üretip `N8N_CALENDAR_GATEWAY_BASE_URL` üzerindeki server-only gateway'i çağırır. `pnpm n8n:test:calendar-outbound` validate/readiness sonrası dispatcher sözleşmesini test eder.
+
 ## FAZ 5 Telegram workflow işletimi
 
 Production manifest WF-00, WF-05–WF-08 ve WF-12'yi içerir. Yeni credential'lar `AkademikZihin Telegram Webhook Secret` (`httpHeaderAuth`), `AkademikZihin Telegram Bot` (`telegramApi`) ve `AkademikZihin OpenAI Parser` (`openAiApi`) adlarını kullanır. Değerler geçici 0600 JSON ile import edilir ve `finally` ile silinir.

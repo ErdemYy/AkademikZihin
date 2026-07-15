@@ -168,6 +168,8 @@ jobs:
         run: |
           encryption_key="$(openssl rand -hex 32)"
           webhook_secret="$(openssl rand -hex 32)"
+          calendar_gateway_secret="$(openssl rand -hex 32)"
+          google_encryption_key="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
           telegram_webhook_secret="$(openssl rand -hex 24)"
           telegram_bot_token="123456789:$(openssl rand -base64 30 | tr -dc 'A-Za-z0-9_-')"
           openai_key="test-$(openssl rand -hex 24)"
@@ -178,6 +180,8 @@ jobs:
           test -n "$server_secret"
           echo "::add-mask::$encryption_key"
           echo "::add-mask::$webhook_secret"
+          echo "::add-mask::$calendar_gateway_secret"
+          echo "::add-mask::$google_encryption_key"
           echo "::add-mask::$server_secret"
           echo "::add-mask::$telegram_webhook_secret"
           echo "::add-mask::$telegram_bot_token"
@@ -185,6 +189,12 @@ jobs:
           {
             echo "N8N_ENCRYPTION_KEY=$encryption_key"
             echo "N8N_WEBHOOK_JWT_SECRET=$webhook_secret"
+            echo "N8N_CALENDAR_GATEWAY_JWT_SECRET=$calendar_gateway_secret"
+            echo "N8N_CALENDAR_GATEWAY_JWT_ISSUER=akademikzihin-n8n"
+            echo "N8N_CALENDAR_GATEWAY_JWT_AUDIENCE=akademikzihin-calendar-gateway"
+            echo "N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS=60"
+            echo "N8N_CALENDAR_GATEWAY_BASE_URL=http://host.docker.internal:3000"
+            echo "N8N_CALENDAR_SYNC_BATCH_SIZE=10"
             echo "N8N_INTERNAL_BASE_URL=http://127.0.0.1:5678"
             echo "N8N_SUPABASE_URL=http://host.docker.internal:54321"
             echo "SUPABASE_URL=${rest_url%/rest/v1}"
@@ -195,6 +205,21 @@ jobs:
             echo "OPENAI_API_KEY=$openai_key"
             echo "OPENAI_API_BASE_URL=http://host.docker.internal:4010/v1"
             echo "OPENAI_MODEL_TASK_PARSER=mock-structured-parser"
+            echo "GOOGLE_CLIENT_ID=mock-google-client-id"
+            echo "GOOGLE_CLIENT_SECRET=mock-google-client-secret"
+            echo "GOOGLE_OAUTH_REDIRECT_URI=http://localhost:3000/api/integrations/google-calendar/callback"
+            echo "GOOGLE_OAUTH_SCOPES=https://www.googleapis.com/auth/calendar.app.created"
+            echo "GOOGLE_OAUTH_STATE_TTL_SECONDS=600"
+            echo "GOOGLE_CALENDAR_API_BASE_URL=http://127.0.0.1:4020/calendar/v3"
+            echo "GOOGLE_CALENDAR_TOKEN_URL=http://127.0.0.1:4020/token"
+            echo "GOOGLE_CALENDAR_AUTH_URL=http://127.0.0.1:4020/oauth/authorize"
+            echo "GOOGLE_CALENDAR_NAME=AkademikZihin"
+            echo "GOOGLE_CALENDAR_TIMEZONE=Europe/Istanbul"
+            echo "GOOGLE_CALENDAR_DEFAULT_EXAM_DURATION_MINUTES=120"
+            echo "GOOGLE_CALENDAR_ASSIGNMENT_BLOCK_MINUTES=15"
+            echo "GOOGLE_CALENDAR_REQUEST_TIMEOUT_MS=15000"
+            echo "GOOGLE_TOKEN_ENCRYPTION_KEY=$google_encryption_key"
+            echo "GOOGLE_TOKEN_ENCRYPTION_KEY_VERSION=1"
           } >> "$GITHUB_ENV"
       - name: Mock Telegram ve OpenAI sunucusunu başlat
         shell: bash
@@ -202,6 +227,15 @@ jobs:
           MOCK_INTEGRATION_HOST=0.0.0.0 MOCK_INTEGRATION_PORT=4010 pnpm --filter @akademikzihin/telegram-bot mock:start >/tmp/akademikzihin-mock.log 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4010/__requests >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Mock Google OAuth ve Calendar API sunucusunu başlat
+        shell: bash
+        run: |
+          MOCK_GOOGLE_HOST=0.0.0.0 MOCK_GOOGLE_PORT=4020 pnpm --filter @akademikzihin/web mock:google-calendar >/tmp/akademikzihin-google-mock.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4020/__mock/health >/dev/null; then exit 0; fi
             sleep 1
           done
           exit 1
@@ -216,23 +250,33 @@ jobs:
         run: pnpm n8n:test
       - name: Telegram webhook ve fixture testleri
         run: pnpm n8n:test:telegram
+      - name: Calendar outbound dispatcher testi
+        run: pnpm n8n:test:calendar-outbound
       - name: Otomatik Error Workflow testi
         run: |
           pnpm n8n:test:error
           pnpm n8n:activate
           pnpm n8n:readiness
+      - name: Production browser bundle oluştur
+        run: pnpm build
       - name: Workflow drift ve secret taraması
         run: |
           pnpm n8n:check-drift
           pnpm n8n:validate
           ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' n8n/workflows n8n/tests
-          ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY' apps/web/.next/static 2>/dev/null || false
+          if [ -d apps/web/.next/static ]; then
+            ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|mock-refresh-token' apps/web/.next/static
+          fi
       - name: Chromium kur
         run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
       - name: Entegrasyon ekranı online E2E
         env:
           E2E_N8N_MODE: online
         run: pnpm --filter @akademikzihin/web exec playwright test tests/e2e/integrations.spec.ts
+      - name: Google Calendar mock OAuth ve outbound E2E
+        env:
+          E2E_GOOGLE_CALENDAR_MODE: mock
+        run: pnpm --filter @akademikzihin/web exec playwright test tests/e2e/calendar.spec.ts
       - name: n8n'i durdur
         run: docker compose stop n8n
       - name: Entegrasyon ekranı n8n-down E2E

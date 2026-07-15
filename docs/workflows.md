@@ -1,5 +1,13 @@
 # n8n Workflow'ları
 
+## FAZ 6A Calendar workflow'u
+
+| Kod | Amaç | Girdi / çıktı |
+| --- | --- | --- |
+| WF-10A | Google Calendar Outbound Dispatcher | Hazır outbox işi → JWT korumalı server gateway → sanitize sonuç logu |
+
+WF-10A her dakika çalışır. Supabase'ten seçilen iş gateway içinde atomik claim edilir; n8n Google credential veya token taşımaz. Credential adı `AkademikZihin Calendar Gateway JWT`, source sürümü 1.0.0 ve error workflow'u WF-12'dir. `pnpm n8n:test:calendar-outbound` kaynak sözleşmesini, active/readiness durumunu ve secret içermediğini kontrol eder. Google'dan içe akış FAZ 6B kapsamındadır.
+
 ## FAZ 5 Telegram workflow'ları
 
 | Kod | Amaç | Girdi / çıktı |
@@ -54,7 +62,7 @@ Otomasyon kataloğunu, dosya standardını ve güvenilirlik kurallarını tanım
 
 ## Mevcut durum
 
-FAZ 0'da workflow oluşturulmamıştır. n8n yerel servisi ve export prosedürü FAZ 1 ve FAZ 4'te uygulanacaktır.
+FAZ 6A sonunda production manifesti WF-00, WF-05–WF-08, WF-10A ve WF-12'yi içerir. Import/export, publish, readiness, drift ve mock test prosedürleri uygulanmıştır; WF-10A yalnız outbound Calendar akışıdır.
 # FAZ 4 workflow standardı
 
 ## Katalog ve sürümleme

@@ -6,5 +6,10 @@ import { defineConfig } from "vitest/config";
 const directory = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(directory, "src") } },
-  test: { environment: "node", include: ["tests/integration/**/*.test.ts"], testTimeout: 30000 },
+  test: {
+    environment: "node",
+    hookTimeout: 30000,
+    include: ["tests/integration/**/*.test.ts"],
+    testTimeout: 30000,
+  },
 });
