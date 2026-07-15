@@ -21,7 +21,7 @@ pnpm dev:web
 
 - Genel: `/`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`
 - Auth callback: `/auth/callback`, `/auth/confirm`
-- Korumalı: `/dashboard`, `/courses`, `/courses/[id]`, `/schedule`, `/assignments`, `/exams`, `/settings`
+- Korumalı: `/dashboard`, `/courses`, `/courses/[id]`, `/schedule`, `/assignments`, `/exams`, `/settings`, `/settings/integrations`
 
 Next.js `proxy.ts`, Supabase tokenını yeniler; korumalı route'ları oturumsuz kullanıcılar için login sayfasına yönlendirir. Sayfa ve server action katmanı ayrıca güncel kullanıcıyı `getUser()` ile doğrular.
 
@@ -50,3 +50,7 @@ pnpm --filter @akademikzihin/web build
 ```
 
 Integration ve E2E testleri yerel Supabase ister. Test kullanıcıları `example.invalid` adresleriyle çalışma anında üretilir ve service role yalnızca Node test yardımcısında kullanılarak sonunda silinir; browser bundle'a aktarılmaz.
+
+## n8n server-only istemcisi
+
+`src/lib/automation` env doğrulama, canonical JSON/SHA-256, HS256 JWT, standart request üretimi, timeout ve response schema doğrulamasını içerir. `/settings/integrations` server action'ı kullanıcı ID'sini argüman olarak kabul etmez; Supabase oturumundan türetir. Browser yalnız form action sonucundaki durum, zaman ve request ID'yi görür; webhook URL'si, JWT ve server secret görünmez.

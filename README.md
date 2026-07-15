@@ -6,7 +6,7 @@ Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJ
 
 ## Faz durumu
 
-**FAZ 3 — Temel Web Uygulaması uygulanmıştır.** Yerel Supabase Auth, korumalı route'lar, dashboard, profil/tercihler, ders-program-ödev-sınav CRUD akışları ile unit, component, integration ve Playwright E2E testleri hazırdır. FAZ 4 proje sahibi açıkça onay vermeden başlatılmaz.
+**FAZ 4 — n8n Temel Entegrasyon Katmanı uygulanmıştır.** Server-only HS256 webhook istemcisi, request/correlation/idempotency/replay altyapısı, automation tabloları, WF-00/WF-12 workflow'ları, deterministic import/export/drift scriptleri ve yerel Supabase+n8n testleri hazırdır. FAZ 5 proje sahibi açıkça onay vermeden başlatılmaz.
 
 ## Monorepo yapısı
 
@@ -91,6 +91,8 @@ n8n:
 ```
 
 Script encryption key'i maskeli olarak ister. Editör `http://localhost:5678` adresinde açılır. İlk girişte yerleşik owner hesabı oluşturulur.
+
+FAZ 4 workflow kaynakları ve güvenli runtime credential kurulumu için [`n8n/README.md`](n8n/README.md) belgesini izleyin. Browser n8n'e doğrudan bağlanmaz; geliştirme bağlantı testi `/settings/integrations` sayfasındadır.
 
 ## Kalite komutları
 

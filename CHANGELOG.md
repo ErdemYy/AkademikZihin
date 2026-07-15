@@ -6,6 +6,12 @@ Bu projedeki kayda değer değişiklikler bu dosyada belgelenir. Biçim [Keep a 
 
 ### Added
 
+- FAZ 4 server-only n8n automation client, HS256 JWT claim standardı ve standart request/response sözleşmesi eklendi.
+- `automation_requests`, `workflow_logs` ve private nonce ledger migration/RPC/RLS katmanı eklendi.
+- WF-00 Secure Integration Ping, WF-12 Error Handler ve kontrollü hata test fixture'ı eklendi.
+- Deterministic n8n validate/import/export/publish/deactivate/readiness/test/drift araçları eklendi.
+- `/settings/integrations` bağlantı kartı, unit/pgTAP/n8n/Playwright testleri ve CI `automation` job'u eklendi.
+
 - FAZ 3 kayıt, giriş, çıkış ve yerel Mailpit şifre sıfırlama akışları eklendi.
 - Korumalı dashboard, ders/ders ayrıntısı, haftalık program, ödev, sınav ve ayar route'ları eklendi.
 - Zod doğrulamalı ve oturum sahibinden `user_id` türeten server action/data-access modülleri eklendi.

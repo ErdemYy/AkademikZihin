@@ -80,6 +80,69 @@ export type Database = {
           },
         ]
       }
+      automation_requests: {
+        Row: {
+          completed_at: string | null
+          correlation_id: string
+          created_at: string
+          error_code: string | null
+          expires_at: string
+          id: string
+          idempotency_key: string
+          nonce: string
+          operation: string
+          payload_sha256: string
+          received_at: string
+          request_id: string
+          response_body: Json | null
+          response_status_code: number | null
+          status: string
+          updated_at: string
+          user_id: string
+          workflow_name: string
+        }
+        Insert: {
+          completed_at?: string | null
+          correlation_id: string
+          created_at?: string
+          error_code?: string | null
+          expires_at: string
+          id?: string
+          idempotency_key: string
+          nonce: string
+          operation: string
+          payload_sha256: string
+          received_at?: string
+          request_id: string
+          response_body?: Json | null
+          response_status_code?: number | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          workflow_name: string
+        }
+        Update: {
+          completed_at?: string | null
+          correlation_id?: string
+          created_at?: string
+          error_code?: string | null
+          expires_at?: string
+          id?: string
+          idempotency_key?: string
+          nonce?: string
+          operation?: string
+          payload_sha256?: string
+          received_at?: string
+          request_id?: string
+          response_body?: Json | null
+          response_status_code?: number | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          workflow_name?: string
+        }
+        Relationships: []
+      }
       course_schedules: {
         Row: {
           course_id: string
@@ -333,12 +396,136 @@ export type Database = {
         }
         Relationships: []
       }
+      workflow_logs: {
+        Row: {
+          correlation_id: string | null
+          created_at: string
+          duration_ms: number | null
+          error_code: string | null
+          error_message: string | null
+          execution_id: string | null
+          finished_at: string | null
+          id: string
+          idempotency_key: string | null
+          last_node: string | null
+          metadata_json: Json
+          request_id: string | null
+          started_at: string | null
+          status: string
+          user_id: string | null
+          workflow_name: string
+          workflow_version: string | null
+        }
+        Insert: {
+          correlation_id?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error_code?: string | null
+          error_message?: string | null
+          execution_id?: string | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          last_node?: string | null
+          metadata_json?: Json
+          request_id?: string | null
+          started_at?: string | null
+          status: string
+          user_id?: string | null
+          workflow_name: string
+          workflow_version?: string | null
+        }
+        Update: {
+          correlation_id?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error_code?: string | null
+          error_message?: string | null
+          execution_id?: string | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          last_node?: string | null
+          metadata_json?: Json
+          request_id?: string | null
+          started_at?: string | null
+          status?: string
+          user_id?: string | null
+          workflow_name?: string
+          workflow_version?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      append_workflow_log: {
+        Args: {
+          p_correlation_id: string
+          p_duration_ms: number
+          p_error_code: string
+          p_error_message: string
+          p_execution_id: string
+          p_finished_at: string
+          p_idempotency_key: string
+          p_last_node: string
+          p_metadata_json?: Json
+          p_request_id: string
+          p_started_at: string
+          p_status: string
+          p_user_id: string
+          p_workflow_name: string
+          p_workflow_version: string
+        }
+        Returns: string
+      }
+      complete_automation_request: {
+        Args: {
+          p_request_id: string
+          p_response_body: Json
+          p_response_status_code: number
+        }
+        Returns: boolean
+      }
+      fail_automation_request: {
+        Args: {
+          p_error_code: string
+          p_request_id: string
+          p_response_body?: Json
+          p_response_status_code: number
+          p_status: string
+        }
+        Returns: boolean
+      }
+      process_integration_ping: {
+        Args: {
+          p_correlation_id: string
+          p_execution_id: string
+          p_expires_at: string
+          p_idempotency_key: string
+          p_nonce: string
+          p_payload_sha256: string
+          p_request_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      register_automation_request: {
+        Args: {
+          p_correlation_id: string
+          p_expires_at: string
+          p_idempotency_key: string
+          p_nonce: string
+          p_operation: string
+          p_payload_sha256: string
+          p_request_id: string
+          p_user_id: string
+          p_workflow_name: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

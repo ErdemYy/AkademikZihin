@@ -473,6 +473,10 @@ h3 {
   margin: 0;
   font-weight: 800;
 }
+.integration-details dd {
+  max-width: min(36rem, 75vw);
+  overflow-wrap: anywhere;
+}
 .status-badge {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
@@ -6,29 +6,32 @@ export function loadLocalSupabaseTestEnvironment() {
   const root = existsSync(path.join(process.cwd(), "supabase"))
     ? process.cwd()
     : path.resolve(process.cwd(), "../..");
-  const output =
+  const result =
     process.platform === "win32"
-      ? execFileSync(
+      ? spawnSync(
           process.env.ComSpec ?? "cmd.exe",
           ["/d", "/s", "/c", "pnpm exec supabase status -o env"],
-          { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+          { cwd: root, encoding: "utf8" },
         )
-      : execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], {
+      : spawnSync("pnpm", ["exec", "supabase", "status", "-o", "env"], {
           cwd: root,
           encoding: "utf8",
-          stdio: ["ignore", "pipe", "ignore"],
         });
+  if (result.status !== 0) throw new Error("Yerel Supabase durumu okunamadı.");
+  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
   const values = Object.fromEntries(
     output.split(/\r?\n/).flatMap((line) => {
       const match = /^([A-Z_]+)="(.*)"$/.exec(line.trim());
       return match ? [[match[1], match[2]]] : [];
     }),
   );
-  if (!values.API_URL || !values.ANON_KEY || !values.SERVICE_ROLE_KEY)
+  const apiUrl = values.API_URL ?? values.REST_URL?.replace(/\/rest\/v1\/?$/, "");
+  const serviceRoleKey = values.SERVICE_ROLE_KEY ?? values.SECRET_KEY;
+  if (!apiUrl || !values.ANON_KEY || !serviceRoleKey)
     throw new Error("Yerel Supabase çalışma bilgileri alınamadı.");
   return {
     SUPABASE_ANON_KEY: values.ANON_KEY,
-    SUPABASE_SERVICE_ROLE_KEY: values.SERVICE_ROLE_KEY,
-    SUPABASE_URL: values.API_URL,
+    SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
+    SUPABASE_URL: apiUrl,
   };
 }

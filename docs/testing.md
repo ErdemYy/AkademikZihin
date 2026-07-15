@@ -73,3 +73,12 @@ CI `database` işi uzak Supabase secret'ı olmadan yalnızca gerekli yerel Postg
 - `pnpm --filter @akademikzihin/web test:e2e`: Chromium'da kayıt → ders → program → ödev → sınav → dashboard → çıkış; ayrıca 1280×720 masaüstü ve Pixel 7 mobil projelerinde tema/axe kontrolü.
 
 Integration/E2E öncesinde `pnpm db:start && pnpm db:reset` çalıştırılır. Kullanıcılar benzersiz `example.invalid` adresleriyle oluşturulur; test sonu admin cleanup yalnızca yerel Node yardımcısında çalışır. E2E console `error` olaylarını toplar ve axe ihlallerini sıfır bekler. Şifre sıfırlama testi Mailpit HTTP API'sinde alıcıyı doğrular; gerçek e-posta gönderilmez.
+
+## FAZ 4 otomasyon testleri
+
+- Unit: canonical JSON/SHA-256, JWT claim/TTL, UUID/idempotency, request-response Zod, timestamp sınırları, HTTP hata eşleme ve recursive redaction.
+- Database: `automation_foundation.test.sql` içindeki 35 kontrol; tablolar, RLS/FORCE RLS, grant/execute reddi, indeksler, created/duplicate/conflict/replay ve constraint'ler.
+- Gerçek n8n: `pnpm n8n:test` production webhook üzerinden success, duplicate, payload conflict, nonce replay, eski timestamp ve missing/bad signature/expired/wrong issuer/audience/subject/jti/alg none negatiflerini doğrular.
+- Error workflow: `pnpm n8n:test:error`, publish edilmiş WF-TEST workflow'unda `Stop And Error` üretir, WF-12 automatic Error Trigger execution'ını ve sanitize `failed` DB logunu doğrular, fixture'ı unpublish eder.
+- E2E: `E2E_N8N_MODE=online` authenticated integration kartı, request ID, console ve axe kontrolü; `offline` n8n-down Türkçe güvenli hata. Desktop Chrome ve Pixel 7 projeleri çalışır.
+- CI `automation` job'u local Supabase + n8n kurar, runtime credential import eder, publish/readiness, test/error/drift/secret scan ve E2E çalıştırır; başarısızlıkta yalnız sanitize container logu verir.

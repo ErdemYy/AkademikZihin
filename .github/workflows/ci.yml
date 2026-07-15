@@ -126,6 +126,103 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
+  automation:
+    name: Yerel Supabase ve n8n otomasyon güvenliği
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Docker ve workflow kaynaklarını doğrula
+        run: |
+          docker version
+          pnpm n8n:validate
+      - name: Yerel Supabase Auth ve Data API servislerini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,imgproxy,logflare,realtime,storage-api,studio,supavisor,vector
+      - name: Migrationları temiz veritabanına uygula
+        run: pnpm db:reset
+      - name: Geçici process secret'larını hazırla
+        shell: bash
+        run: |
+          encryption_key="$(openssl rand -hex 32)"
+          webhook_secret="$(openssl rand -hex 32)"
+          status_output="$(supabase status -o env 2>&1)"
+          rest_url="$(printf '%s\n' "$status_output" | sed -n 's/^REST_URL="\(.*\)"$/\1/p')"
+          server_secret="$(printf '%s\n' "$status_output" | sed -n 's/^\(SERVICE_ROLE_KEY\|SECRET_KEY\)="\(.*\)"$/\2/p' | head -n 1)"
+          test -n "$rest_url"
+          test -n "$server_secret"
+          echo "::add-mask::$encryption_key"
+          echo "::add-mask::$webhook_secret"
+          echo "::add-mask::$server_secret"
+          {
+            echo "N8N_ENCRYPTION_KEY=$encryption_key"
+            echo "N8N_WEBHOOK_JWT_SECRET=$webhook_secret"
+            echo "N8N_INTERNAL_BASE_URL=http://127.0.0.1:5678"
+            echo "N8N_SUPABASE_URL=http://host.docker.internal:54321"
+            echo "SUPABASE_URL=${rest_url%/rest/v1}"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$server_secret"
+          } >> "$GITHUB_ENV"
+      - name: n8n container'ını başlat
+        run: docker compose up -d n8n
+      - name: Credential ve workflow'ları import/publish et
+        run: |
+          pnpm n8n:import
+          pnpm n8n:activate
+          pnpm n8n:readiness
+      - name: Ping, JWT, idempotency ve replay testleri
+        run: pnpm n8n:test
+      - name: Otomatik Error Workflow testi
+        run: |
+          pnpm n8n:test:error
+          pnpm n8n:activate
+          pnpm n8n:readiness
+      - name: Workflow drift ve secret taraması
+        run: |
+          pnpm n8n:check-drift
+          pnpm n8n:validate
+          ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' n8n/workflows n8n/tests
+      - name: Chromium kur
+        run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
+      - name: Entegrasyon ekranı online E2E
+        env:
+          E2E_N8N_MODE: online
+        run: pnpm --filter @akademikzihin/web exec playwright test tests/e2e/integrations.spec.ts
+      - name: n8n'i durdur
+        run: docker compose stop n8n
+      - name: Entegrasyon ekranı n8n-down E2E
+        env:
+          E2E_N8N_MODE: offline
+        run: pnpm --filter @akademikzihin/web exec playwright test tests/e2e/integrations.spec.ts
+      - name: Hata durumunda sanitize n8n logları
+        if: failure()
+        shell: bash
+        run: >-
+          docker compose logs --no-color --tail=250 n8n 2>&1 |
+          sed -E 's/(Bearer|apikey|secret|password)[^[:space:]]*/\1_[REDACTED]/Ig'
+      - name: Geçici servis, credential ve volume'ları temizle
+        if: always()
+        run: |
+          docker compose down -v --remove-orphans || true
+          supabase stop --no-backup || true
+
   flutter:
     name: Flutter kalite kontrolleri
     runs-on: ubuntu-latest

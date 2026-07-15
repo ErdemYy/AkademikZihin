@@ -67,3 +67,18 @@ FormData → Zod → auth.getUser → sahiplik kontrolü → typed Supabase sorg
 ```
 
 Dashboard; profil/saat dilimi, etkin ders sayısı, bugünün programı, açık ödevler ve yaklaşan sınavları paralel typed sorgularla üretir. Tarih-saatler PostgreSQL'de UTC tutulur; form değerleri IANA `Europe/Istanbul` ofseti `Intl.DateTimeFormat` ile hesaplanarak dönüştürülür.
+
+## FAZ 4 güvenli otomasyon sınırı
+
+Browser n8n'e hiçbir zaman doğrudan bağlanmaz. `/settings/integrations` server action'ı `auth.getUser()` ile kullanıcıyı, `profiles` ile locale/timezone'u alır; standart isteği kurup 60 saniyelik HS256 JWT üretir. Webhook URL'si, JWT ve credential değerleri React props'una veya browser bundle'ına girmez.
+
+```text
+Browser → Next.js server action → server-only automation client
+        → JWT korumalı n8n production webhook
+        → claim/body/timestamp doğrulama
+        → Supabase RPC (credential store)
+        → atomik idempotency + workflow logu
+        → standart JSON response
+```
+
+WF-00 yalnız `integration.ping` operation'ını kabul eder. n8n'in JWT credential'ı imza/algoritmayı doğrular; workflow ayrıca `iss`, `aud`, `sub`, `jti`, TTL ve body/header eşleşmelerini denetler. WF-12 otomatik execution hatalarını maskeler ve kendisine error workflow bağlamayarak recursion'ı engeller.

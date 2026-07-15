@@ -40,3 +40,51 @@ Otomasyon kataloğunu, dosya standardını ve güvenilirlik kurallarını tanım
 ## Mevcut durum
 
 FAZ 0'da workflow oluşturulmamıştır. n8n yerel servisi ve export prosedürü FAZ 1 ve FAZ 4'te uygulanacaktır.
+# FAZ 4 workflow standardı
+
+## Katalog ve sürümleme
+
+Git içindeki `n8n/workflows/manifest.json` katalog kaynağıdır. Workflow kodu, deterministic ID, dosya, semantik sürüm, n8n sürümü, geliştirme aktivasyonu ve mantıksal credential isimlerini içerir. Workflow ID değişmez; aynı JSON yeniden import edildiğinde update olur, duplicate oluşmaz. Source JSON her zaman `active: false` tutulur; publish ayrı ve görünür adımdır.
+
+| Kod | ID | Sürüm | Amaç |
+| --- | --- | --- | --- |
+| WF-00 | `akademikzihin-wf00` | 1.0.0 | JWT korumalı `integration.ping` production webhook |
+| WF-12 | `akademikzihin-wf12` | 1.0.0 | Merkezi sanitize otomatik hata işleyici |
+
+Test fixture `n8n/tests/fixtures/WF-TEST-forced-error.json` üretim manifestine dahil değildir; test sonunda unpublish edilir.
+
+## Request ve response
+
+Request schema version `1`; operation allowlist yalnız `integration.ping`'dir. Zorunlu alanlar request/correlation UUID, güvenli idempotency key, deneme başına nonce UUID, UTC `issuedAt`, server-derived `user.id`, web locale/timezone context ve operation payload'dır. Ping payload mesajı `AkademikZihin integration check` değeridir.
+
+Başarılı response `ok`, schema/operation, request/correlation, nullable execution ID, duplicate flag ve `{pong, receivedAt}` taşır. Hata response'u aynı takip alanlarıyla code/message/retryable taşır. Teknik n8n/SQL/stack mesajı kullanıcıya dönmez.
+
+## JWT, replay ve idempotency
+
+Credential `AkademikZihin Webhook JWT`; passphrase ve yalnız HS256. Claim'ler `iss=akademikzihin-web`, `aud=akademikzihin-n8n`, authenticated UUID `sub`, request UUID `jti`, `iat/nbf/exp`, `workflow=integration.ping`, `schema_version=1` değerleridir. Varsayılan TTL 60, maksimum 120 saniyedir.
+
+WF-00 n8n'in imza kontrolünden sonra verified `jwtPayload` ile body/header alanlarını eşleştirir. `issuedAt` geçmiş 120/gelecek 30 saniye sınırındadır. Canonical payload SHA-256 atomik RPC'ye gider. Aynı key+hash duplicate response, aynı key+farklı hash 409 conflict, kullanılmış nonce 409 replay üretir.
+
+## Credential ve aktivasyon
+
+Gerekli mantıksal adlar `AkademikZihin Webhook JWT` (`jwtAuth`) ve `AkademikZihin Local Supabase` (`supabaseApi`). Source export yalnız ID/ad referansı taşır. Import scripti secret'ları `.runtime` altında 0600 geçici JSON'a yazar, CLI import eder ve `finally` ile siler.
+
+`pnpm n8n:activate`, gerçek 2.29.10 runtime davranışı nedeniyle önce WF-12'yi, sonra WF-00'ı `publish:workflow` ile publish eder ve restart sonrası production webhook readiness bekler. Test URL yalnız editor geliştirmesinde kullanılabilir; otomatik testler `/webhook/akademikzihin/v1/...` production yolunu kullanır.
+
+## Error Workflow
+
+WF-00 ve WF-TEST settings içinde `errorWorkflow=akademikzihin-wf12` taşır. WF-12 Error Trigger ile başlar, nested hassas alanları maskeler, hatayı sınıflandırır ve Supabase RPC ile `failed` log yazar. WF-12 kendisine veya başka error workflow'a bağlı değildir; loglama hatasında recursion oluşmaz. E-posta/Telegram bildirimi FAZ 4'te yoktur.
+
+## Import, export ve drift
+
+```text
+pnpm n8n:validate
+pnpm n8n:import
+pnpm n8n:activate
+pnpm n8n:readiness
+pnpm n8n:export
+pnpm n8n:check-drift
+pnpm n8n:deactivate
+```
+
+Normalizer instance timestamp/shared/meta/active alanlarını temizler, node'ları ID ile sıralar ve runtime Supabase URL'sini placeholder'a çevirir. Pinned data, inline token/key/private key, gerçek e-posta, auth=None, wildcard CORS, credentialless Supabase ve yasak file/command node'ları validation hatasıdır.

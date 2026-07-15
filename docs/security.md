@@ -62,3 +62,15 @@ Yerel Supabase CLI servisleri Docker Desktop üzerinde varsayılan olarak `0.0.0
 - Server-only sorgu modülleri `server-only` işaretlidir. HTML içerik için `dangerouslySetInnerHTML` kullanılmaz.
 - Server action/cookie modeli aynı site cookie ve Next.js origin kontrolüne dayanır; dış mutation endpoint'i eklenmemiştir.
 - Tüm route'larda `nosniff`, frame engeli, sıkı referrer ve kamera/mikrofon/konum izin politikası başlıkları uygulanır.
+
+## FAZ 4 n8n güvenlik kontrolleri
+
+- n8n editor yalnız `127.0.0.1:5678` üzerinde yayınlanır; encryption key zorunludur, telemetry/personalization ve community packages kapalıdır.
+- Code node ve expression'ların ortam değişkenlerine erişimi `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` ile engellenir. Execute Command, Local File Trigger ve Read/Write Files node'ları yüklenmez.
+- Webhook credential passphrase + yalnız HS256 kullanır. Token `iss`, `aud`, `sub`, `jti`, `iat`, `nbf`, `exp`, `workflow`, `schema_version` claim'lerini taşır; varsayılan TTL 60, üst sınır 120 saniyedir.
+- `issuedAt` en fazla 120 saniye geçmiş ve 30 saniye gelecek farkıyla kabul edilir. Her HTTP denemesi UUID nonce taşır; bütün nonce geçmişi private tabloda unique tutulur.
+- Canonical payload; sıralı object anahtarları, korunmuş array sırası ve `undefined` alanların çıkarılmasıyla JSON'a çevrilir. Hash girdisi operation + schema version + user ID + payload, algoritma SHA-256'dır.
+- Supabase server key yalnız n8n şifreli credential store'a çalışma anında import edilir. Credential JSON `.runtime` altında `0600` oluşturulur, importtan sonra silinir ve Git tarafından ignore edilir.
+- WF-12 nested object/array alanlarında authorization, cookie, token, API key, secret, password, service role, private key ve JWT isimlerini büyük/küçük harften bağımsız maskeler; uzun stringleri 500 karakterde sınırlar.
+- n8n success/error execution body'leri kalıcı saklanmaz; Postgres tanılama logu güvenli ve sınırlı alanları tutar.
+- CI gerçek veya uzak secret kullanmaz; her koşuda geçici encryption/JWT/owner değerleri üretir ve test volume'unu siler.

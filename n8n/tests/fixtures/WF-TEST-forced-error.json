@@ -1,0 +1,63 @@
+{
+  "active": false,
+  "connections": {
+    "Controlled Failure Webhook": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Kontrollü Hata",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "id": "akademikzihin-wftest",
+  "name": "WF-TEST — Controlled Error",
+  "nodes": [
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-webhook-jwt",
+          "name": "AkademikZihin Webhook JWT"
+        }
+      },
+      "id": "wftest-webhook",
+      "name": "Controlled Failure Webhook",
+      "parameters": {
+        "authentication": "jwtAuth",
+        "httpMethod": "POST",
+        "options": {},
+        "path": "akademikzihin/v1/test/forced-error",
+        "responseMode": "onReceived"
+      },
+      "position": [-260, 0],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "akademikzihin-controlled-error-test"
+    },
+    {
+      "id": "wftest-stop-error",
+      "name": "Kontrollü Hata",
+      "parameters": {
+        "errorMessage": "={{ 'Controlled FAZ 4 error requestId=' + $json.body.requestId + ' correlationId=' + $json.body.correlationId }}",
+        "errorType": "errorMessage"
+      },
+      "position": [0, 0],
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": [],
+  "versionId": "40000000-0000-4000-8000-000000000099"
+}

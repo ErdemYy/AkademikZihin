@@ -1,4 +1,5 @@
 import type { ApiErrorResponse } from "@akademikzihin/shared-types";
+import type { AutomationRequest, AutomationResponse } from "@akademikzihin/shared-types";
 
 export interface ApiRequestOptions {
   readonly body?: unknown;
@@ -11,6 +12,19 @@ export interface ApiRequestOptions {
 
 export interface ApiClient {
   request<TResponse>(options: ApiRequestOptions): Promise<TResponse>;
+}
+
+export interface AutomationClient {
+  send<TData = Record<string, unknown>>(
+    request: AutomationRequest,
+    options: AutomationSendOptions,
+  ): Promise<AutomationResponse<TData>>;
+}
+
+export interface AutomationSendOptions {
+  readonly authorization: string;
+  readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
 }
 
 export class ApiClientError extends Error {

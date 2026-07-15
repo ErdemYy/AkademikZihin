@@ -45,3 +45,35 @@ docker compose exec n8n n8n export:workflow --all --separate --output=/files/wor
 ```
 
 Dosyaları `n8n/workflows/WF-XX-kebab-case-name.json` standardına göre adlandırın, secret taramasından geçirin ve ardından Git'e ekleyin. Gerçek uygulama webhook'ları FAZ 4'ten önce oluşturulmaz.
+
+## FAZ 4 güvenli workflow işletimi
+
+Katalog `workflows/manifest.json`; production kaynakları WF-00 ve WF-12'dir. n8n 2.29.10 kullanılır. Editor yalnız `http://localhost:5678`, health endpoint `GET /healthz`'dir. Owner hesabı mevcutsa korunur; temiz CI volume'unda bootstrap scripti yalnız işlem belleğinde rastgele parola üretir.
+
+Gerekli credential'lar:
+
+- `AkademikZihin Webhook JWT`: JWT Auth, Passphrase, HS256, web server ile aynı geçici secret.
+- `AkademikZihin Local Supabase`: Supabase API, host `N8N_SUPABASE_URL`, yalnız yerel `SECRET_KEY` veya legacy `SERVICE_ROLE_KEY`.
+
+Credential değerleri Git, workflow JSON, ekran görüntüsü veya export içine girmez. `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_JWT_SECRET`, `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` yalnız process environment olmalıdır. Script gerçek `.env` oluşturmaz.
+
+```powershell
+pnpm db:start
+pnpm db:reset
+docker compose up -d n8n
+pnpm n8n:import
+pnpm n8n:activate
+pnpm n8n:readiness
+pnpm n8n:test
+pnpm n8n:test:error
+pnpm n8n:activate
+pnpm n8n:check-drift
+```
+
+Import deterministic workflow/credential ID'lerini update eder; duplicate oluşturmaz. Publish açık adımdır. WF-12, gerçek 2.29.10 runtime'ın inactive Error Workflow'u çalıştırmaması nedeniyle WF-00'dan önce publish edilir. WF-TEST yalnız hata testinde publish edilir ve `finally` bloğunda unpublish edilir.
+
+`n8n:test` aktif production WF-00 webhook'una gider. `n8n:test:error` Error Trigger'ı manuel çalıştırmaz; JWT korumalı WF-TEST production webhook'u gerçek `Stop And Error` üretir, WF-12 execution ve sanitize DB logu doğrulanır. `n8n:readiness`, health'e ek olarak WF-00/WF-12 active state, production path, JWT/Supabase referansları ve error workflow bağlantısını kontrol eder.
+
+`n8n:export` current instance workflow'larını normalize ederek source JSON'a yazar. `n8n:check-drift` normalize runtime export ile Git kaynağını byte-equivalent karşılaştırır. Runtime URL placeholder'ı import sırasında `N8N_SUPABASE_URL` ile değiştirilir.
+
+Compose; env access'i, community/unverified packages'ı ve file/command node'larını kapatır. Başarı ve hata execution body'leri n8n DB'de tutulmaz; rolling prune 90 gündür. Ürün log retention'ı ayrıca successful 30 gün, failed 90 gün, request/nonce 7–30 gün olarak belgelenir. Otomatik schedule cleanup sonraki fazdadır.

@@ -65,3 +65,15 @@ Yeni migration her zaman `pnpm exec supabase migration new <ad>` ile oluşturulu
 `pnpm db:types`, yerel şemayı [`packages/shared-types/src/database.types.ts`](../packages/shared-types/src/database.types.ts) dosyasına üretir. Dosya otomatik üretilir ve manuel düzenlenmez; `db:types:check` drift'i yakalar.
 
 `supabase/seed.sql` kasıtlı olarak demo/üretim verisi içermez. Test fixture'ları pgTAP transaction'ında oluşturulur ve rollback edilir.
+
+## FAZ 4 otomasyon tabloları
+
+`automation_requests`, her logical workflow/idempotency key çifti için tek kayıt tutar. `request_id`, ilk `nonce` ve `(workflow_name, idempotency_key)` unique; payload hash küçük harfli 64 karakter SHA-256'dır. Durumlar `received`, `processing`, `succeeded`, `failed`, `rejected` ile sınırlıdır.
+
+`workflow_logs`, `queued/running/succeeded/failed/rejected/duplicate` tanılama olaylarını tutar. Raw body, JWT, Authorization header, e-posta ve stack trace varsayılan olarak saklanmaz. Metadata yalnız güvenli operation/category gibi alanlardan oluşur.
+
+Replay geçmişi exposed olmayan `private.automation_request_nonces` tablosunda tutulur. Böylece aynı idempotency key'in yeni nonce ile güvenli duplicate olması mümkünken daha önceki nonce'ların tamamı reddedilir. `(observed_at)` indeksi gelecekteki retention cleanup'ını destekler.
+
+Yeni public tablolar RLS + FORCE RLS kullanır ve policiesizdir; `anon` ile `authenticated` için bütün tablo yetkileri kaldırılmıştır. Yalnız server credential rolü gerekli select/insert/update grant'lerine ve RPC execute yetkilerine sahiptir. `register_automation_request` unique constraint'ler altında atomik created/duplicate/conflict/replay kararı verir. `process_integration_ping` request sonucu ve iki workflow logunu aynı transaction içinde tamamlar.
+
+İndeksler request/nonce/idempotency unique anahtarlarına ek olarak kullanıcı, status, expiry, correlation, workflow ve execution sorgularını kapsar. Önerilen retention: başarılı workflow logları 30 gün, başarısızlar 90 gün, automation request ve nonce kayıtları 7–30 gün. FAZ 4 otomatik schedule cleanup oluşturmaz.

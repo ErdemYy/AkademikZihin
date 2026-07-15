@@ -15,7 +15,11 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile-chromium", use: { ...devices["Pixel 7"] }, testMatch: /responsive\.spec\.ts/ },
+    {
+      name: "mobile-chromium",
+      use: { ...devices["Pixel 7"] },
+      testMatch: /(responsive|integrations)\.spec\.ts/,
+    },
   ],
   webServer: {
     command: "node scripts/run-with-local-supabase.mjs dev",

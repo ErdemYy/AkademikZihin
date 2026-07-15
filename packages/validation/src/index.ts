@@ -28,6 +28,9 @@ export const botRuntimeEnvironmentSchema = z.object({
 
 const supabaseKeySchema = z.string().trim().min(1).max(4096);
 
+const positiveIntegerFromEnvironment = (minimum: number, maximum: number) =>
+  z.coerce.number().int().min(minimum).max(maximum);
+
 export const supabaseWebEnvironmentSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseKeySchema,
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
@@ -53,6 +56,114 @@ export const supabaseTestEnvironmentSchema = supabaseWebEnvironmentSchema.extend
   SUPABASE_URL: z.url(),
 });
 
+export const automationServerEnvironmentSchema = z.object({
+  N8N_INTERNAL_BASE_URL: z.url().refine((value) => !value.endsWith("/"), {
+    message: "Temel URL sonunda / olmamalıdır.",
+  }),
+  N8N_MAX_PAYLOAD_BYTES: positiveIntegerFromEnvironment(1024, 1_048_576),
+  N8N_REQUEST_TIMEOUT_MS: positiveIntegerFromEnvironment(100, 60_000),
+  N8N_WEBHOOK_JWT_AUDIENCE: z.string().trim().min(1).max(100),
+  N8N_WEBHOOK_JWT_ISSUER: z.string().trim().min(1).max(100),
+  N8N_WEBHOOK_JWT_SECRET: z.string().min(32).max(4096),
+  N8N_WEBHOOK_JWT_TTL_SECONDS: positiveIntegerFromEnvironment(1, 120),
+  N8N_WEBHOOK_PATH_PREFIX: z.string().regex(/^\/[A-Za-z0-9/_-]*[A-Za-z0-9_-]$/),
+});
+
+export const automationOperationSchema = z.literal("integration.ping");
+export const automationRequestIdSchema = z.uuid();
+export const automationIdempotencyKeySchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/);
+export const automationPingPayloadSchema = z
+  .object({ message: z.literal("AkademikZihin integration check") })
+  .strict();
+
+export const automationRequestSchema = z
+  .object({
+    context: z
+      .object({
+        locale: z.string().trim().min(2).max(35),
+        source: z.literal("web"),
+        timezone: z.string().trim().min(1).max(64),
+      })
+      .strict(),
+    correlationId: automationRequestIdSchema,
+    idempotencyKey: automationIdempotencyKeySchema,
+    issuedAt: z.iso.datetime({ offset: true }),
+    nonce: automationRequestIdSchema,
+    operation: automationOperationSchema,
+    payload: automationPingPayloadSchema,
+    requestId: automationRequestIdSchema,
+    schemaVersion: z.literal("1"),
+    user: z.object({ id: automationRequestIdSchema }).strict(),
+  })
+  .strict();
+
+export const automationErrorCodeSchema = z.enum([
+  "AUTOMATION_AUTH_FAILED",
+  "AUTOMATION_DATABASE_ERROR",
+  "AUTOMATION_DUPLICATE_REQUEST",
+  "AUTOMATION_EXECUTION_FAILED",
+  "AUTOMATION_INVALID_REQUEST",
+  "AUTOMATION_REPLAY_REJECTED",
+  "AUTOMATION_RESPONSE_INVALID",
+  "AUTOMATION_TIMEOUT",
+  "AUTOMATION_UNAVAILABLE",
+  "AUTOMATION_UNKNOWN_ERROR",
+  "AUTOMATION_UNSUPPORTED_SCHEMA",
+]);
+
+export const automationSuccessResponseSchema = z
+  .object({
+    correlationId: automationRequestIdSchema,
+    data: z
+      .object({ pong: z.literal(true), receivedAt: z.iso.datetime({ offset: true }) })
+      .strict(),
+    duplicate: z.boolean(),
+    executionId: z.string().max(100).nullable(),
+    ok: z.literal(true),
+    operation: automationOperationSchema,
+    requestId: automationRequestIdSchema,
+    schemaVersion: z.literal("1"),
+  })
+  .strict();
+
+export const automationErrorResponseSchema = z
+  .object({
+    correlationId: automationRequestIdSchema.nullable(),
+    error: z
+      .object({
+        code: automationErrorCodeSchema,
+        message: z.string().min(1).max(500),
+        retryable: z.boolean(),
+      })
+      .strict(),
+    ok: z.literal(false),
+    operation: automationOperationSchema,
+    requestId: automationRequestIdSchema.nullable(),
+    schemaVersion: z.literal("1"),
+  })
+  .strict();
+
+export const automationResponseSchema = z.discriminatedUnion("ok", [
+  automationSuccessResponseSchema,
+  automationErrorResponseSchema,
+]);
+
+export const isIssuedAtWithinWindow = (
+  issuedAt: string,
+  now = new Date(),
+  maximumPastSeconds = 120,
+  maximumFutureSeconds = 30,
+): boolean => {
+  const timestamp = Date.parse(issuedAt);
+  if (!Number.isFinite(timestamp)) return false;
+  const differenceSeconds = (timestamp - now.getTime()) / 1000;
+  return differenceSeconds >= -maximumPastSeconds && differenceSeconds <= maximumFutureSeconds;
+};
+
 export type AppRuntimeEnvironment = z.infer<typeof appRuntimeEnvironmentSchema>;
 export type BotRuntimeEnvironment = z.infer<typeof botRuntimeEnvironmentSchema>;
 export type SupabaseCliEnvironment = z.infer<typeof supabaseCliEnvironmentSchema>;
@@ -60,6 +171,9 @@ export type SupabaseAdminEnvironment = z.infer<typeof supabaseAdminEnvironmentSc
 export type SupabaseServerEnvironment = z.infer<typeof supabaseServerEnvironmentSchema>;
 export type SupabaseTestEnvironment = z.infer<typeof supabaseTestEnvironmentSchema>;
 export type SupabaseWebEnvironment = z.infer<typeof supabaseWebEnvironmentSchema>;
+export type AutomationServerEnvironment = z.infer<typeof automationServerEnvironmentSchema>;
+export type AutomationRequestInput = z.infer<typeof automationRequestSchema>;
+export type AutomationResponseInput = z.infer<typeof automationResponseSchema>;
 
 export const validateEnvironment = <TOutput>(
   schema: z.ZodType<TOutput>,
@@ -81,6 +195,11 @@ export const validateEnvironment = <TOutput>(
 export const loadAppEnvironment = (
   input: Record<string, string | undefined>,
 ): AppRuntimeEnvironment => validateEnvironment(appRuntimeEnvironmentSchema, input, "Web");
+
+export const loadAutomationServerEnvironment = (
+  input: Record<string, string | undefined>,
+): AutomationServerEnvironment =>
+  validateEnvironment(automationServerEnvironmentSchema, input, "n8n otomasyon sunucusu");
 
 export const loadBotEnvironment = (
   input: Record<string, string | undefined>,

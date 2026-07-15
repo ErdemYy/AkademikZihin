@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PreferencesForm, ProfileForm } from "@/features/settings/components/settings-forms";
 import { getSettings } from "@/features/settings/queries";
@@ -25,6 +26,15 @@ export default async function SettingsPage() {
       <section className="panel">
         <h2>Bildirim tercihleri</h2>
         <PreferencesForm preferences={preferences} />
+      </section>
+      <section className="panel">
+        <h2>Entegrasyonlar</h2>
+        <p className="muted">
+          n8n otomasyon motorunun güvenli sunucu bağlantısını geliştirme ortamında sınayın.
+        </p>
+        <Link className="button button-secondary" href="/settings/integrations">
+          Entegrasyon ayarlarını aç
+        </Link>
       </section>
     </div>
   );

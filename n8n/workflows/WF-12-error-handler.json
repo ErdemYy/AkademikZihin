@@ -1,0 +1,89 @@
+{
+  "id": "akademikzihin-wf12",
+  "name": "WF-12 — Error Handler",
+  "description": null,
+  "active": false,
+  "nodes": [
+    {
+      "id": "wf12-error-trigger",
+      "name": "Error Trigger",
+      "parameters": {},
+      "position": [-460, 0],
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1
+    },
+    {
+      "id": "wf12-normalize",
+      "name": "Hatayı Normalize Et ve Maskele",
+      "parameters": {
+        "jsCode": "const source = $input.first().json;\nconst sensitive = /authorization|cookie|set-cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|secret|password|service[_-]?role|private[_-]?key|jwt/i;\nconst redact = (value, depth = 0) => { if (depth > 8) return '[REDACTED_DEPTH]'; if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1)); if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, nested]) => [key, sensitive.test(key) ? '[REDACTED]' : redact(nested, depth + 1)])); if (typeof value === 'string' && value.length > 500) return value.slice(0, 500) + '…'; return value; };\nconst safe = redact(source);\nconst text = JSON.stringify(safe);\nconst findUuid = (name) => { const match = text.match(new RegExp(name + '[^0-9a-f]*([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})', 'i')); return match?.[1] ?? null; };\nconst rawMessage = source.execution?.error?.message ?? source.error?.message ?? 'Workflow execution failed';\nconst message = String(redact(rawMessage)).slice(0, 1000);\nconst lower = message.toLowerCase();\nconst category = lower.includes('timeout') ? 'TIMEOUT' : lower.includes('auth') || lower.includes('jwt') ? 'AUTHENTICATION' : lower.includes('database') || lower.includes('supabase') ? 'DATABASE' : lower.includes('validation') || lower.includes('invalid') ? 'VALIDATION' : lower.includes('credential') ? 'WORKFLOW_CONFIGURATION' : 'UNKNOWN';\nreturn [{ json: { p_user_id: null, p_workflow_name: String(source.workflow?.name ?? 'unknown').slice(0, 100), p_workflow_version: '1.0.0', p_execution_id: String(source.execution?.id ?? '').slice(0, 100) || null, p_request_id: findUuid('requestId'), p_correlation_id: findUuid('correlationId'), p_idempotency_key: null, p_status: 'failed', p_started_at: null, p_finished_at: new Date().toISOString(), p_duration_ms: null, p_error_code: category, p_error_message: message, p_last_node: String(source.execution?.lastNodeExecuted ?? '').slice(0, 200) || null, p_metadata_json: { category, source: 'error-workflow' } } }];"
+      },
+      "position": [-220, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf12-write-log",
+      "name": "Sanitize Hata Logu Yaz",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ $json }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/append_workflow_log"
+      },
+      "position": [40, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Hatayı Normalize Et ve Maskele",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Hatayı Normalize Et ve Maskele": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Sanitize Hata Logu Yaz",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

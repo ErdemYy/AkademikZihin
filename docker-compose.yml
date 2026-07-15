@@ -7,7 +7,16 @@ services:
     ports:
       - "127.0.0.1:${N8N_PORT:-5678}:5678"
     environment:
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "2160"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "10000"
+      EXECUTIONS_DATA_SAVE_ON_ERROR: "none"
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: "none"
       GENERIC_TIMEZONE: ${APP_TIMEZONE:-Europe/Istanbul}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "true"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY must be set}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
@@ -16,7 +25,10 @@ services:
       N8N_PORT: "5678"
       N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
       N8N_RUNNERS_ENABLED: "true"
+      N8N_PYTHON_ENABLED: "false"
       N8N_SECURE_COOKIE: "false"
+      N8N_UNVERIFIED_PACKAGES_ENABLED: "false"
+      NODES_EXCLUDE: '["n8n-nodes-base.executeCommand","n8n-nodes-base.localFileTrigger","n8n-nodes-base.readWriteFile"]'
       TZ: ${APP_TIMEZONE:-Europe/Istanbul}
     volumes:
       - n8n_data:/home/node/.n8n

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1",
+  "n8nVersion": "2.29.10",
+  "workflows": [
+    {
+      "activeInDevelopment": true,
+      "code": "WF-00",
+      "file": "WF-00-secure-integration-ping.json",
+      "id": "akademikzihin-wf00",
+      "name": "WF-00 — Secure Integration Ping",
+      "requiredCredentials": ["AkademikZihin Webhook JWT", "AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-12",
+      "file": "WF-12-error-handler.json",
+      "id": "akademikzihin-wf12",
+      "name": "WF-12 — Error Handler",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    }
+  ]
+}

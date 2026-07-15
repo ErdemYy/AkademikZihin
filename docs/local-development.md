@@ -141,3 +141,22 @@ pnpm --filter @akademikzihin/web test:e2e
 ```
 
 Şifre sıfırlama e-postasını `http://127.0.0.1:54324` üzerinden açın. Testlerden sonra kullanıcı cleanup otomatik yapılır; Supabase servisleri bilinçli olarak geliştirici için açık kalır ve `pnpm db:stop` ile kapatılır.
+
+## FAZ 4 n8n entegrasyonunu çalıştırma
+
+Gerçek `.env` oluşturmayın. `N8N_ENCRYPTION_KEY` ve `N8N_WEBHOOK_JWT_SECRET` değerlerini yalnız process environment'a, en az 32 karakterle verin. `N8N_SUPABASE_URL` container'dan host Supabase'e erişen `http://host.docker.internal:54321` değeridir. Yerel Supabase server secret'ı `supabase status -o env` içindeki yeni `SECRET_KEY` veya eski `SERVICE_ROLE_KEY` alanından yalnız işlem belleğine alınır.
+
+```text
+pnpm db:start
+pnpm db:reset
+docker compose up -d n8n
+pnpm n8n:import
+pnpm n8n:activate
+pnpm n8n:readiness
+pnpm n8n:test
+pnpm n8n:test:error
+pnpm n8n:activate
+pnpm n8n:check-drift
+```
+
+`n8n:import` önce source JSON'u tarar, geçici credential dosyası oluşturur, import eder ve dosyayı siler. Aynı deterministic workflow/credential ID'leri yeniden kullanıldığı için tekrar import duplicate oluşturmaz. `activate`, n8n 2.29.10 `publish:workflow` komutuyla WF-12 ve WF-00'ı publish eder, container'ı restart eder ve production webhook'un güvenli auth cevabını bekler.
