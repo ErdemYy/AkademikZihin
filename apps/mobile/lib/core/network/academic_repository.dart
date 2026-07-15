@@ -15,6 +15,8 @@ abstract interface class AcademicRepository {
   Future<void> approveStudyPlan(String id);
   Future<void> updateNotificationPreferences(Map<String, dynamic> value);
   Future<void> markNotificationRead(String id);
+  Future<void> startFocusSession();
+  Future<void> transitionFocusSession(String id, int version, String operation);
   Future<String> registerPushToken(String token, String platform);
   Future<void> revokePushDevice(String deviceId);
 }

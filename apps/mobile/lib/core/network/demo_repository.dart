@@ -37,6 +37,7 @@ class DemoAcademicRepository implements AcademicRepository {
 
   @override
   Future<Map<String, dynamic>> loadAcademicData() async => {
+    'studySessions': <Map<String, dynamic>>[],
     'courses': [
       {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
     ],
@@ -80,6 +81,16 @@ class DemoAcademicRepository implements AcademicRepository {
       'exam_reminders_enabled': true,
     },
   };
+
+  @override
+  Future<void> startFocusSession() async {}
+
+  @override
+  Future<void> transitionFocusSession(
+    String id,
+    int version,
+    String operation,
+  ) async {}
 
   @override
   Future<void> saveAssignment(Map<String, dynamic> value) async {

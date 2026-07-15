@@ -12,6 +12,7 @@ enum AppSection {
   assignments,
   exams,
   studyPlan,
+  focus,
   notifications,
   settings,
 }
@@ -63,6 +64,7 @@ class AppController extends ChangeNotifier {
     'plans': <Map<String, dynamic>>[],
     'studyTasks': <Map<String, dynamic>>[],
     'notifications': <Map<String, dynamic>>[],
+    'studySessions': <Map<String, dynamic>>[],
     'preferences': <String, dynamic>{},
   };
 
@@ -207,6 +209,16 @@ class AppController extends ChangeNotifier {
   Future<void> markNotificationRead(String id) => _mutation(
     () => repository.markNotificationRead(id),
     'Bildirim okundu olarak işaretlendi.',
+  );
+  Future<void> startFocusSession() =>
+      _mutation(repository.startFocusSession, 'Odak oturumu başlatıldı.');
+  Future<void> transitionFocusSession(
+    String id,
+    int version,
+    String operation,
+  ) => _mutation(
+    () => repository.transitionFocusSession(id, version, operation),
+    'Oturum güncellendi.',
   );
 
   void navigate(AppSection value, {String? entityId}) {

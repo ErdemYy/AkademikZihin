@@ -73,6 +73,11 @@ class SupabaseAcademicRepository implements AcademicRepository {
           .order('created_at', ascending: false)
           .limit(50),
       _client.from('notification_preferences').select().single(),
+      _client
+          .from('study_sessions')
+          .select()
+          .order('started_at', ascending: false)
+          .limit(50),
     ]);
     return {
       'courses': _rows(results[0]),
@@ -83,6 +88,7 @@ class SupabaseAcademicRepository implements AcademicRepository {
       'studyTasks': _rows(results[5]),
       'notifications': _rows(results[6]),
       'preferences': results[7] as Map<String, dynamic>,
+      'studySessions': _rows(results[8]),
     };
   }
 
@@ -137,6 +143,43 @@ class SupabaseAcademicRepository implements AcademicRepository {
   Future<void> markNotificationRead(String id) => _client
       .rpc('mark_own_notification_read', params: {'p_notification_id': id})
       .then((_) {});
+
+  @override
+  Future<void> startFocusSession() => _client
+      .rpc(
+        'start_study_session',
+        params: {
+          'p_method': 'pomodoro_25_5',
+          'p_focus_minutes': 25,
+          'p_short_break_minutes': 5,
+          'p_long_break_minutes': 15,
+          'p_planned_cycles': 4,
+          'p_idempotency_key':
+              'mobile:${DateTime.now().microsecondsSinceEpoch}',
+        },
+      )
+      .then((_) {});
+
+  @override
+  Future<void> transitionFocusSession(
+    String id,
+    int version,
+    String operation,
+  ) {
+    final names = {
+      'pause': 'pause_study_session',
+      'resume': 'resume_study_session',
+      'complete': 'complete_study_session',
+    };
+    final params = <String, dynamic>{
+      'p_session_id': id,
+      'p_expected_version': version,
+      'p_idempotency_key':
+          'mobile:$operation:${DateTime.now().microsecondsSinceEpoch}',
+    };
+    if (operation == 'complete') params['p_focus_rating'] = 3;
+    return _client.rpc(names[operation]!, params: params).then((_) {});
+  }
 
   Future<Map<String, dynamic>> _pushRequest(
     String method,

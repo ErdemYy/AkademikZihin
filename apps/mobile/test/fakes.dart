@@ -4,6 +4,15 @@ import 'package:akademikzihin_mobile/core/notifications/push_notifications.dart'
 import 'package:akademikzihin_mobile/core/storage/read_cache.dart';
 
 class FakeRepository implements AcademicRepository {
+  @override
+  Future<void> startFocusSession() async {}
+
+  @override
+  Future<void> transitionFocusSession(
+    String id,
+    int version,
+    String operation,
+  ) async {}
   FakeRepository({this.userId, Map<String, dynamic>? seed})
     : data = seed ?? academicSeed();
   String? userId;

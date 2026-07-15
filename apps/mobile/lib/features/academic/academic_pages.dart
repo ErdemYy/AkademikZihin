@@ -62,6 +62,88 @@ class EmptyState extends StatelessWidget {
   );
 }
 
+class FocusSessionPage extends StatelessWidget {
+  const FocusSessionPage({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final sessions = controller.rows('studySessions');
+    final active = sessions
+        .where(
+          (item) => item['status'] == 'running' || item['status'] == 'paused',
+        )
+        .firstOrNull;
+    return PageBody(
+      controller: controller,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Odak sayacı', style: Theme.of(context).textTheme.headlineSmall),
+          const Text(
+            'Sayaç sunucu başlangıç zamanından geri yüklenir; saniyelik yazma yapılmaz.',
+          ),
+          const SizedBox(height: 16),
+          if (active == null)
+            FilledButton.icon(
+              onPressed: controller.startFocusSession,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('25/5 başlat'),
+            )
+          else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Text(
+                      '${active['status']} · ${active['completed_cycles']}/${active['planned_cycles']} döngü',
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        FilledButton(
+                          onPressed: () => controller.transitionFocusSession(
+                            active['id'] as String,
+                            active['version'] as int,
+                            active['status'] == 'running' ? 'pause' : 'resume',
+                          ),
+                          child: Text(
+                            active['status'] == 'running'
+                                ? 'Duraklat'
+                                : 'Sürdür',
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => controller.transitionFocusSession(
+                            active['id'] as String,
+                            active['version'] as int,
+                            'complete',
+                          ),
+                          child: const Text('Bitir'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 16),
+          Text('Geçmiş', style: Theme.of(context).textTheme.titleLarge),
+          for (final item in sessions)
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: Text(item['method'] as String? ?? 'Oturum'),
+              subtitle: Text(
+                '${item['status']} · ${((item['total_focus_seconds'] as num? ?? 0) / 60).round()} dk',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, required this.controller});
   final AppController controller;

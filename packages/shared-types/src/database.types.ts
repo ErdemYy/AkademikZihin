@@ -1473,6 +1473,187 @@ export type Database = {
         }
         Relationships: []
       }
+      study_session_events: {
+        Row: {
+          event_type: string
+          id: string
+          idempotency_key: string
+          metadata: Json
+          occurred_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          event_type: string
+          id?: string
+          idempotency_key: string
+          metadata?: Json
+          occurred_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          event_type?: string
+          id?: string
+          idempotency_key?: string
+          metadata?: Json
+          occurred_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_session_events_owner_fk"
+            columns: ["session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      study_session_segments: {
+        Row: {
+          actual_seconds: number
+          created_at: string
+          ended_at: string | null
+          id: string
+          planned_seconds: number
+          segment_type: string
+          sequence_no: number
+          session_id: string
+          started_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          actual_seconds?: number
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          planned_seconds: number
+          segment_type: string
+          sequence_no: number
+          session_id: string
+          started_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          actual_seconds?: number
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          planned_seconds?: number
+          segment_type?: string
+          sequence_no?: number
+          session_id?: string
+          started_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_session_segments_owner_fk"
+            columns: ["session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      study_sessions: {
+        Row: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          completed_cycles?: number
+          course_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          focus_minutes?: number
+          focus_rating?: number | null
+          id?: string
+          idempotency_key: string
+          interruption_count?: number
+          last_transition_at?: string
+          long_break_minutes?: number
+          method?: string
+          paused_at?: string | null
+          planned_cycles?: number
+          short_break_minutes?: number
+          started_at?: string
+          status?: string
+          study_task_id?: string | null
+          total_break_seconds?: number
+          total_focus_seconds?: number
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          completed_cycles?: number
+          course_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          focus_minutes?: number
+          focus_rating?: number | null
+          id?: string
+          idempotency_key?: string
+          interruption_count?: number
+          last_transition_at?: string
+          long_break_minutes?: number
+          method?: string
+          paused_at?: string | null
+          planned_cycles?: number
+          short_break_minutes?: number
+          started_at?: string
+          status?: string
+          study_task_id?: string | null
+          total_break_seconds?: number
+          total_focus_seconds?: number
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_sessions_task_owner_fk"
+            columns: ["study_task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       study_tasks: {
         Row: {
           assignment_id: string | null
@@ -1859,6 +2040,45 @@ export type Database = {
         }
         Returns: boolean
       }
+      add_study_session_interruption: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_note?: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       append_workflow_log: {
         Args: {
           p_correlation_id: string
@@ -1880,6 +2100,44 @@ export type Database = {
         Returns: string
       }
       approve_own_study_plan: { Args: { p_plan_id: string }; Returns: boolean }
+      cancel_study_session: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_calendar_sync_conflict: {
         Args: {
           p_conflict_id: string
@@ -2157,6 +2415,83 @@ export type Database = {
         }
         Returns: boolean
       }
+      complete_study_session: {
+        Args: {
+          p_expected_version: number
+          p_focus_rating: number
+          p_idempotency_key: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      complete_study_session_segment: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_telegram_update: {
         Args: { p_result_code: string; p_status: string; p_update_id: number }
         Returns: boolean
@@ -2328,6 +2663,44 @@ export type Database = {
         Args: { p_notification_id: string }
         Returns: boolean
       }
+      pause_study_session: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       persist_study_plan_draft: {
         Args: {
           p_explanation: string
@@ -2355,6 +2728,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      recover_stale_study_sessions: {
+        Args: { p_stale_after?: string }
+        Returns: number
       }
       register_automation_request: {
         Args: {
@@ -2417,6 +2794,44 @@ export type Database = {
         }
         Returns: Json
       }
+      resume_study_session: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       retry_calendar_entity: {
         Args: { p_entity_id: string; p_entity_type: string }
         Returns: string
@@ -2445,6 +2860,87 @@ export type Database = {
       set_calendar_busy_source_selection: {
         Args: { p_connection_id: string; p_source_ids: string[] }
         Returns: number
+      }
+      skip_study_session_break: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_session_id: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      start_study_session: {
+        Args: {
+          p_course_id?: string
+          p_focus_minutes?: number
+          p_idempotency_key?: string
+          p_long_break_minutes?: number
+          p_method?: string
+          p_planned_cycles?: number
+          p_short_break_minutes?: number
+          p_study_task_id?: string
+        }
+        Returns: {
+          completed_cycles: number
+          course_id: string | null
+          created_at: string
+          ended_at: string | null
+          focus_minutes: number
+          focus_rating: number | null
+          id: string
+          idempotency_key: string
+          interruption_count: number
+          last_transition_at: string
+          long_break_minutes: number
+          method: string
+          paused_at: string | null
+          planned_cycles: number
+          short_break_minutes: number
+          started_at: string
+          status: string
+          study_task_id: string | null
+          total_break_seconds: number
+          total_focus_seconds: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       store_google_calendar_connection: {
         Args: {
