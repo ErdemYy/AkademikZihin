@@ -1,5 +1,9 @@
 # n8n Workflow'ları
 
+## FAZ 8 planlama workflow'u
+
+WF-04 pending/failed generation request kimliklerini minimum Supabase sorgusuyla seçer ve `planning.generate` claim'li kısa ömürlü JWT ile server gateway'ini çağırır. Kullanıcı onayı workflow'un yetkisi değildir. WF-12 bağlantısı ve execution body saklamama kuralı diğer schedule akışlarıyla aynıdır.
+
 ## FAZ 7 bildirim workflow'ları
 
 WF-02 günlük özet, WF-03 dispatcher ve WF-09 akşam değerlendirmesidir. Üçü de schedule trigger, workflow'a özel kısa ömürlü JWT, server-only gateway ve `errorWorkflow=akademikzihin-wf12` kullanır. Kaynak exportları execution payload saklamaz ve `pnpm n8n:test:notifications` ile drift/credential/endpoint bağı doğrulanır.

@@ -1,5 +1,12 @@
 # Test Stratejisi
 
+## FAZ 8 test matrisi
+
+- Unit: ağırlıklı öncelik, günlük limit, büyük iş bölme, course/FreeBusy çakışması, geçmiş tarih, AI invalid/timeout ve deterministik fallback.
+- pgTAP: RLS/FORCE RLS, request idempotency/claim, onaysız plan, split blok, composite sahiplik ve onay sonrası Calendar outbox.
+- E2E: tercihler, plan oluşturma, çakışma görünümü, Axe/console ve onay lifecycle'ı.
+- n8n: WF-04 schedule, Supabase minimum seçimi, workflow JWT, server gateway ve WF-12 bağı.
+
 ## FAZ 7 test matrisi
 
 - pgTAP: tablo/RLS/FORCE RLS, browser grant sınırı, idempotency, atomik claim, partial completion ve şifreli cihaz upsert'i.

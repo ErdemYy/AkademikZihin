@@ -88,7 +88,9 @@ const validateWorkflow = (workflow, entry) => {
       );
     }
     if (node.type === "n8n-nodes-base.jwt") {
-      const notificationJwt = JSON.stringify(node.parameters).includes("notification.");
+      const gatewayClaims = JSON.stringify(node.parameters);
+      const notificationJwt =
+        gatewayClaims.includes("notification.") || gatewayClaims.includes("planning.");
       assert(
         node.credentials?.jwtAuth?.name ===
           (notificationJwt
@@ -421,6 +423,7 @@ const activate = async () => {
     "akademikzihin-wf02",
     "akademikzihin-wf03",
     "akademikzihin-wf09",
+    "akademikzihin-wf04",
     "akademikzihin-wf00",
     "akademikzihin-wf05",
   ])
@@ -445,6 +448,7 @@ const deactivate = async () => {
     "akademikzihin-wf02",
     "akademikzihin-wf03",
     "akademikzihin-wf09",
+    "akademikzihin-wf04",
     "akademikzihin-wf12",
     "akademikzihin-wftest",
   ]) {
@@ -853,6 +857,7 @@ const readiness = async () => {
     "akademikzihin-wf02",
     "akademikzihin-wf03",
     "akademikzihin-wf09",
+    "akademikzihin-wf04",
   ])
     assert(active.includes(id), `${id} aktif değil.`);
   const wf00Entry = manifest.workflows.find((entry) => entry.code === "WF-00");
@@ -860,7 +865,7 @@ const readiness = async () => {
   const calendarEntries = ["WF-10A", "WF-10B", "WF-10C", "WF-10D"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
-  const notificationEntries = ["WF-02", "WF-03", "WF-09"].map((code) =>
+  const notificationEntries = ["WF-02", "WF-03", "WF-04", "WF-09"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
   assert(
@@ -904,7 +909,7 @@ const readiness = async () => {
             node.credentials?.jwtAuth?.name === "AkademikZihin Notification Gateway JWT",
         ),
     ),
-    "WF-02/03/09 schedule/JWT/WF-12 readiness başarısız.",
+    "WF-02/03/04/09 schedule/JWT/WF-12 readiness başarısız.",
   );
   assert(
     webhook?.parameters?.path === "akademikzihin/v1/integration/ping",
@@ -1239,6 +1244,7 @@ const notificationWorkflowTest = async () => {
   const expectations = {
     "WF-02": "/api/internal/notifications/users/",
     "WF-03": "/api/internal/notifications/dispatch",
+    "WF-04": "/api/internal/planning/requests/",
     "WF-09": "/api/internal/notifications/users/",
   };
   for (const [code, endpoint] of Object.entries(expectations)) {
@@ -1264,7 +1270,7 @@ const notificationWorkflowTest = async () => {
     assert(JSON.stringify(workflow).includes(endpoint), `${code} gateway endpoint eksik.`);
   }
   console.log(
-    "Bildirim workflow testi başarılı: WF-02/03/09 schedule, JWT, gateway ve WF-12 bağlantıları doğrulandı.",
+    "Otomasyon workflow testi başarılı: WF-02/03/04/09 schedule, JWT, gateway ve WF-12 bağlantıları doğrulandı.",
   );
 };
 
@@ -1308,6 +1314,9 @@ try {
       await calendarBidirectionalTest("WF-10D");
       break;
     case "test-notifications":
+      await notificationWorkflowTest();
+      break;
+    case "test-planning":
       await notificationWorkflowTest();
       break;
     case "check-drift":

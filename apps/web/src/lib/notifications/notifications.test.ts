@@ -27,7 +27,7 @@ const server = createServer(async (request, response) => {
     setTimeout(() => {
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(request.url?.includes("/email/") ? '{"id":"late"}' : '{"name":"late"}');
-    }, 250);
+    }, 750);
     return;
   }
   if (scenario === "quota") {
@@ -78,7 +78,7 @@ beforeEach(() => {
     N8N_NOTIFICATION_GATEWAY_JWT_ISSUER: "akademikzihin-n8n",
     N8N_NOTIFICATION_GATEWAY_JWT_SECRET: "notification-gateway-test-secret-value-32",
     N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS: "60",
-    NOTIFICATION_REQUEST_TIMEOUT_MS: "100",
+    NOTIFICATION_REQUEST_TIMEOUT_MS: "10000",
     NOTIFICATION_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64url"),
     NOTIFICATION_TOKEN_ENCRYPTION_KEY_VERSION: "1",
   });
@@ -96,9 +96,15 @@ describe("bildirim sağlayıcıları", () => {
       ["server-error", "NOTIFICATION_PROVIDER_UNAVAILABLE"],
       ["timeout", "NOTIFICATION_PROVIDER_TIMEOUT"],
     ] as const) {
+      if (subject === "timeout") {
+        process.env.NOTIFICATION_REQUEST_TIMEOUT_MS = "100";
+        resetNotificationEnvironmentForTests();
+      }
       await expect(
         provider.sendEmail({ html: "<p>x</p>", subject, text: "x", to: "a@example.test" }),
       ).rejects.toMatchObject({ code, retryable: true });
+      process.env.NOTIFICATION_REQUEST_TIMEOUT_MS = "10000";
+      resetNotificationEnvironmentForTests();
     }
   });
 
@@ -113,6 +119,8 @@ describe("bildirim sağlayıcıları", () => {
     });
     await expect(send("quota")).rejects.toMatchObject({ retryable: true });
     await expect(send("server-error")).rejects.toBeInstanceOf(NotificationProviderError);
+    process.env.NOTIFICATION_REQUEST_TIMEOUT_MS = "100";
+    resetNotificationEnvironmentForTests();
     await expect(send("timeout")).rejects.toMatchObject({ code: "NOTIFICATION_PROVIDER_TIMEOUT" });
   });
 });

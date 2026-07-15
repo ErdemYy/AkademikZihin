@@ -74,6 +74,26 @@ test("kayıttan çıkışa temel akademik akış", async ({ page }) => {
   await page.getByRole("button", { name: "Sınav ekle" }).click();
   await expect(page.getByRole("heading", { name: "E2E Finali" })).toBeVisible();
 
+  await page.goto("/study-plan/preferences");
+  await expect(page.getByRole("heading", { name: "Çalışma tercihleri" })).toBeVisible();
+  await page.getByLabel("Günlük maksimum dakika").fill("120");
+  await page.getByRole("button", { name: "Tercihleri kaydet" }).click();
+  await expect(page.getByRole("status")).toContainText("Çalışma tercihleri kaydedildi");
+
+  await page.goto("/study-plan");
+  const periodStart = new Date().toISOString().slice(0, 10);
+  const periodEndDate = new Date();
+  periodEndDate.setDate(periodEndDate.getDate() + 6);
+  await page.getByLabel("Başlangıç").fill(periodStart);
+  await page.getByLabel("Bitiş").fill(periodEndDate.toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Plan oluştur" }).click();
+  await expect(page.getByText(/Durum: awaiting_approval/)).toBeVisible();
+  await expect(page.getByText(/Çakışma:/).first()).toContainText("Yok");
+  const planningAxe = await new AxeBuilder({ page }).analyze();
+  expect(planningAxe.violations).toEqual([]);
+  await page.getByRole("button", { name: "Planı onayla" }).click();
+  await expect(page.getByText(/Durum: active/)).toBeVisible();
+
   await page.goto("/dashboard");
   await expect(page.getByText("E2E Raporu")).toBeVisible();
   await expect(page.getByText("E2E Finali")).toBeVisible();

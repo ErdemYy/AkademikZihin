@@ -1,5 +1,7 @@
 # AkademikZihin
 
+FAZ 8 ile ödev, sınav, ders programı, Google FreeBusy ve kullanıcı tercihlerini birleştiren deterministik çalışma planı; açık kullanıcı onayı ve yalnız onay sonrasında Calendar outbox entegrasyonu eklenmiştir. Ayrıntılar [`docs/study-planning.md`](docs/study-planning.md) belgesindedir.
+
 FAZ 7 ile şifreli FCM token kasası, kanal bazlı idempotent e-posta/push dağıtımı, sessiz saat ve tercih denetimi ile WF-02/WF-03/WF-09 bildirim akışları eklenmiştir. Canlı credential olmadan mock doğrulama ve kurulum ayrıntıları [`docs/notifications.md`](docs/notifications.md) belgesindedir.
 
 FAZ 5 ile iki aşamalı Telegram hesap bağlantısı, Türkçe komutlar ve açık callback onaylı doğal dil assignment/exam akışı eklenmiştir. Canlı anahtar olmadan Telegram/OpenAI davranışı 11 fixture ve yerel mock sunucuyla sınanır; ayrıntılar [`apps/telegram-bot/README.md`](apps/telegram-bot/README.md) ve [`n8n/README.md`](n8n/README.md) belgelerindedir.
@@ -11,6 +13,8 @@ Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJ
 ## Faz durumu
 
 **FAZ 7 — E-posta ve mobil bildirim altyapısı uygulanmıştır.** Tarayıcı ham FCM tokenına veya provider secretlarına erişemez; kanal sonuçları ve retry durumu ayrı kaydedilir.
+
+**FAZ 8 — Onaylı akıllı çalışma planı uygulanmıştır.** Taslaklar server-side uygunluk kontrolünden geçer; AI doğrudan veritabanına, onaya veya takvime yazamaz.
 
 ## Monorepo yapısı
 

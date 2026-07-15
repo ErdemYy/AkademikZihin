@@ -9,6 +9,7 @@ const items = [
   ["/schedule", "Program"],
   ["/assignments", "Ödevler"],
   ["/exams", "Sınavlar"],
+  ["/study-plan", "Çalışma planı"],
   ["/settings", "Ayarlar"],
 ] as const;
 

@@ -1,5 +1,12 @@
 # Güvenlik
 
+## FAZ 8 planlama güvenliği
+
+- AI çıktısı güvenilir veri değildir; server validator ve atomik persist RPC sahiplik/zaman/çakışma kurallarını yeniden uygular.
+- Plan onaysız active olamaz ve Calendar outbox yalnız `approve_own_study_plan` içinde üretilir.
+- Composite FK başka kullanıcının course/assignment/exam kaynağını plan görevine bağlamayı reddeder.
+- FreeBusy yalnız başlangıç/bitiş aralığıdır; planlayıcı takvim event ayrıntısı almaz.
+
 ## FAZ 7 bildirim güvenliği
 
 - FCM tokenı SHA-256 hash + AES-256-GCM zarfı olarak private şemada tutulur; authenticated rol token RPC'lerini çalıştıramaz.

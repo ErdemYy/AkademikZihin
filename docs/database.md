@@ -1,5 +1,9 @@
 # Veritabanı
 
+## FAZ 8 planlama tabloları ve RPC'leri
+
+Planlama tabloları `study_preferences`, `study_plan_generation_requests`, `study_plans` ve `study_tasks`'tır. `request_study_plan_generation`, `claim_study_plan_generation`, `persist_study_plan_draft`, `approve_own_study_plan` ve `reject_own_study_plan` üretim/karar lifecycle'ını sınırlar. `study_task`, Calendar entity/outbox türlerine yeni migration içinde eklenmiştir.
+
 ## FAZ 7 bildirim tabloları ve RPC'leri
 
 `notifications`, `notification_deliveries`, `push_devices` ve `notification_templates` public şemadadır; kişisel tablolarda RLS + FORCE RLS vardır. `private.push_device_secrets` yalnız şifreli token zarfını tutar. `claim_due_notifications`, `complete_notification_dispatch`, `upsert_push_device_secret`, `get_push_device_secret` ve `revoke_push_device` service-role-only RPC'lerdir.

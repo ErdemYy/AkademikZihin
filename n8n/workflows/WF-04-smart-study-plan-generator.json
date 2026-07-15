@@ -1,0 +1,141 @@
+{
+  "active": false,
+  "connections": {
+    "Bekleyen Plan İstekleri": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Planlama JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Bekleyen Plan İstekleri",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Planlama JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Plan Taslağını Üret",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Bekleyen kullanıcı isteklerini server-side deterministik doğrulayıcıya iletir; plan kullanıcı onayı olmadan aktif olmaz.",
+  "id": "akademikzihin-wf04",
+  "name": "WF-04 — Smart Study Plan Generator",
+  "nodes": [
+    {
+      "id": "wf04-call",
+      "name": "Plan Taslağını Üret",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Bekleyen Plan İstekleri').item.json.id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 60000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/planning/requests/{{ $('Bekleyen Plan İstekleri').item.json.id }}/generate"
+      },
+      "position": [240, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-notification-gateway-jwt",
+          "name": "AkademikZihin Notification Gateway JWT"
+        }
+      },
+      "id": "wf04-jwt",
+      "name": "Planlama JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__CALENDAR_GATEWAY_JWT_ISSUER__', aud: 'akademikzihin-notification-gateway', sub: $json.id, jti: $json.id, workflow: 'planning.generate', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __CALENDAR_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [0, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf04-pending",
+      "name": "Bekleyen Plan İstekleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/study_plan_generation_requests?select=id&status=in.(pending,failed)&order=created_at.asc&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-240, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf04-schedule",
+      "name": "Her Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-480, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

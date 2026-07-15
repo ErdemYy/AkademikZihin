@@ -5,7 +5,7 @@ import { jwtVerify } from "jose";
 import { getNotificationEnvironment } from "./env";
 
 export type NotificationWorkflow =
-  "notification.daily" | "notification.dispatch" | "notification.evening";
+  "notification.daily" | "notification.dispatch" | "notification.evening" | "planning.generate";
 
 export const verifyNotificationWorkflowRequest = async (input: {
   authorization: string | null;

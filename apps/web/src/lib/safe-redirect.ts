@@ -4,6 +4,7 @@ const ALLOWED_PATHS = [
   "/schedule",
   "/assignments",
   "/exams",
+  "/study-plan",
   "/settings",
   "/auth/reset-password",
 ] as const;

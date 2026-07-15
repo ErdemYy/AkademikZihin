@@ -12,6 +12,7 @@ export interface SafeCalendarSnapshot {
 const cleanTitle = (entityType: CalendarEntityType, value: string): string => {
   if (entityType === "assignment") return value.replace(/^Teslim:\s*/iu, "").trim();
   if (entityType === "exam") return value.replace(/^Sınav:\s*/iu, "").trim();
+  if (entityType === "study_task") return value.replace(/^Çalışma:\s*/iu, "").trim();
   return value.replace(/^Ders:\s*/iu, "").trim();
 };
 

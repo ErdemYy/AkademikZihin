@@ -88,6 +88,25 @@ export const loadCalendarEntity = async (
       userId: data.user_id,
     };
   }
+  if (entityType === "study_task") {
+    const { data, error } = await admin
+      .from("study_tasks")
+      .select("id,user_id,title,scheduled_start,scheduled_end,status,courses(name)")
+      .eq("id", entityId)
+      .eq("user_id", userId)
+      .single();
+    if (error) throw new Error("CALENDAR_ENTITY_NOT_SYNCABLE");
+    return {
+      courseName: data.courses?.name ?? null,
+      id: data.id,
+      scheduledEnd: data.scheduled_end,
+      scheduledStart: data.scheduled_start,
+      status: data.status,
+      title: data.title,
+      type: "study_task",
+      userId: data.user_id,
+    };
+  }
   throw new Error("CALENDAR_ENTITY_TYPE_UNSUPPORTED");
 };
 
@@ -166,7 +185,7 @@ export const executeCalendarJob = async (input: {
     const client = new GoogleCalendarClient(accessToken, input.fetchImplementation ?? fetch);
     const deterministicId = deterministicGoogleEventId(
       job.user_id,
-      job.entity_type as "assignment" | "course_schedule" | "exam",
+      job.entity_type as "assignment" | "course_schedule" | "exam" | "study_task",
       job.entity_id,
     );
 

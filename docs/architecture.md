@@ -1,5 +1,9 @@
 # Sistem Mimarisi
 
+## FAZ 8 planlama sınırı
+
+Browser idempotent üretim isteği ve açık onay dışında plan verisi yazmaz. Next.js deterministik planlayıcı akademik veriler, ders aralıkları ve privacy-safe FreeBusy bloklarını birleştirir; doğrulanmış taslak atomik RPC ile kaydedilir. Takvim outbox yalnız kullanıcı onay RPC'sinde açılır. Ayrıntı: [`study-planning.md`](study-planning.md).
+
 ## FAZ 7 bildirim sınırı
 
 n8n yalnız kısa ömürlü workflow JWT'siyle Next.js bildirim gateway'ini tetikler. Atomik claim, tercih/sessiz saat kontrolü, provider erişimi ve token çözme server katmanındadır. Ham push tokenı private şifreli kasadan çıkıp yalnız FCM isteğinde bellekte kullanılır. Kanal idempotency ayrı delivery kaydıyla korunur. Ayrıntı: [`notifications.md`](notifications.md).

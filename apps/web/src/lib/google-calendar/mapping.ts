@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { localDateTimeToUtc } from "@/lib/date-time";
 
-export type CalendarEntityType = "assignment" | "course_schedule" | "exam";
+export type CalendarEntityType = "assignment" | "course_schedule" | "exam" | "study_task";
 
 export interface GoogleEventBody {
   readonly description: string;
@@ -53,8 +53,19 @@ export interface CourseScheduleCalendarEntity extends BaseEntity {
   readonly type: "course_schedule";
 }
 
+export interface StudyTaskCalendarEntity extends BaseEntity {
+  readonly courseName: string | null;
+  readonly scheduledEnd: string;
+  readonly scheduledStart: string;
+  readonly status: string;
+  readonly type: "study_task";
+}
+
 export type CalendarEntity =
-  AssignmentCalendarEntity | CourseScheduleCalendarEntity | ExamCalendarEntity;
+  | AssignmentCalendarEntity
+  | CourseScheduleCalendarEntity
+  | ExamCalendarEntity
+  | StudyTaskCalendarEntity;
 
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 
@@ -161,6 +172,24 @@ export const mapCalendarEntity = (
       ...(entity.location ? { location: entity.location } : {}),
       start: { dateTime: new Date(entity.examAt).toISOString(), timeZone: options.timeZone },
       summary: `Sınav: ${entity.title}`,
+      transparency: "opaque",
+    };
+  }
+  if (entity.type === "study_task") {
+    return {
+      ...common,
+      description: [
+        `Ders: ${entity.courseName ?? "Genel"}`,
+        `Durum: ${entity.status}`,
+        `Kaynak: ${options.appUrl}/study-plan`,
+        "Kullanıcı onaylı AkademikZihin çalışma planı.",
+      ].join("\n"),
+      end: { dateTime: new Date(entity.scheduledEnd).toISOString(), timeZone: options.timeZone },
+      start: {
+        dateTime: new Date(entity.scheduledStart).toISOString(),
+        timeZone: options.timeZone,
+      },
+      summary: `Çalışma: ${entity.title}`,
       transparency: "opaque",
     };
   }

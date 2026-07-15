@@ -55,7 +55,8 @@ export const createDailySummary = async (userId: string, now = new Date()) => {
   const local = localDateParts(now, profile.timezone);
   const horizon = new Date(now.getTime() + 7 * 86_400_000).toISOString();
   const examHorizon = new Date(now.getTime() + 14 * 86_400_000).toISOString();
-  const [schedules, assignments, exams] = await Promise.all([
+  const dayEnd = new Date(now.getTime() + 24 * 60 * 60_000).toISOString();
+  const [schedules, assignments, exams, studyTasks] = await Promise.all([
     admin
       .from("course_schedules")
       .select("id")
@@ -76,10 +77,18 @@ export const createDailySummary = async (userId: string, now = new Date()) => {
       .eq("user_id", userId)
       .gte("exam_at", now.toISOString())
       .lte("exam_at", examHorizon),
+    admin
+      .from("study_tasks")
+      .select("id")
+      .eq("user_id", userId)
+      .in("status", ["planned", "in_progress"])
+      .gte("scheduled_start", now.toISOString())
+      .lt("scheduled_start", dayEnd),
   ]);
-  for (const result of [schedules, assignments, exams]) if (result.error) throw result.error;
+  for (const result of [schedules, assignments, exams, studyTasks])
+    if (result.error) throw result.error;
   return insertSummary({
-    body: `Bugün ${schedules.data?.length ?? 0} dersiniz, önümüzdeki 7 günde ${assignments.data?.length ?? 0} açık ödeviniz ve önümüzdeki 14 günde ${exams.data?.length ?? 0} sınavınız var. Çalışma planınızı gözden geçirin.`,
+    body: `Bugün ${schedules.data?.length ?? 0} dersiniz ve ${studyTasks.data?.length ?? 0} çalışma bloğunuz; önümüzdeki 7 günde ${assignments.data?.length ?? 0} açık ödeviniz, önümüzdeki 14 günde ${exams.data?.length ?? 0} sınavınız var.`,
     idempotencyKey: `daily-summary:${local.date}`,
     title: "Günlük Akademik Özet",
     type: "daily_summary",
@@ -98,29 +107,58 @@ export const createEveningReview = async (userId: string, now = new Date()) => {
   const local = localDateParts(now, profile.timezone);
   const since = new Date(now.getTime() - 24 * 60 * 60_000).toISOString();
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60_000).toISOString();
-  const [completed, deferred, critical] = await Promise.all([
-    admin
-      .from("assignments")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("status", "completed")
-      .gte("completed_at", since),
-    admin
-      .from("assignments")
-      .select("id")
-      .eq("user_id", userId)
-      .in("status", ["overdue", "in_progress"]),
-    admin
-      .from("assignments")
-      .select("id")
-      .eq("user_id", userId)
-      .not("status", "in", '("completed","cancelled")')
-      .gte("due_at", now.toISOString())
-      .lte("due_at", tomorrow),
-  ]);
-  for (const result of [completed, deferred, critical]) if (result.error) throw result.error;
+  const [completed, deferred, critical, studyCompleted, studyDeferred, tomorrowTasks] =
+    await Promise.all([
+      admin
+        .from("assignments")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("status", "completed")
+        .gte("completed_at", since),
+      admin
+        .from("assignments")
+        .select("id")
+        .eq("user_id", userId)
+        .in("status", ["overdue", "in_progress"]),
+      admin
+        .from("assignments")
+        .select("id")
+        .eq("user_id", userId)
+        .not("status", "in", '("completed","cancelled")')
+        .gte("due_at", now.toISOString())
+        .lte("due_at", tomorrow),
+      admin
+        .from("study_tasks")
+        .select("estimated_minutes")
+        .eq("user_id", userId)
+        .eq("status", "completed")
+        .gte("completed_at", since),
+      admin
+        .from("study_tasks")
+        .select("id")
+        .eq("user_id", userId)
+        .in("status", ["missed", "reschedule_requested"]),
+      admin
+        .from("study_tasks")
+        .select("id")
+        .eq("user_id", userId)
+        .in("status", ["planned", "in_progress"])
+        .gte("scheduled_start", now.toISOString())
+        .lte("scheduled_start", tomorrow),
+    ]);
+  for (const result of [
+    completed,
+    deferred,
+    critical,
+    studyCompleted,
+    studyDeferred,
+    tomorrowTasks,
+  ])
+    if (result.error) throw result.error;
+  const studyMinutes =
+    studyCompleted.data?.reduce((sum, task) => sum + task.estimated_minutes, 0) ?? 0;
   return insertSummary({
-    body: `Son 24 saatte ${completed.data?.length ?? 0} ödev tamamlandı, ${deferred.data?.length ?? 0} iş ertelendi veya sürüyor. Yarın için ${critical.data?.length ?? 0} kritik teslim var.`,
+    body: `Son 24 saatte ${completed.data?.length ?? 0} ödev ve ${studyCompleted.data?.length ?? 0} çalışma bloğu tamamlandı (${studyMinutes} dakika). ${deferred.data?.length ?? 0} ödev ile ${studyDeferred.data?.length ?? 0} blok ertelendi; yarın ${critical.data?.length ?? 0} kritik teslim ve ${tomorrowTasks.data?.length ?? 0} planlı blok var.`,
     idempotencyKey: `evening-review:${local.date}`,
     title: "Akşam Değerlendirmesi",
     type: "evening_review",

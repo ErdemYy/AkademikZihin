@@ -36,6 +36,7 @@ export const updateSession = async (request: NextRequest) => {
     "/schedule",
     "/assignments",
     "/exams",
+    "/study-plan",
     "/settings",
   ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
   const isGuestOnly = path === "/auth/login" || path === "/auth/register";

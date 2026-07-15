@@ -1311,6 +1311,257 @@ export type Database = {
         }
         Relationships: []
       }
+      study_plan_generation_requests: {
+        Row: {
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          error_code: string | null
+          id: string
+          idempotency_key: string
+          input_hash: string | null
+          period_end: string
+          period_start: string
+          provider_mode: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          idempotency_key: string
+          input_hash?: string | null
+          period_end: string
+          period_start: string
+          provider_mode?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          idempotency_key?: string
+          input_hash?: string | null
+          period_end?: string
+          period_start?: string
+          provider_mode?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_plans: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          explanation: string | null
+          generated_by: string
+          generation_request_id: string
+          id: string
+          period_end: string
+          period_start: string
+          rejected_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          explanation?: string | null
+          generated_by?: string
+          generation_request_id: string
+          id?: string
+          period_end: string
+          period_start: string
+          rejected_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          explanation?: string | null
+          generated_by?: string
+          generation_request_id?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          rejected_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_plans_generation_request_id_fkey"
+            columns: ["generation_request_id"]
+            isOneToOne: true
+            referencedRelation: "study_plan_generation_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_plans_request_owner_fk"
+            columns: ["generation_request_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_plan_generation_requests"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      study_preferences: {
+        Row: {
+          auto_reschedule_enabled: boolean
+          created_at: string
+          daily_max_minutes: number
+          earliest_start_time: string
+          latest_end_time: string
+          long_break_minutes: number
+          minimum_gap_minutes: number
+          preferred_block_minutes: number
+          preferred_days: number[]
+          short_break_minutes: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_reschedule_enabled?: boolean
+          created_at?: string
+          daily_max_minutes?: number
+          earliest_start_time?: string
+          latest_end_time?: string
+          long_break_minutes?: number
+          minimum_gap_minutes?: number
+          preferred_block_minutes?: number
+          preferred_days?: number[]
+          short_break_minutes?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_reschedule_enabled?: boolean
+          created_at?: string
+          daily_max_minutes?: number
+          earliest_start_time?: string
+          latest_end_time?: string
+          long_break_minutes?: number
+          minimum_gap_minutes?: number
+          preferred_block_minutes?: number
+          preferred_days?: number[]
+          short_break_minutes?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_tasks: {
+        Row: {
+          assignment_id: string | null
+          calendar_event_id: string | null
+          completed_at: string | null
+          course_id: string | null
+          created_at: string
+          estimated_minutes: number
+          exam_id: string | null
+          id: string
+          priority_score: number
+          reschedule_count: number
+          scheduled_end: string
+          scheduled_start: string
+          source_block_index: number
+          status: string
+          study_plan_id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          assignment_id?: string | null
+          calendar_event_id?: string | null
+          completed_at?: string | null
+          course_id?: string | null
+          created_at?: string
+          estimated_minutes: number
+          exam_id?: string | null
+          id?: string
+          priority_score: number
+          reschedule_count?: number
+          scheduled_end: string
+          scheduled_start: string
+          source_block_index?: number
+          status?: string
+          study_plan_id: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assignment_id?: string | null
+          calendar_event_id?: string | null
+          completed_at?: string | null
+          course_id?: string | null
+          created_at?: string
+          estimated_minutes?: number
+          exam_id?: string | null
+          id?: string
+          priority_score?: number
+          reschedule_count?: number
+          scheduled_end?: string
+          scheduled_start?: string
+          source_block_index?: number
+          status?: string
+          study_plan_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_tasks_assignment_owner_fk"
+            columns: ["assignment_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_tasks_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_tasks_exam_owner_fk"
+            columns: ["exam_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_tasks_plan_owner_fk"
+            columns: ["study_plan_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_plans"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       telegram_connections: {
         Row: {
           created_at: string
@@ -1625,6 +1876,7 @@ export type Database = {
         }
         Returns: string
       }
+      approve_own_study_plan: { Args: { p_plan_id: string }; Returns: boolean }
       claim_calendar_sync_conflict: {
         Args: {
           p_conflict_id: string
@@ -1811,6 +2063,31 @@ export type Database = {
           to: "notifications"
           isOneToOne: false
           isSetofReturn: true
+        }
+      }
+      claim_study_plan_generation: {
+        Args: { p_request_id: string; p_worker_id: string }
+        Returns: {
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          error_code: string | null
+          id: string
+          idempotency_key: string
+          input_hash: string | null
+          period_end: string
+          period_start: string
+          provider_mode: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "study_plan_generation_requests"
+          isOneToOne: true
+          isSetofReturn: false
         }
       }
       claim_telegram_link_token: {
@@ -2043,6 +2320,17 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      persist_study_plan_draft: {
+        Args: {
+          p_explanation: string
+          p_generated_by: string
+          p_input_hash: string
+          p_request_id: string
+          p_tasks: Json
+          p_worker_id: string
+        }
+        Returns: string
+      }
       prepare_google_calendar_connection: {
         Args: { p_user_id: string }
         Returns: string
@@ -2094,9 +2382,18 @@ export type Database = {
         }
         Returns: Json
       }
+      reject_own_study_plan: { Args: { p_plan_id: string }; Returns: boolean }
       reject_telegram_connection: { Args: never; Returns: boolean }
       request_calendar_inbound_sync: {
         Args: { p_connection_id: string; p_force_full?: boolean }
+        Returns: string
+      }
+      request_study_plan_generation: {
+        Args: {
+          p_idempotency_key: string
+          p_period_end: string
+          p_period_start: string
+        }
         Returns: string
       }
       resolve_calendar_sync_conflict: {

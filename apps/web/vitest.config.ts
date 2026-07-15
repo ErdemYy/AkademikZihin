@@ -14,6 +14,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     exclude: ["tests/e2e/**", "tests/integration/**", "node_modules/**"],
+    maxWorkers: 4,
     setupFiles: ["./src/test/setup.ts"],
   },
 });

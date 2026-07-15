@@ -4,6 +4,18 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-04",
+      "file": "WF-04-smart-study-plan-generator.json",
+      "id": "akademikzihin-wf04",
+      "name": "WF-04 — Smart Study Plan Generator",
+      "requiredCredentials": [
+        "AkademikZihin Notification Gateway JWT",
+        "AkademikZihin Local Supabase"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-02",
       "file": "WF-02-daily-summary.json",
       "id": "akademikzihin-wf02",

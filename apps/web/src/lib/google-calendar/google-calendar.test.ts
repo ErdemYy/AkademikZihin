@@ -213,6 +213,27 @@ describe("event mapping ve idempotency", () => {
     );
   });
 
+  it("onaylı çalışma görevini kendi zaman aralığıyla opaque event'e dönüştürür", () => {
+    const event = mapCalendarEntity(
+      {
+        courseName: "Fizik",
+        id: "10000000-0000-4000-8000-000000000004",
+        scheduledEnd: "2026-08-01T08:45:00.000Z",
+        scheduledStart: "2026-08-01T08:00:00.000Z",
+        status: "planned",
+        title: "Final tekrar",
+        type: "study_task",
+        userId: "00000000-0000-4000-8000-000000000001",
+      },
+      options,
+    );
+    expect(event.summary).toBe("Çalışma: Final tekrar");
+    expect(event.transparency).toBe("opaque");
+    expect(new Date(event.end.dateTime).getTime() - new Date(event.start.dateTime).getTime()).toBe(
+      45 * 60_000,
+    );
+  });
+
   it("ders başlangıcını haftanın gününe hizalar ve UTC UNTIL üretir", () => {
     const event = mapCalendarEntity(
       {
