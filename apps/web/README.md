@@ -1,5 +1,9 @@
 # AkademikZihin Web
 
+## Telegram bağlantı ekranı
+
+`/settings/integrations`, oturum kullanıcısının kendi bağlantısını RLS ile gösterir. Server action 192-bit tek kullanımlık kod üretir, yalnız SHA-256 hash'i RPC'ye yollar ve `t.me` deep linkini bir kez döndürür. Bot `/start` sonrası bağlantı `pending` görünür; kullanıcı görünen hesabı onaylar/reddeder veya aktif bağlantıyı confirmation dialog ile kaldırır. Formdan `user_id` ya da Telegram ID kabul edilmez.
+
 Next.js 16 App Router, React 19, strict TypeScript ve Supabase SSR tabanlı FAZ 3 web uygulamasıdır.
 
 ## Yerel başlangıç

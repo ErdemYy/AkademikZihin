@@ -6,6 +6,11 @@ Bu projedeki kayda değer değişiklikler bu dosyada belgelenir. Biçim [Keep a 
 
 ### Added
 
+- FAZ 5 iki aşamalı Telegram bağlantısı, private-chat sınırı ve hash tabanlı link/callback tokenları eklendi.
+- Telegram bağlantı/update/pending action ve raw içerik tutmayan AI metadata tabloları ile atomik RPC'ler eklendi.
+- WF-05 Telegram Update Receiver, WF-06 Structured Academic Task Parser, WF-07 Command Router ve WF-08 Confirmation Handler eklendi.
+- Typed Telegram araçları, strict akademik görev şeması, 11 fixture, Telegram/OpenAI mock sunucusu ve 50 pgTAP testi eklendi.
+
 - FAZ 4 server-only n8n automation client, HS256 JWT claim standardı ve standart request/response sözleşmesi eklendi.
 - `automation_requests`, `workflow_logs` ve private nonce ledger migration/RPC/RLS katmanı eklendi.
 - WF-00 Secure Integration Ping, WF-12 Error Handler ve kontrollü hata test fixture'ı eklendi.

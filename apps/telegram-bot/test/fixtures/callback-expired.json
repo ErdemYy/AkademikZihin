@@ -1,0 +1,14 @@
+{
+  "update_id": 1010,
+  "callback_query": {
+    "id": "fixture-expired-query",
+    "from": { "id": 700000001, "is_bot": false, "first_name": "Test Kullanıcı A" },
+    "message": {
+      "message_id": 503,
+      "chat": { "id": 700000001, "type": "private" },
+      "date": 1784000009,
+      "text": "Süresi dolmuş ön izleme"
+    },
+    "data": "az1:confirm:fixtureExpiredToken00001"
+  }
+}

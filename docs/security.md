@@ -1,5 +1,16 @@
 # Güvenlik
 
+## FAZ 5 Telegram ve AI güvenliği
+
+- Webhook `X-Telegram-Bot-Api-Secret-Token` credential ile doğrulanır.
+- Link ve callback tokenları kriptografik rastgele üretilir; PostgreSQL yalnız SHA-256 hash saklar.
+- Bağlantı private `/start` ile `pending`, web oturum sahibinin açık onayıyla `active` olur. Grup chat reddedilir.
+- `update_id` primary key ve pending action source unique constraint çift AI/entity üretimini engeller. Callback çözümü `FOR UPDATE` ve kısa transaction kullanır.
+- Browser bağlantı tablolarını yazamaz; update, pending action ve AI metadata tablolarını okuyamaz. Service RPC execute izinleri authenticated/anon rollerinden kaldırılmıştır.
+- Model yalnız strict akademik görev JSON'u üretir; araç, Supabase credential'ı veya DB erişimi yoktur. Belirsiz/refusal/geçersiz çıktı entity oluşturmaz.
+- Kullanıcı başına saatlik AI sınırı 20'dir. Raw Telegram mesajı ve raw AI prompt/response DB'de tutulmaz; yalnız hash ve güvenli metadata saklanır.
+- Bot/webhook/OpenAI/service-role secretları, authorization/cookie, link/callback tokenları ve ham içerik loglanmaz; n8n execution save kapalıdır ve WF-12 maskeleme yapar.
+
 ## Amaç
 
 Bu belge proje boyunca korunacak asgari güvenlik kurallarını kaydeder. Ayrıntılı tehdit modeli FAZ 17'de geliştirilecektir.

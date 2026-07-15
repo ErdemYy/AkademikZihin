@@ -4,6 +4,49 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-05",
+      "file": "WF-05-telegram-update-receiver.json",
+      "id": "akademikzihin-wf05",
+      "name": "WF-05 — Telegram Update Receiver",
+      "requiredCredentials": [
+        "AkademikZihin Telegram Webhook Secret",
+        "AkademikZihin Local Supabase"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-06",
+      "file": "WF-06-structured-academic-task-parser.json",
+      "id": "akademikzihin-wf06",
+      "name": "WF-06 — Structured Academic Task Parser",
+      "requiredCredentials": [
+        "AkademikZihin OpenAI Parser",
+        "AkademikZihin Local Supabase",
+        "AkademikZihin Telegram Bot"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-07",
+      "file": "WF-07-telegram-command-router.json",
+      "id": "akademikzihin-wf07",
+      "name": "WF-07 — Telegram Command Router",
+      "requiredCredentials": ["AkademikZihin Local Supabase", "AkademikZihin Telegram Bot"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-08",
+      "file": "WF-08-telegram-confirmation-handler.json",
+      "id": "akademikzihin-wf08",
+      "name": "WF-08 — Telegram Confirmation Handler",
+      "requiredCredentials": ["AkademikZihin Local Supabase", "AkademikZihin Telegram Bot"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-00",
       "file": "WF-00-secure-integration-ping.json",
       "id": "akademikzihin-wf00",

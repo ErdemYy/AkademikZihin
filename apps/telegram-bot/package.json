@@ -9,7 +9,14 @@
     "lint": "eslint .",
     "start": "node dist/index.js",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "telegram:validate-env": "tsx src/cli.ts validate-env",
+    "telegram:get-me": "tsx src/cli.ts get-me",
+    "telegram:set-commands": "tsx src/cli.ts set-commands",
+    "telegram:set-webhook": "tsx src/cli.ts set-webhook",
+    "telegram:get-webhook-info": "tsx src/cli.ts get-webhook-info",
+    "telegram:delete-webhook": "tsx src/cli.ts delete-webhook",
+    "mock:start": "tsx src/mock-server.ts"
   },
   "dependencies": {
     "@akademikzihin/config": "workspace:*",

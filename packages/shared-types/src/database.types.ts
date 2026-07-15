@@ -12,6 +12,62 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_interactions: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          id: string
+          input_tokens: number | null
+          model: string
+          output_tokens: number | null
+          provider: string
+          refusal_code: string | null
+          schema_version: string
+          source_text_hash: string
+          status: string
+          telegram_update_id: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          id?: string
+          input_tokens?: number | null
+          model: string
+          output_tokens?: number | null
+          provider: string
+          refusal_code?: string | null
+          schema_version: string
+          source_text_hash: string
+          status: string
+          telegram_update_id?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          provider?: string
+          refusal_code?: string | null
+          schema_version?: string
+          source_text_hash?: string
+          status?: string
+          telegram_update_id?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_interactions_telegram_update_id_fkey"
+            columns: ["telegram_update_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_updates"
+            referencedColumns: ["update_id"]
+          },
+        ]
+      }
       assignments: {
         Row: {
           calendar_event_id: string | null
@@ -396,6 +452,224 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_connections: {
+        Row: {
+          created_at: string
+          id: string
+          initiated_at: string
+          last_seen_at: string | null
+          linked_at: string | null
+          revoked_at: string | null
+          status: string
+          telegram_chat_id: number
+          telegram_display_name: string | null
+          telegram_user_id: number
+          telegram_username: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          initiated_at?: string
+          last_seen_at?: string | null
+          linked_at?: string | null
+          revoked_at?: string | null
+          status?: string
+          telegram_chat_id: number
+          telegram_display_name?: string | null
+          telegram_user_id: number
+          telegram_username?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          initiated_at?: string
+          last_seen_at?: string | null
+          linked_at?: string | null
+          revoked_at?: string | null
+          status?: string
+          telegram_chat_id?: number
+          telegram_display_name?: string | null
+          telegram_user_id?: number
+          telegram_username?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_link_tokens: {
+        Row: {
+          claim_attempts: number
+          claimed_at: string | null
+          connection_id: string | null
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          status: string
+          token_hash: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          claim_attempts?: number
+          claimed_at?: string | null
+          connection_id?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          status?: string
+          token_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          claim_attempts?: number
+          claimed_at?: string | null
+          connection_id?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          status?: string
+          token_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_tokens_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_pending_actions: {
+        Row: {
+          action_type: string
+          confirm_token_hash: string
+          confirmed_at: string | null
+          connection_id: string
+          created_at: string
+          created_entity_id: string | null
+          expires_at: string
+          id: string
+          reject_token_hash: string
+          rejected_at: string | null
+          source_text_hash: string
+          source_update_id: number
+          status: string
+          structured_payload: Json
+          telegram_chat_id: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action_type: string
+          confirm_token_hash: string
+          confirmed_at?: string | null
+          connection_id: string
+          created_at?: string
+          created_entity_id?: string | null
+          expires_at: string
+          id?: string
+          reject_token_hash: string
+          rejected_at?: string | null
+          source_text_hash: string
+          source_update_id: number
+          status?: string
+          structured_payload: Json
+          telegram_chat_id: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          confirm_token_hash?: string
+          confirmed_at?: string | null
+          connection_id?: string
+          created_at?: string
+          created_entity_id?: string | null
+          expires_at?: string
+          id?: string
+          reject_token_hash?: string
+          rejected_at?: string | null
+          source_text_hash?: string
+          source_update_id?: number
+          status?: string
+          structured_payload?: Json
+          telegram_chat_id?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_pending_actions_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "telegram_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_pending_actions_source_update_id_fkey"
+            columns: ["source_update_id"]
+            isOneToOne: true
+            referencedRelation: "telegram_updates"
+            referencedColumns: ["update_id"]
+          },
+        ]
+      }
+      telegram_updates: {
+        Row: {
+          content_hash: string | null
+          correlation_id: string
+          message_id: number | null
+          processed_at: string | null
+          received_at: string
+          result_code: string | null
+          status: string
+          telegram_chat_id: number | null
+          telegram_user_id: number | null
+          update_id: number
+          update_kind: string
+        }
+        Insert: {
+          content_hash?: string | null
+          correlation_id?: string
+          message_id?: number | null
+          processed_at?: string | null
+          received_at?: string
+          result_code?: string | null
+          status?: string
+          telegram_chat_id?: number | null
+          telegram_user_id?: number | null
+          update_id: number
+          update_kind: string
+        }
+        Update: {
+          content_hash?: string | null
+          correlation_id?: string
+          message_id?: number | null
+          processed_at?: string | null
+          received_at?: string
+          result_code?: string | null
+          status?: string
+          telegram_chat_id?: number | null
+          telegram_user_id?: number | null
+          update_id?: number
+          update_kind?: string
+        }
+        Relationships: []
+      }
       workflow_logs: {
         Row: {
           correlation_id: string | null
@@ -481,6 +755,16 @@ export type Database = {
         }
         Returns: string
       }
+      claim_telegram_link_token: {
+        Args: {
+          p_display_name?: string
+          p_telegram_chat_id: number
+          p_telegram_user_id: number
+          p_token: string
+          p_username?: string
+        }
+        Returns: Json
+      }
       complete_automation_request: {
         Args: {
           p_request_id: string
@@ -488,6 +772,54 @@ export type Database = {
           p_response_status_code: number
         }
         Returns: boolean
+      }
+      complete_telegram_update: {
+        Args: { p_result_code: string; p_status: string; p_update_id: number }
+        Returns: boolean
+      }
+      confirm_telegram_connection: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          initiated_at: string
+          last_seen_at: string | null
+          linked_at: string | null
+          revoked_at: string | null
+          status: string
+          telegram_chat_id: number
+          telegram_display_name: string | null
+          telegram_user_id: number
+          telegram_username: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "telegram_connections"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_telegram_pending_action: {
+        Args: {
+          p_action_type: string
+          p_confirm_token: string
+          p_duration_ms?: number
+          p_expires_at: string
+          p_input_tokens?: number
+          p_model: string
+          p_output_tokens?: number
+          p_provider: string
+          p_reject_token: string
+          p_schema_version: string
+          p_source_text_hash: string
+          p_source_update_id: number
+          p_structured_payload: Json
+          p_telegram_chat_id: number
+          p_telegram_user_id: number
+        }
+        Returns: Json
       }
       fail_automation_request: {
         Args: {
@@ -498,6 +830,33 @@ export type Database = {
           p_status: string
         }
         Returns: boolean
+      }
+      get_telegram_command_context: {
+        Args: { p_telegram_user_id: number }
+        Returns: Json
+      }
+      issue_telegram_link_token: {
+        Args: { p_expires_at: string; p_token_hash: string }
+        Returns: {
+          claim_attempts: number
+          claimed_at: string | null
+          connection_id: string | null
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          status: string
+          token_hash: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "telegram_link_tokens"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       process_integration_ping: {
         Args: {
@@ -526,6 +885,28 @@ export type Database = {
         }
         Returns: Json
       }
+      register_telegram_update: {
+        Args: {
+          p_content_hash?: string
+          p_message_id?: number
+          p_telegram_chat_id?: number
+          p_telegram_user_id?: number
+          p_update_id: number
+          p_update_kind: string
+        }
+        Returns: Json
+      }
+      reject_telegram_connection: { Args: never; Returns: boolean }
+      resolve_telegram_pending_action: {
+        Args: {
+          p_callback_token: string
+          p_decision: string
+          p_telegram_chat_id: number
+          p_telegram_user_id: number
+        }
+        Returns: Json
+      }
+      revoke_telegram_connection: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

@@ -1,0 +1,14 @@
+{
+  "update_id": 1009,
+  "callback_query": {
+    "id": "fixture-reject-query",
+    "from": { "id": 700000001, "is_bot": false, "first_name": "Test Kullanıcı A" },
+    "message": {
+      "message_id": 502,
+      "chat": { "id": 700000001, "type": "private" },
+      "date": 1784000008,
+      "text": "Ön izleme"
+    },
+    "data": "az1:reject:fixtureRejectToken000001"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "update_id": 1008,
+  "callback_query": {
+    "id": "fixture-confirm-query",
+    "from": { "id": 700000001, "is_bot": false, "first_name": "Test Kullanıcı A" },
+    "message": {
+      "message_id": 501,
+      "chat": { "id": 700000001, "type": "private" },
+      "date": 1784000007,
+      "text": "Ön izleme"
+    },
+    "data": "az1:confirm:fixtureConfirmToken000001"
+  }
+}

@@ -1,5 +1,22 @@
 # Yerel n8n
 
+## FAZ 5 Telegram workflow işletimi
+
+Production manifest WF-00, WF-05–WF-08 ve WF-12'yi içerir. Yeni credential'lar `AkademikZihin Telegram Webhook Secret` (`httpHeaderAuth`), `AkademikZihin Telegram Bot` (`telegramApi`) ve `AkademikZihin OpenAI Parser` (`openAiApi`) adlarını kullanır. Değerler geçici 0600 JSON ile import edilir ve `finally` ile silinir.
+
+Telegram webhook generic Webhook node üzerinde secret header ile alınır; canlı `setWebhook` ayrı typed bot komutudur. OpenAI çağrısı Responses API strict JSON Schema kullanır. Mock testte yalnız credential base URL değişir; production workflow içinde test branch yoktur.
+
+```powershell
+pnpm n8n:validate
+pnpm n8n:import
+pnpm n8n:activate
+pnpm n8n:readiness
+pnpm n8n:test
+pnpm n8n:test:telegram
+pnpm n8n:test:error
+pnpm n8n:check-drift
+```
+
 FAZ 1, resmî `docker.n8n.io/n8nio/n8n:2.29.10` imajını yalnızca yerel geliştirme için çalıştırır. Supabase, OpenAI, Google veya Telegram credential'ı bu fazda oluşturulmaz.
 
 ## Başlatma

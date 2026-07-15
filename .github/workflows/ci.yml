@@ -42,6 +42,10 @@ jobs:
           edge-runtime,gotrue,imgproxy,kong,logflare,mailpit,postgres-meta,postgrest,realtime,storage-api,studio,supavisor,vector
       - name: Migrationları temiz veritabanına uygula
         run: pnpm db:reset
+      - name: Telegram/AI database ve unit testleri
+        run: |
+          pnpm db:test
+          pnpm --filter @akademikzihin/telegram-bot test
       - name: Database lint
         run: pnpm db:lint
       - name: pgTAP testleri
@@ -164,6 +168,9 @@ jobs:
         run: |
           encryption_key="$(openssl rand -hex 32)"
           webhook_secret="$(openssl rand -hex 32)"
+          telegram_webhook_secret="$(openssl rand -hex 24)"
+          telegram_bot_token="123456789:$(openssl rand -base64 30 | tr -dc 'A-Za-z0-9_-')"
+          openai_key="test-$(openssl rand -hex 24)"
           status_output="$(supabase status -o env 2>&1)"
           rest_url="$(printf '%s\n' "$status_output" | sed -n 's/^REST_URL="\(.*\)"$/\1/p')"
           server_secret="$(printf '%s\n' "$status_output" | sed -n 's/^\(SERVICE_ROLE_KEY\|SECRET_KEY\)="\(.*\)"$/\2/p' | head -n 1)"
@@ -172,6 +179,9 @@ jobs:
           echo "::add-mask::$encryption_key"
           echo "::add-mask::$webhook_secret"
           echo "::add-mask::$server_secret"
+          echo "::add-mask::$telegram_webhook_secret"
+          echo "::add-mask::$telegram_bot_token"
+          echo "::add-mask::$openai_key"
           {
             echo "N8N_ENCRYPTION_KEY=$encryption_key"
             echo "N8N_WEBHOOK_JWT_SECRET=$webhook_secret"
@@ -179,7 +189,22 @@ jobs:
             echo "N8N_SUPABASE_URL=http://host.docker.internal:54321"
             echo "SUPABASE_URL=${rest_url%/rest/v1}"
             echo "SUPABASE_SERVICE_ROLE_KEY=$server_secret"
+            echo "TELEGRAM_WEBHOOK_SECRET=$telegram_webhook_secret"
+            echo "TELEGRAM_BOT_TOKEN=$telegram_bot_token"
+            echo "TELEGRAM_API_BASE_URL=http://host.docker.internal:4010"
+            echo "OPENAI_API_KEY=$openai_key"
+            echo "OPENAI_API_BASE_URL=http://host.docker.internal:4010/v1"
+            echo "OPENAI_MODEL_TASK_PARSER=mock-structured-parser"
           } >> "$GITHUB_ENV"
+      - name: Mock Telegram ve OpenAI sunucusunu başlat
+        shell: bash
+        run: |
+          MOCK_INTEGRATION_HOST=0.0.0.0 MOCK_INTEGRATION_PORT=4010 pnpm --filter @akademikzihin/telegram-bot mock:start >/tmp/akademikzihin-mock.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4010/__requests >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - name: n8n container'ını başlat
         run: docker compose up -d n8n
       - name: Credential ve workflow'ları import/publish et
@@ -189,6 +214,8 @@ jobs:
           pnpm n8n:readiness
       - name: Ping, JWT, idempotency ve replay testleri
         run: pnpm n8n:test
+      - name: Telegram webhook ve fixture testleri
+        run: pnpm n8n:test:telegram
       - name: Otomatik Error Workflow testi
         run: |
           pnpm n8n:test:error
@@ -199,6 +226,7 @@ jobs:
           pnpm n8n:check-drift
           pnpm n8n:validate
           ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' n8n/workflows n8n/tests
+          ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY' apps/web/.next/static 2>/dev/null || false
       - name: Chromium kur
         run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
       - name: Entegrasyon ekranı online E2E

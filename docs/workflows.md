@@ -1,5 +1,20 @@
 # n8n Workflow'ları
 
+## FAZ 5 Telegram workflow'ları
+
+| Kod | Amaç | Girdi / çıktı |
+| --- | --- | --- |
+| WF-05 | Telegram Update Receiver | Secret header doğrulanmış update → idempotency → WF-06/07/08 |
+| WF-06 | Structured Academic Task Parser | Mesaj + ders kataloğu → strict JSON taslak → pending action + ön izleme |
+| WF-07 | Telegram Command Router | Türkçe komutlar ve `/start` link claim → güvenli HTML cevabı |
+| WF-08 | Telegram Confirmation Handler | Callback token + chat/user → atomik confirm/reject |
+
+Tümü `errorWorkflow=akademikzihin-wf12` taşır ve execution body saklamaz. Credential adları `AkademikZihin Telegram Webhook Secret`, `AkademikZihin Telegram Bot`, `AkademikZihin OpenAI Parser` ve `AkademikZihin Local Supabase` şeklindedir. Source sürümü 1.0.0, n8n sürümü 2.29.10'dur.
+
+WF-05 yalnız private chat verisini route eder ve `update_id` ile tekrarları durdurur. WF-06 modelin araç/DB erişimine izin vermez; strict JSON Schema sonrası ders eşleşmesini deterministik doğrular. Belirsiz çıktı entity üretmez. WF-08 callback tokenını hashleyerek eşler ve entity insert + status değişikliğini aynı transaction'da yapar.
+
+Yerel testte production workflow'a mock branch eklenmez. Telegram/OpenAI base URL'leri import anında mock sunucuya enjekte edilir. Test fixture workflow production manifestine girmez.
+
 ## Amaç
 
 Otomasyon kataloğunu, dosya standardını ve güvenilirlik kurallarını tanımlar. Çalıştırılabilir workflow JSON'ları ilgili uygulama fazlarında `n8n/workflows/` altına eklenecektir.

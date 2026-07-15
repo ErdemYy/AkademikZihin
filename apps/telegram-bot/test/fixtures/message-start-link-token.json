@@ -1,0 +1,20 @@
+{
+  "update_id": 1002,
+  "message": {
+    "message_id": 102,
+    "from": {
+      "id": 700000001,
+      "is_bot": false,
+      "first_name": "Test Kullanıcı A",
+      "username": "test_user_a"
+    },
+    "chat": {
+      "id": 700000001,
+      "first_name": "Test Kullanıcı A",
+      "username": "test_user_a",
+      "type": "private"
+    },
+    "date": 1784000001,
+    "text": "/start fixture_link_token_000000000001"
+  }
+}

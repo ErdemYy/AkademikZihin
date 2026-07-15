@@ -106,3 +106,68 @@ export interface WorkflowLogSummary {
   readonly status: WorkflowLogStatus;
   readonly workflowName: string;
 }
+
+export type TelegramCommand =
+  "start" | "yardim" | "bugun" | "dersler" | "odevler" | "sinavlar" | "plan" | "baglanti" | "iptal";
+
+export interface TelegramActor {
+  readonly chatId: string;
+  readonly displayName: string;
+  readonly isPrivateChat: boolean;
+  readonly userId: string;
+  readonly username: string | null;
+}
+
+export interface NormalizedTelegramUpdate {
+  readonly actor: TelegramActor | null;
+  readonly callbackData: string | null;
+  readonly callbackQueryId: string | null;
+  readonly command: TelegramCommand | null;
+  readonly kind: "callback_query" | "message" | "unsupported";
+  readonly messageId: string | null;
+  readonly startParameter: string | null;
+  readonly text: string | null;
+  readonly updateId: string;
+}
+
+export type AcademicTaskKind = "assignment" | "exam" | "unknown";
+
+export interface AcademicTaskDraft {
+  readonly assignment: {
+    readonly description: string | null;
+    readonly dueAt: string | null;
+    readonly priority: "high" | "low" | "medium" | "urgent";
+  } | null;
+  readonly confidence: number;
+  readonly courseQuery: string | null;
+  readonly exam: {
+    readonly examAt: string | null;
+    readonly examType:
+      | "final"
+      | "laboratory"
+      | "makeup"
+      | "midterm"
+      | "other"
+      | "presentation"
+      | "project_evaluation"
+      | "quiz";
+    readonly location: string | null;
+  } | null;
+  readonly kind: AcademicTaskKind;
+  readonly needsClarification: boolean;
+  readonly reasoningCode:
+    | "ambiguous_course"
+    | "ambiguous_datetime"
+    | "insufficient_information"
+    | "not_academic_task"
+    | "ok";
+  readonly schemaVersion: "1";
+  readonly title: string | null;
+}
+
+export interface TelegramConnectionSummary {
+  readonly displayName: string | null;
+  readonly linkedAt: string | null;
+  readonly status: "active" | "pending" | "revoked";
+  readonly username: string | null;
+}

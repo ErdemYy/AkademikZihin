@@ -1,5 +1,16 @@
 # Test Stratejisi
 
+## FAZ 5 test matrisi
+
+- 50 yeni pgTAP kontrolü: RLS/grant, iki aşamalı link, token hash, private chat, update/callback idempotency ve atomik entity davranışı.
+- Bot unit testleri: update/command/callback, bigint ID, deep link/token/hash, HTML/chunk, ders eşleşmesi, AI schema, ön izleme, UTC dönüşümü, rate limit ve redaksiyon.
+- 11 fixture: start, komut, assignment/exam, grup/non-text, confirm/reject/expired ve duplicate.
+- Mock Telegram API: `getMe`, command/webhook işlemleri, send/edit/answer/delete; 403/429/timeout.
+- Mock OpenAI parser: assignment/exam, belirsiz tarih, ders yok/çoklu, unknown, refusal, invalid, timeout ve rate limit.
+- `pnpm n8n:test:telegram`: sahte secret reddi, private-chat sınırı ve duplicate update.
+
+Canlı Telegram/OpenAI testi yalnız development secretları ve public HTTPS varsa çalıştırılır; mock sonucu canlı smoke olarak raporlanmaz.
+
 ## İlke
 
 Her faz küçük, tekrarlanabilir ve riskine uygun kontrollerle tamamlanır. Çalıştırılan komutlar ve sonuçları faz sonu raporunda kaydedilir.

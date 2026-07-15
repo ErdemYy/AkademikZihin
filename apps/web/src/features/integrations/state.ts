@@ -12,3 +12,16 @@ export const INITIAL_INTEGRATION_ACTION_STATE: IntegrationActionState = {
   status: "idle",
   testedAt: null,
 };
+
+export interface TelegramIntegrationActionState extends ActionState {
+  readonly deepLink: string | null;
+  readonly expiresAt: string | null;
+}
+
+export const INITIAL_TELEGRAM_INTEGRATION_ACTION_STATE: TelegramIntegrationActionState = {
+  deepLink: null,
+  expiresAt: null,
+  fieldErrors: {},
+  message: "",
+  status: "idle",
+};

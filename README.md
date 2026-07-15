@@ -1,5 +1,7 @@
 # AkademikZihin
 
+FAZ 5 ile iki aşamalı Telegram hesap bağlantısı, Türkçe komutlar ve açık callback onaylı doğal dil assignment/exam akışı eklenmiştir. Canlı anahtar olmadan Telegram/OpenAI davranışı 11 fixture ve yerel mock sunucuyla sınanır; ayrıntılar [`apps/telegram-bot/README.md`](apps/telegram-bot/README.md) ve [`n8n/README.md`](n8n/README.md) belgelerindedir.
+
 AkademikZihin; üniversite öğrencisinin ders, ödev, sınav, çalışma planı ve ders materyallerini tek merkezden yönetmesine yardımcı olacak yapay zekâ destekli kişisel akademik asistandır.
 
 Bağlayıcı kapsam, faz sırası ve kabul ölçütleri [`PROJECT_PLAN.md`](PROJECT_PLAN.md) dosyasındadır.

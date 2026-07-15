@@ -26,6 +26,92 @@ export const botRuntimeEnvironmentSchema = z.object({
   APP_TIMEZONE: z.literal(DEFAULT_TIMEZONE),
 });
 
+const secretValueSchema = z.string().trim().min(16).max(4096);
+
+export const telegramBotEnvironmentSchema = botRuntimeEnvironmentSchema.extend({
+  OPENAI_API_BASE_URL: z.url(),
+  OPENAI_API_KEY: secretValueSchema,
+  OPENAI_MODEL_TASK_PARSER: z.string().trim().min(1).max(100),
+  SUPABASE_SERVICE_ROLE_KEY: secretValueSchema,
+  SUPABASE_URL: z.url(),
+  TELEGRAM_BOT_TOKEN: z.string().regex(/^\d{6,12}:[A-Za-z0-9_-]{20,}$/),
+  TELEGRAM_WEBHOOK_PUBLIC_URL: z.url().refine((value) => value.startsWith("https://"), {
+    message: "Telegram webhook URL HTTPS olmalÄ±dÄ±r.",
+  }),
+  TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[A-Za-z0-9_-]{16,256}$/),
+});
+
+export const telegramCommandSchema = z.enum([
+  "start",
+  "yardim",
+  "bugun",
+  "dersler",
+  "odevler",
+  "sinavlar",
+  "plan",
+  "baglanti",
+  "iptal",
+]);
+
+const nullableTrimmedText = (maximum: number) => z.string().trim().min(1).max(maximum).nullable();
+
+export const academicTaskDraftSchema = z
+  .object({
+    assignment: z
+      .object({
+        description: nullableTrimmedText(10_000),
+        dueAt: z.iso.datetime({ offset: true }).nullable(),
+        priority: z.enum(["low", "medium", "high", "urgent"]),
+      })
+      .strict()
+      .nullable(),
+    confidence: z.number().min(0).max(1),
+    courseQuery: nullableTrimmedText(200),
+    exam: z
+      .object({
+        examAt: z.iso.datetime({ offset: true }).nullable(),
+        examType: z.enum([
+          "quiz",
+          "midterm",
+          "final",
+          "makeup",
+          "laboratory",
+          "presentation",
+          "project_evaluation",
+          "other",
+        ]),
+        location: nullableTrimmedText(200),
+      })
+      .strict()
+      .nullable(),
+    kind: z.enum(["assignment", "exam", "unknown"]),
+    needsClarification: z.boolean(),
+    reasoningCode: z.enum([
+      "ok",
+      "ambiguous_course",
+      "ambiguous_datetime",
+      "insufficient_information",
+      "not_academic_task",
+    ]),
+    schemaVersion: z.literal("1"),
+    title: nullableTrimmedText(300),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (value.kind === "assignment" && (!value.assignment || value.exam)) {
+      context.addIssue({ code: "custom", message: "Ã–dev taslaÄŸÄ± tutarsÄ±z." });
+    }
+    if (value.kind === "exam" && (!value.exam || value.assignment)) {
+      context.addIssue({ code: "custom", message: "SÄ±nav taslaÄŸÄ± tutarsÄ±z." });
+    }
+    if (value.kind === "unknown" && (value.assignment || value.exam)) {
+      context.addIssue({ code: "custom", message: "Bilinmeyen taslak veri iÃ§eremez." });
+    }
+    if (!value.needsClarification && value.kind !== "unknown" && !value.title) {
+      context.addIssue({ code: "custom", message: "Onaylanabilir taslak baÅŸlÄ±k iÃ§ermelidir." });
+    }
+  });
+
 const supabaseKeySchema = z.string().trim().min(1).max(4096);
 
 const positiveIntegerFromEnvironment = (minimum: number, maximum: number) =>
@@ -166,6 +252,8 @@ export const isIssuedAtWithinWindow = (
 
 export type AppRuntimeEnvironment = z.infer<typeof appRuntimeEnvironmentSchema>;
 export type BotRuntimeEnvironment = z.infer<typeof botRuntimeEnvironmentSchema>;
+export type TelegramBotEnvironment = z.infer<typeof telegramBotEnvironmentSchema>;
+export type AcademicTaskDraftInput = z.infer<typeof academicTaskDraftSchema>;
 export type SupabaseCliEnvironment = z.infer<typeof supabaseCliEnvironmentSchema>;
 export type SupabaseAdminEnvironment = z.infer<typeof supabaseAdminEnvironmentSchema>;
 export type SupabaseServerEnvironment = z.infer<typeof supabaseServerEnvironmentSchema>;
@@ -204,6 +292,11 @@ export const loadAutomationServerEnvironment = (
 export const loadBotEnvironment = (
   input: Record<string, string | undefined>,
 ): BotRuntimeEnvironment => validateEnvironment(botRuntimeEnvironmentSchema, input, "Telegram bot");
+
+export const loadTelegramBotEnvironment = (
+  input: Record<string, string | undefined>,
+): TelegramBotEnvironment =>
+  validateEnvironment(telegramBotEnvironmentSchema, input, "Telegram bot canlÄ± entegrasyonu");
 
 export const loadSupabaseCliEnvironment = (
   input: Record<string, string | undefined>,

@@ -1,5 +1,19 @@
 # Veritabanı
 
+## FAZ 5 Telegram ve AI tabloları
+
+| Tablo | Amaç | Browser erişimi |
+| --- | --- | --- |
+| `telegram_connections` | pending/active/revoked eşleştirme | authenticated yalnız kendi satırını okur |
+| `telegram_link_tokens` | süreli tek kullanımlık link hash'i | authenticated yalnız kendi satırını okur |
+| `telegram_updates` | update ID idempotency ve metadata | yok |
+| `telegram_pending_actions` | taslak, callback hash'leri ve entity sonucu | yok |
+| `ai_interactions` | raw içeriksiz model/schema/status metadata'sı | yok |
+
+Aktif user/Telegram user/private chat eşleşmeleri partial unique indekslerle korunur. Beş tablo için RLS ve FORCE RLS etkindir; grant'lar explicit verilir. Authenticated RPC'ler link issue, web confirm/reject/revoke; service-role RPC'ler claim, update register/complete, context, pending create ve callback resolve işlemleridir. Tüm `SECURITY DEFINER` fonksiyonlar boş `search_path` ve dar execute grant taşır.
+
+Assignment/exam yalnız `resolve_telegram_pending_action` içindeki satır kilitli transaction ile oluşturulur; assignment için `source_type=telegram`, `source_reference=telegram-update:{id}` kaydedilir.
+
 ## Genel görünüm
 
 FAZ 2 veri modeli Supabase PostgreSQL 17 üzerinde migration tabanlıdır. Kişisel zamanlar `timestamptz` olarak UTC saklanır; uygulama `Europe/Istanbul` varsayılanıyla gösterir. Saat dilimsiz haftalık program/sessiz saat alanları `time`, dönem aralıkları `date` kullanır.

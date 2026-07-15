@@ -1,5 +1,11 @@
 # Yerel Geliştirme
 
+## FAZ 5 anahtarsız entegrasyon testi
+
+İlk terminalde `MOCK_INTEGRATION_PORT=4010` ile `pnpm --filter @akademikzihin/telegram-bot mock:start` çalıştırın. İkinci terminalde geçici process secretları ve `TELEGRAM_API_BASE_URL=http://host.docker.internal:4010`, `OPENAI_API_BASE_URL=http://host.docker.internal:4010/v1` tanımlayın. Gerçek `.env` oluşturmayın.
+
+Sonra `pnpm n8n:import`, `pnpm n8n:activate`, `pnpm n8n:readiness`, `pnpm n8n:test:telegram` ve `pnpm n8n:check-drift` çalıştırılır. Canlı webhook için public HTTPS ve ayrı development botu gerekir.
+
 ## Amaç
 
 Bu belge FAZ 1 monoreposunu Windows PowerShell ve POSIX shell üzerinde kurma, çalıştırma ve doğrulama adımlarını açıklar.

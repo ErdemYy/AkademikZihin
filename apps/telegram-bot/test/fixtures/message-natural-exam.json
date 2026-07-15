@@ -1,0 +1,10 @@
+{
+  "update_id": 1005,
+  "message": {
+    "message_id": 105,
+    "from": { "id": 700000001, "is_bot": false, "first_name": "Test Kullanıcı A" },
+    "chat": { "id": 700000001, "type": "private" },
+    "date": 1784000004,
+    "text": "FIZ102 sınavı 20 Temmuz saat 10:00 B-204 salonunda"
+  }
+}

@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 const root = resolve(import.meta.dirname, "../..");
 const workflowDirectory = resolve(root, "n8n/workflows");
 const fixturePath = resolve(root, "n8n/tests/fixtures/WF-TEST-forced-error.json");
+const telegramFixtureDirectory = resolve(root, "apps/telegram-bot/test/fixtures");
 const runtimeDirectory = resolve(workflowDirectory, ".runtime");
 const runtimeWorkflowDirectory = resolve(runtimeDirectory, "workflows");
 const manifest = JSON.parse(readFileSync(resolve(workflowDirectory, "manifest.json"), "utf8"));
@@ -53,12 +54,15 @@ const validateWorkflow = (workflow, entry) => {
   for (const node of workflow.nodes) {
     assert(!forbiddenNodes.has(node.type), `${entry.file}: yasak node ${node.type}.`);
     if (node.type === "n8n-nodes-base.webhook") {
+      const telegramWebhook = String(node.parameters.path).includes("/telegram/");
       assert(
-        node.parameters.authentication === "jwtAuth",
+        node.parameters.authentication === (telegramWebhook ? "headerAuth" : "jwtAuth"),
         `${entry.file}: webhook JWT kullanmıyor.`,
       );
       assert(
-        node.credentials?.jwtAuth?.name === "AkademikZihin Webhook JWT",
+        telegramWebhook
+          ? node.credentials?.httpHeaderAuth?.name === "AkademikZihin Telegram Webhook Secret"
+          : node.credentials?.jwtAuth?.name === "AkademikZihin Webhook JWT",
         `${entry.file}: JWT credential referansı eksik.`,
       );
       assert(
@@ -133,9 +137,11 @@ const parseEnvironmentOutput = (output) =>
 
 const localSupabase = () => {
   if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const cleanEnvironmentValue = (value) =>
+      value.replace(/^[A-Z0-9_]+=/, "").replace(/^"|"$/g, "");
     return {
-      API_URL: process.env.SUPABASE_URL,
-      SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      API_URL: cleanEnvironmentValue(process.env.SUPABASE_URL).replace(/\/rest\/v1\/?$/, ""),
+      SERVICE_ROLE_KEY: cleanEnvironmentValue(process.env.SUPABASE_SERVICE_ROLE_KEY),
     };
   }
   const output = run("pnpm", ["exec", "supabase", "status", "-o", "env"], { capture: true });
@@ -215,13 +221,22 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
   requireRuntimeSecrets();
   const supabase = localSupabase();
   const runtimeSupabaseUrl = process.env.N8N_SUPABASE_URL ?? "http://host.docker.internal:54321";
+  const runtimeTelegramUrl = process.env.TELEGRAM_API_BASE_URL ?? "https://api.telegram.org";
+  const runtimeOpenAiUrl = process.env.OPENAI_API_BASE_URL ?? "https://api.openai.com/v1";
   rmSync(runtimeDirectory, { force: true, recursive: true });
   mkdirSync(runtimeWorkflowDirectory, { recursive: true });
   for (const entry of manifest.workflows) {
     const source = readFileSync(resolve(workflowDirectory, entry.file), "utf8");
     writeFileSync(
       resolve(runtimeWorkflowDirectory, entry.file),
-      source.replaceAll("__N8N_SUPABASE_URL__", runtimeSupabaseUrl),
+      source
+        .replaceAll("__N8N_SUPABASE_URL__", runtimeSupabaseUrl)
+        .replaceAll("__TELEGRAM_API_BASE_URL__", runtimeTelegramUrl)
+        .replaceAll("__OPENAI_API_BASE_URL__", runtimeOpenAiUrl)
+        .replaceAll(
+          "__OPENAI_MODEL_TASK_PARSER__",
+          process.env.OPENAI_MODEL_TASK_PARSER ?? "mock-structured-parser",
+        ),
       { encoding: "utf8", mode: 0o600 },
     );
   }
@@ -251,6 +266,34 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
           id: "akademikzihin-local-supabase",
           name: "AkademikZihin Local Supabase",
           type: "supabaseApi",
+        },
+        {
+          data: {
+            name: "X-Telegram-Bot-Api-Secret-Token",
+            value: process.env.TELEGRAM_WEBHOOK_SECRET ?? randomBytes(24).toString("base64url"),
+          },
+          id: "akademikzihin-telegram-webhook-secret",
+          name: "AkademikZihin Telegram Webhook Secret",
+          type: "httpHeaderAuth",
+        },
+        {
+          data: {
+            accessToken:
+              process.env.TELEGRAM_BOT_TOKEN ?? "123456789:abcdefghijklmnopqrstuvwxyz_ABC",
+            baseUrl: runtimeTelegramUrl,
+          },
+          id: "akademikzihin-telegram-bot",
+          name: "AkademikZihin Telegram Bot",
+          type: "telegramApi",
+        },
+        {
+          data: {
+            apiKey: process.env.OPENAI_API_KEY ?? `test-${randomBytes(24).toString("base64url")}`,
+            url: runtimeOpenAiUrl,
+          },
+          id: "akademikzihin-openai-parser",
+          name: "AkademikZihin OpenAI Parser",
+          type: "openAiApi",
         },
       ],
       null,
@@ -285,8 +328,15 @@ const importWorkflows = async ({ includeFixture = false } = {}) => {
 };
 
 const activate = async () => {
-  n8nCli(["publish:workflow", "--id=akademikzihin-wf12"]);
-  n8nCli(["publish:workflow", "--id=akademikzihin-wf00"]);
+  for (const id of [
+    "akademikzihin-wf12",
+    "akademikzihin-wf06",
+    "akademikzihin-wf07",
+    "akademikzihin-wf08",
+    "akademikzihin-wf00",
+    "akademikzihin-wf05",
+  ])
+    n8nCli(["publish:workflow", `--id=${id}`]);
   compose(["restart", "n8n"]);
   await health();
   await waitForProductionWebhook();
@@ -294,7 +344,15 @@ const activate = async () => {
 };
 
 const deactivate = async () => {
-  for (const id of ["akademikzihin-wf00", "akademikzihin-wf12", "akademikzihin-wftest"]) {
+  for (const id of [
+    "akademikzihin-wf00",
+    "akademikzihin-wf05",
+    "akademikzihin-wf06",
+    "akademikzihin-wf07",
+    "akademikzihin-wf08",
+    "akademikzihin-wf12",
+    "akademikzihin-wftest",
+  ]) {
     try {
       n8nCli(["unpublish:workflow", `--id=${id}`], { capture: true });
     } catch {}
@@ -575,6 +633,9 @@ const normalizeWorkflow = (
   workflow,
   runtimeSupabaseUrl = process.env.N8N_SUPABASE_URL ?? "http://host.docker.internal:54321",
 ) => {
+  const runtimeTelegramUrl = process.env.TELEGRAM_API_BASE_URL ?? "https://api.telegram.org";
+  const runtimeOpenAiUrl = process.env.OPENAI_API_BASE_URL ?? "https://api.openai.com/v1";
+  const runtimeModel = process.env.OPENAI_MODEL_TASK_PARSER ?? "mock-structured-parser";
   const copy = structuredClone(Array.isArray(workflow) ? workflow[0] : workflow);
   for (const key of [
     "createdAt",
@@ -588,6 +649,9 @@ const normalizeWorkflow = (
     "activeVersionId",
     "isArchived",
     "scopes",
+    "nodeGroups",
+    "sourceWorkflowId",
+    "versionMetadata",
   ])
     delete copy[key];
   copy.active = false;
@@ -595,10 +659,28 @@ const normalizeWorkflow = (
   copy.tags = [];
   for (const node of copy.nodes ?? []) {
     if (typeof node.parameters?.url === "string")
-      node.parameters.url = node.parameters.url.replace(runtimeSupabaseUrl, "__N8N_SUPABASE_URL__");
+      node.parameters.url = node.parameters.url
+        .replace(runtimeSupabaseUrl, "__N8N_SUPABASE_URL__")
+        .replace(runtimeOpenAiUrl, "__OPENAI_API_BASE_URL__")
+        .replace(runtimeTelegramUrl, "__TELEGRAM_API_BASE_URL__");
+    const serializedParameters = JSON.stringify(node.parameters ?? {});
+    if (serializedParameters.includes(runtimeModel))
+      node.parameters = JSON.parse(
+        serializedParameters.replaceAll(runtimeModel, "__OPENAI_MODEL_TASK_PARSER__"),
+      );
   }
   copy.nodes?.sort((left, right) => left.id.localeCompare(right.id));
-  return copy;
+  const canonicalizeKeys = (value) =>
+    Array.isArray(value)
+      ? value.map(canonicalizeKeys)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort((left, right) => left.localeCompare(right))
+              .map((key) => [key, canonicalizeKeys(value[key])]),
+          )
+        : value;
+  return canonicalizeKeys(copy);
 };
 
 const exportOne = (entry) => {
@@ -644,10 +726,22 @@ const exportWorkflows = () => {
 const readiness = async () => {
   await health();
   await waitForProductionWebhook();
+  await waitForProductionWebhook("akademikzihin/v1/telegram/update");
   const active = n8nCli(["list:workflow", "--active=true"], { capture: true });
   assert(active.includes("akademikzihin-wf00"), "WF-00 aktif değil.");
   assert(active.includes("akademikzihin-wf12"), "WF-12 aktif değil.");
-  const exported = normalizeWorkflow(exportOne(manifest.workflows[0]));
+  for (const id of [
+    "akademikzihin-wf05",
+    "akademikzihin-wf06",
+    "akademikzihin-wf07",
+    "akademikzihin-wf08",
+  ])
+    assert(active.includes(id), `${id} aktif değil.`);
+  const wf00Entry = manifest.workflows.find((entry) => entry.code === "WF-00");
+  const wf05Entry = manifest.workflows.find((entry) => entry.code === "WF-05");
+  assert(wf00Entry && wf05Entry, "WF-00 veya WF-05 manifest girdisi eksik.");
+  const exported = normalizeWorkflow(exportOne(wf00Entry));
+  const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
   cleanupRuntime();
   assert(exported.settings?.errorWorkflow === "akademikzihin-wf12", "WF-12 bağlantısı yok.");
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
@@ -659,8 +753,251 @@ const readiness = async () => {
     webhook?.parameters?.path === "akademikzihin/v1/integration/ping",
     "Production webhook path readiness başarısız.",
   );
+  const telegramWebhook = telegramExported.nodes.find(
+    (node) => node.type === "n8n-nodes-base.webhook",
+  );
+  assert(
+    telegramWebhook?.parameters?.authentication === "headerAuth" &&
+      telegramWebhook?.parameters?.path === "akademikzihin/v1/telegram/update",
+    "WF-05 Telegram webhook secret readiness başarısız.",
+  );
   console.log(
     "n8n readiness başarılı: health, WF-00 active, production webhook, JWT/Supabase refs ve WF-12 bağlantısı.",
+  );
+};
+
+const telegramFixtureTest = async () => {
+  await health();
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  assert(secret && secret.length >= 16, "TELEGRAM_WEBHOOK_SECRET fixture testi için gerekli.");
+  const baseUrl = process.env.N8N_INTERNAL_BASE_URL ?? "http://127.0.0.1:5678";
+  const url = `${baseUrl}/webhook/akademikzihin/v1/telegram/update`;
+  const fixture = JSON.parse(
+    readFileSync(resolve(telegramFixtureDirectory, "message-group-ignored.json"), "utf8"),
+  );
+  const unauthorized = await fetch(url, {
+    body: JSON.stringify(fixture),
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Bot-Api-Secret-Token": "invalid-fixture-secret",
+    },
+    method: "POST",
+  });
+  assert([401, 403].includes(unauthorized.status), "Sahte Telegram webhook secret reddedilmedi.");
+  for (const payload of [fixture, fixture]) {
+    const response = await fetch(url, {
+      body: JSON.stringify(payload),
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": secret,
+      },
+      method: "POST",
+    });
+    assert(response.ok, `Telegram fixture webhook ${response.status} döndürdü.`);
+  }
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 750));
+  const supabase = localSupabase();
+  const rows = await fetch(
+    `${supabase.API_URL}/rest/v1/telegram_updates?update_id=eq.${fixture.update_id}&select=update_id`,
+    {
+      headers: {
+        apikey: supabase.SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${supabase.SERVICE_ROLE_KEY}`,
+      },
+    },
+  ).then((response) => response.json());
+  assert(Array.isArray(rows) && rows.length === 1, "Duplicate Telegram update tekilleştirilmedi.");
+  const authHeaders = {
+    apikey: supabase.SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${supabase.SERVICE_ROLE_KEY}`,
+    "Content-Type": "application/json",
+  };
+  const fetchJson = async (target, options = {}) => {
+    const response = await fetch(target, options);
+    const body = await response.json().catch(() => null);
+    assert(response.ok, `Fixture API çağrısı başarısız (${response.status}).`);
+    return body;
+  };
+  const waitUntil = async (read, description) => {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      const value = await read();
+      if (value) return value;
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 250));
+    }
+    throw new Error(`${description} zamanında oluşmadı.`);
+  };
+  const postUpdate = async (payload) => {
+    const response = await fetch(url, {
+      body: JSON.stringify(payload),
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": secret,
+      },
+      method: "POST",
+    });
+    assert(response.ok, `Telegram update ${payload.update_id} kabul edilmedi.`);
+  };
+
+  const email = `telegram-fixture-${randomUUID()}@example.test`;
+  const password = `Az!${randomBytes(18).toString("base64url")}9`;
+  const createdUser = await fetchJson(`${supabase.API_URL}/auth/v1/admin/users`, {
+    body: JSON.stringify({ email, email_confirm: true, password }),
+    headers: authHeaders,
+    method: "POST",
+  });
+  const userId = createdUser.id;
+  assert(userId, "Fixture auth kullanıcısı oluşturulamadı.");
+  try {
+    const session = await fetchJson(`${supabase.API_URL}/auth/v1/token?grant_type=password`, {
+      body: JSON.stringify({ email, password }),
+      headers: { apikey: supabase.SERVICE_ROLE_KEY, "Content-Type": "application/json" },
+      method: "POST",
+    });
+    const userHeaders = {
+      apikey: supabase.SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+    };
+    const courseId = randomUUID();
+    await fetchJson(`${supabase.API_URL}/rest/v1/courses`, {
+      body: JSON.stringify([
+        { code: "MAT101", id: courseId, name: "Matematik I", user_id: userId },
+        { code: "FIZ102", id: randomUUID(), name: "Fizik II", user_id: userId },
+      ]),
+      headers: authHeaders,
+      method: "POST",
+    });
+
+    const linkToken = randomBytes(24).toString("base64url");
+    await fetchJson(`${supabase.API_URL}/rest/v1/rpc/issue_telegram_link_token`, {
+      body: JSON.stringify({
+        p_expires_at: new Date(Date.now() + 10 * 60 * 1_000).toISOString(),
+        p_token_hash: createHash("sha256").update(linkToken).digest("hex"),
+      }),
+      headers: userHeaders,
+      method: "POST",
+    });
+    const startFixture = JSON.parse(
+      readFileSync(resolve(telegramFixtureDirectory, "message-start-link-token.json"), "utf8"),
+    );
+    startFixture.update_id = Number(`${Date.now()}`.slice(-9));
+    startFixture.message.text = `/start ${linkToken}`;
+    await postUpdate(startFixture);
+    await waitUntil(async () => {
+      const result = await fetchJson(
+        `${supabase.API_URL}/rest/v1/telegram_connections?user_id=eq.${userId}&status=eq.pending&select=id`,
+        { headers: authHeaders },
+      );
+      return result[0];
+    }, "Pending Telegram bağlantısı");
+    await fetchJson(`${supabase.API_URL}/rest/v1/rpc/confirm_telegram_connection`, {
+      body: "{}",
+      headers: userHeaders,
+      method: "POST",
+    });
+
+    const mockBaseUrl = process.env.MOCK_INTEGRATION_BASE_URL ?? "http://127.0.0.1:4010";
+    await fetchJson(`${mockBaseUrl}/__reset`);
+    const assignmentFixture = JSON.parse(
+      readFileSync(resolve(telegramFixtureDirectory, "message-natural-assignment.json"), "utf8"),
+    );
+    assignmentFixture.update_id = startFixture.update_id + 1;
+    await postUpdate(assignmentFixture);
+    const confirmData = await waitUntil(async () => {
+      const recorded = await fetchJson(`${mockBaseUrl}/__requests`);
+      const match = JSON.stringify(recorded).match(/az1:confirm:([A-Za-z0-9_-]{16,43})/);
+      return match?.[1] ?? null;
+    }, "Assignment ön izleme callback'i");
+    const callbackFixture = JSON.parse(
+      readFileSync(resolve(telegramFixtureDirectory, "callback-confirm.json"), "utf8"),
+    );
+    callbackFixture.update_id = assignmentFixture.update_id + 1;
+    callbackFixture.callback_query.data = `az1:confirm:${confirmData}`;
+    await postUpdate(callbackFixture);
+    let confirmedAssignment;
+    try {
+      confirmedAssignment = await waitUntil(async () => {
+        const result = await fetchJson(
+          `${supabase.API_URL}/rest/v1/telegram_pending_actions?user_id=eq.${userId}&select=action_type,status,created_entity_id`,
+          { headers: authHeaders },
+        );
+        return (
+          result.find((item) => item.action_type === "assignment" && item.status === "confirmed")
+            ?.created_entity_id ?? null
+        );
+      }, "Confirmed assignment action");
+    } catch (error) {
+      const actions = await fetchJson(
+        `${supabase.API_URL}/rest/v1/telegram_pending_actions?user_id=eq.${userId}&select=action_type,status`,
+        { headers: authHeaders },
+      );
+      throw new Error(
+        `Assignment confirm beklenirken action durumları: ${actions.map((item) => `${item.action_type}:${item.status}`).join(",") || "none"}.`,
+        { cause: error },
+      );
+    }
+    const createdAssignments = await fetchJson(
+      `${supabase.API_URL}/rest/v1/assignments?id=eq.${confirmedAssignment}&select=id,user_id,source_type`,
+      { headers: authHeaders },
+    );
+    assert(
+      createdAssignments.length === 1 &&
+        createdAssignments[0].user_id === userId &&
+        createdAssignments[0].source_type === "telegram",
+      "Confirmed action doğru Telegram assignment kaydını üretmedi.",
+    );
+    callbackFixture.update_id += 1;
+    callbackFixture.callback_query.id = `duplicate-${callbackFixture.callback_query.id}`;
+    await postUpdate(callbackFixture);
+
+    await fetchJson(`${mockBaseUrl}/__reset`);
+    const examFixture = JSON.parse(
+      readFileSync(resolve(telegramFixtureDirectory, "message-natural-exam.json"), "utf8"),
+    );
+    examFixture.update_id = callbackFixture.update_id + 1;
+    examFixture.message.text = "MAT101 sinav 20 Temmuz saat 10:00 B-204";
+    await postUpdate(examFixture);
+    const examConfirmData = await waitUntil(async () => {
+      const recorded = await fetchJson(`${mockBaseUrl}/__requests`);
+      const match = JSON.stringify(recorded).match(/az1:confirm:([A-Za-z0-9_-]{16,43})/);
+      return match?.[1] ?? null;
+    }, "Exam ön izleme callback'i");
+    callbackFixture.update_id = examFixture.update_id + 1;
+    callbackFixture.callback_query.id = "fixture-exam-confirm-query";
+    callbackFixture.callback_query.data = `az1:confirm:${examConfirmData}`;
+    await postUpdate(callbackFixture);
+    const confirmedExam = await waitUntil(async () => {
+      const result = await fetchJson(
+        `${supabase.API_URL}/rest/v1/telegram_pending_actions?user_id=eq.${userId}&select=action_type,status,created_entity_id`,
+        { headers: authHeaders },
+      );
+      return (
+        result.find((item) => item.action_type === "exam" && item.status === "confirmed")
+          ?.created_entity_id ?? null
+      );
+    }, "Confirmed exam action");
+    const createdExams = await fetchJson(
+      `${supabase.API_URL}/rest/v1/exams?id=eq.${confirmedExam}&select=id,user_id`,
+      { headers: authHeaders },
+    );
+    assert(
+      createdExams.length === 1 && createdExams[0].user_id === userId,
+      "Confirmed action doğru exam kaydını üretmedi.",
+    );
+
+    const assignmentRows = await fetchJson(
+      `${supabase.API_URL}/rest/v1/assignments?user_id=eq.${userId}&select=id`,
+      { headers: authHeaders },
+    );
+    assert(assignmentRows.length === 1, "Duplicate callback çift assignment oluşturdu.");
+  } finally {
+    await fetch(`${supabase.API_URL}/auth/v1/admin/users/${userId}`, {
+      headers: authHeaders,
+      method: "DELETE",
+    });
+  }
+  console.log(
+    "Telegram fixture testi başarılı: link, webhook secret, private chat, duplicate, assignment, exam ve callback idempotency.",
   );
 };
 
@@ -686,6 +1023,9 @@ try {
       break;
     case "test-error":
       await errorWorkflowTest();
+      break;
+    case "test-telegram":
+      await telegramFixtureTest();
       break;
     case "check-drift":
       drift();

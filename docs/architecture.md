@@ -1,5 +1,17 @@
 # Sistem Mimarisi
 
+## FAZ 5 Telegram görev akışı
+
+```text
+Web oturumu → süreli link hash RPC → t.me deep link
+Private /start → WF-05 secret + idempotency → WF-07 claim → pending connection
+Web açık onayı → active connection
+Doğal dil → WF-06 strict AI draft → deterministic validation → preview
+Callback → WF-08 → atomic assignment/exam insert
+```
+
+Telegram delivery ve AI provider sınırları n8n credential store arkasındadır. `apps/telegram-bot` yalnız typed API/kurulum araçları ve mock test sunar; normal runtime DB yazmaz. Model çıktısı komut değildir ve doğrudan mutation yapamaz.
+
 ## Amaç
 
 Bu belge AkademikZihin'in bileşen sınırlarını ve veri akışını özetler. Ayrıntılı kapsam ve fazlama için kökteki [`PROJECT_PLAN.md`](../PROJECT_PLAN.md) ana kaynaktır.

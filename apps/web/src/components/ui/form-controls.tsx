@@ -58,14 +58,16 @@ export const SelectInput = (props: ComponentProps<"select">) => <select {...prop
 
 export function SubmitButton({
   children,
+  disabled = false,
   pendingLabel = "Kaydediliyor…",
 }: {
   readonly children: ReactNode;
+  readonly disabled?: boolean;
   readonly pendingLabel?: string;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button className="button" disabled={pending} type="submit">
+    <button className="button" disabled={disabled || pending} type="submit">
       {pending ? pendingLabel : children}
     </button>
   );

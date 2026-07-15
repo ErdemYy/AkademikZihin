@@ -1,0 +1,121 @@
+{
+  "id": "akademikzihin-wf08",
+  "name": "WF-08 — Telegram Confirmation Handler",
+  "description": "Validates callback tokens and atomically confirms or rejects pending actions.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "wf08-trigger",
+      "name": "Workflow Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [-680, 0],
+      "parameters": { "inputSource": "passthrough" }
+    },
+    {
+      "id": "wf08-parse",
+      "name": "Callback Doğrula",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-460, 0],
+      "parameters": {
+        "jsCode": "const match=String($json.callbackData??'').match(/^az1:(confirm|reject):([A-Za-z0-9_-]{16,43})$/); if(!match) throw new Error('TELEGRAM_CALLBACK_INVALID'); return [{json:{...$json,decision:match[1],callbackToken:match[2]}}];"
+      }
+    },
+    {
+      "id": "wf08-resolve",
+      "name": "Pending Action Atomik Çöz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [-220, 0],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "method": "POST",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/resolve_telegram_pending_action",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_callback_token: $json.callbackToken, p_telegram_user_id: $json.telegramUserId, p_telegram_chat_id: $json.telegramChatId, p_decision: $json.decision } }}",
+        "options": {}
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      }
+    },
+    {
+      "id": "wf08-format",
+      "name": "Callback Sonucunu Formatla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [20, 0],
+      "parameters": {
+        "jsCode": "const source=$('Callback Doğrula').first().json; const r=$json; const label=r.status==='confirmed'?(r.duplicate?'Bu kayıt daha önce onaylandı.':'✅ Kayıt oluşturuldu.'):r.status==='rejected'?(r.duplicate?'Bu işlem daha önce reddedildi.':'❌ İşlem reddedildi.'):'⌛ Bu onayın süresi doldu.'; return [{json:{callbackQueryId:source.callbackQueryId,chatId:source.telegramChatId,messageId:source.messageId,text:label}}];"
+      }
+    },
+    {
+      "id": "wf08-answer",
+      "name": "Callback Query Cevapla",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [260, 0],
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $json.callbackQueryId }}",
+        "additionalFields": { "text": "={{ $json.text }}" }
+      },
+      "credentials": {
+        "telegramApi": { "id": "akademikzihin-telegram-bot", "name": "AkademikZihin Telegram Bot" }
+      }
+    },
+    {
+      "id": "wf08-edit",
+      "name": "Ön İzleme Mesajını Güncelle",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [500, 0],
+      "parameters": {
+        "resource": "message",
+        "operation": "editMessageText",
+        "chatId": "={{ $('Callback Sonucunu Formatla').first().json.chatId }}",
+        "messageId": "={{ $('Callback Sonucunu Formatla').first().json.messageId }}",
+        "text": "={{ $('Callback Sonucunu Formatla').first().json.text }}",
+        "additionalFields": { "appendAttribution": false, "parse_mode": "HTML" }
+      },
+      "credentials": {
+        "telegramApi": { "id": "akademikzihin-telegram-bot", "name": "AkademikZihin Telegram Bot" }
+      }
+    }
+  ],
+  "connections": {
+    "Workflow Input": { "main": [[{ "node": "Callback Doğrula", "type": "main", "index": 0 }]] },
+    "Callback Doğrula": {
+      "main": [[{ "node": "Pending Action Atomik Çöz", "type": "main", "index": 0 }]]
+    },
+    "Pending Action Atomik Çöz": {
+      "main": [[{ "node": "Callback Sonucunu Formatla", "type": "main", "index": 0 }]]
+    },
+    "Callback Sonucunu Formatla": {
+      "main": [[{ "node": "Callback Query Cevapla", "type": "main", "index": 0 }]]
+    },
+    "Callback Query Cevapla": {
+      "main": [[{ "node": "Ön İzleme Mesajını Güncelle", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "akademikzihin-wf12",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "staticData": null,
+  "meta": { "templateCredsSetupCompleted": true },
+  "pinData": {},
+  "versionId": "80000000-0000-4000-8000-000000000008",
+  "tags": []
+}

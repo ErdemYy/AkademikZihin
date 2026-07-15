@@ -42,6 +42,7 @@
     "n8n:readiness": "node infrastructure/scripts/n8n.mjs readiness",
     "n8n:test": "node infrastructure/scripts/n8n.mjs test",
     "n8n:test:error": "node infrastructure/scripts/n8n.mjs test-error",
+    "n8n:test:telegram": "node infrastructure/scripts/n8n.mjs test-telegram",
     "n8n:validate": "node infrastructure/scripts/n8n.mjs validate",
     "test": "pnpm test:node && pnpm test:mobile",
     "test:mobile": "cd apps/mobile && flutter test",

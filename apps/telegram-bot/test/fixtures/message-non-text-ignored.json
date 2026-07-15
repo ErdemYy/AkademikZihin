@@ -1,0 +1,12 @@
+{
+  "update_id": 1007,
+  "message": {
+    "message_id": 107,
+    "from": { "id": 700000001, "is_bot": false, "first_name": "Test Kullanıcı A" },
+    "chat": { "id": 700000001, "type": "private" },
+    "date": 1784000006,
+    "photo": [
+      { "file_id": "fixture-file", "file_unique_id": "fixture-unique", "width": 64, "height": 64 }
+    ]
+  }
+}

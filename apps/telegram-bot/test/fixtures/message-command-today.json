@@ -1,0 +1,10 @@
+{
+  "update_id": 1003,
+  "message": {
+    "message_id": 103,
+    "from": { "id": 700000001, "is_bot": false, "first_name": "Test Kullanıcı A" },
+    "chat": { "id": 700000001, "type": "private" },
+    "date": 1784000002,
+    "text": "/bugun"
+  }
+}
