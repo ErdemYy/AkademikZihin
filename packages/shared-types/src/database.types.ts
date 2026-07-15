@@ -1034,6 +1034,224 @@ export type Database = {
         }
         Relationships: []
       }
+      document_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          content_hash: string
+          created_at: string
+          document_id: string
+          id: string
+          page_end: number
+          page_start: number
+          token_estimate: number
+          user_id: string
+        }
+        Insert: {
+          chunk_index: number
+          content: string
+          content_hash: string
+          created_at?: string
+          document_id: string
+          id?: string
+          page_end: number
+          page_start: number
+          token_estimate: number
+          user_id: string
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          content_hash?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          page_end?: number
+          page_start?: number
+          token_estimate?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_chunks_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      document_pages: {
+        Row: {
+          char_count: number
+          content: string
+          created_at: string
+          document_id: string
+          extraction_method: string
+          id: string
+          page_number: number
+          user_id: string
+        }
+        Insert: {
+          char_count: number
+          content: string
+          created_at?: string
+          document_id: string
+          extraction_method: string
+          id?: string
+          page_number: number
+          user_id: string
+        }
+        Update: {
+          char_count?: number
+          content?: string
+          created_at?: string
+          document_id?: string
+          extraction_method?: string
+          id?: string
+          page_number?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_pages_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      document_processing_jobs: {
+        Row: {
+          attempt_count: number
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          document_id: string
+          error_code: string | null
+          id: string
+          idempotency_key: string
+          job_type: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          document_id: string
+          error_code?: string | null
+          id?: string
+          idempotency_key: string
+          job_type?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          document_id?: string
+          error_code?: string | null
+          id?: string
+          idempotency_key?: string
+          job_type?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_jobs_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          byte_size: number
+          course_id: string | null
+          created_at: string
+          error_code: string | null
+          file_extension: string
+          id: string
+          metadata: Json
+          mime_type: string
+          original_filename: string
+          page_count: number | null
+          processed_at: string | null
+          sha256: string
+          status: string
+          storage_bucket: string
+          storage_path: string
+          title: string
+          updated_at: string
+          uploaded_at: string
+          user_id: string
+        }
+        Insert: {
+          byte_size: number
+          course_id?: string | null
+          created_at?: string
+          error_code?: string | null
+          file_extension: string
+          id?: string
+          metadata?: Json
+          mime_type: string
+          original_filename: string
+          page_count?: number | null
+          processed_at?: string | null
+          sha256: string
+          status?: string
+          storage_bucket?: string
+          storage_path: string
+          title: string
+          updated_at?: string
+          uploaded_at?: string
+          user_id: string
+        }
+        Update: {
+          byte_size?: number
+          course_id?: string | null
+          created_at?: string
+          error_code?: string | null
+          file_extension?: string
+          id?: string
+          metadata?: Json
+          mime_type?: string
+          original_filename?: string
+          page_count?: number | null
+          processed_at?: string | null
+          sha256?: string
+          status?: string
+          storage_bucket?: string
+          storage_path?: string
+          title?: string
+          updated_at?: string
+          uploaded_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       exams: {
         Row: {
           calendar_event_id: string | null
@@ -2774,6 +2992,7 @@ export type Database = {
         }
         Returns: Json
       }
+      delete_own_document: { Args: { p_document_id: string }; Returns: boolean }
       fail_automation_request: {
         Args: {
           p_error_code: string
@@ -2967,6 +3186,46 @@ export type Database = {
         }
         Returns: Json
       }
+      register_own_document: {
+        Args: {
+          p_course_id: string
+          p_extension: string
+          p_filename: string
+          p_id: string
+          p_mime: string
+          p_path: string
+          p_sha256: string
+          p_size: number
+          p_title: string
+        }
+        Returns: {
+          byte_size: number
+          course_id: string | null
+          created_at: string
+          error_code: string | null
+          file_extension: string
+          id: string
+          metadata: Json
+          mime_type: string
+          original_filename: string
+          page_count: number | null
+          processed_at: string | null
+          sha256: string
+          status: string
+          storage_bucket: string
+          storage_path: string
+          title: string
+          updated_at: string
+          uploaded_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       register_telegram_update: {
         Args: {
           p_content_hash?: string
@@ -3048,6 +3307,7 @@ export type Database = {
         Returns: string
       }
       retry_calendar_sync_job: { Args: { p_job_id: string }; Returns: boolean }
+      retry_own_document: { Args: { p_document_id: string }; Returns: boolean }
       revoke_google_calendar_connection: {
         Args: { p_connection_id: string }
         Returns: boolean

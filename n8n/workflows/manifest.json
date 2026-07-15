@@ -4,6 +4,15 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-05B",
+      "file": "WF-05B-document-processing.json",
+      "id": "akademikzihin-wf05b",
+      "name": "WF-05B — Document Processing",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-07A",
       "file": "WF-07A-attendance-risk-alert.json",
       "id": "akademikzihin-wf07a",

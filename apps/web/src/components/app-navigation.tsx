@@ -13,6 +13,7 @@ const items = [
   ["/study-session", "Odak"],
   ["/grades", "Notlar"],
   ["/attendance", "Devam"],
+  ["/documents", "Belgeler"],
   ["/settings", "Ayarlar"],
 ] as const;
 

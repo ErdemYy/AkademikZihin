@@ -201,6 +201,33 @@ class AttendanceOverviewPage extends StatelessWidget {
   );
 }
 
+class DocumentsPage extends StatelessWidget {
+  const DocumentsPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  Widget build(BuildContext context) => PageBody(
+    controller: controller,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Belge kitaplığı',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const Text('Özel depolama, güvenli işlem durumu ve sayfa bilgileri.'),
+        for (final item in controller.rows('documents'))
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(item['title'] as String? ?? 'Belge'),
+            subtitle: Text(
+              '${item['status']} · ${item['page_count'] ?? '—'} sayfa',
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, required this.controller});
   final AppController controller;

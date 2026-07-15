@@ -17,6 +17,7 @@ class AppShell extends StatelessWidget {
     AppSection.focus: 'Odak oturumu',
     AppSection.grades: 'Notlar',
     AppSection.attendance: 'Devam',
+    AppSection.documents: 'Belgeler',
     AppSection.notifications: 'Bildirimler',
     AppSection.settings: 'Ayarlar',
   };
@@ -111,6 +112,7 @@ class AppShell extends StatelessWidget {
     AppSection.focus => FocusSessionPage(controller: controller),
     AppSection.grades => GradeOverviewPage(controller: controller),
     AppSection.attendance => AttendanceOverviewPage(controller: controller),
+    AppSection.documents => DocumentsPage(controller: controller),
     AppSection.notifications => NotificationsPage(controller: controller),
     AppSection.settings => SettingsPage(controller: controller),
   };
@@ -125,6 +127,7 @@ class AppShell extends StatelessWidget {
     AppSection.focus => Icons.timer_outlined,
     AppSection.grades => Icons.grade_outlined,
     AppSection.attendance => Icons.fact_check_outlined,
+    AppSection.documents => Icons.description_outlined,
     AppSection.notifications => Icons.notifications_outlined,
     AppSection.settings => Icons.settings_outlined,
   };

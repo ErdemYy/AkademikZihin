@@ -1,0 +1,20 @@
+begin; create extension if not exists pgtap with schema extensions; select plan(19);
+insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,confirmation_token,email_change,email_change_token_new,recovery_token)
+values('00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000121','authenticated','authenticated','docs@example.test','',now(),'{}','{}',now(),now(),'','','','');
+select has_table('public','documents','documents'); select has_table('public','document_pages','pages'); select has_table('public','document_chunks','chunks'); select has_table('public','document_processing_jobs','jobs');
+select is((select public from storage.buckets where id='academic-documents'),false,'bucket private');
+select is((select file_size_limit from storage.buckets where id='academic-documents'),26214400::bigint,'25 MB limit');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.documents'::regclass),'document RLS');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.document_chunks'::regclass),'chunk RLS');
+set local role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000121',true);
+select lives_ok($$select public.register_own_document('12000000-0000-0000-0000-000000000121',null,'Ders notu','notes.pdf','00000000-0000-0000-0000-000000000121/12000000-0000-0000-0000-000000000121/notes.pdf','application/pdf','pdf',1024,repeat('a',64))$$,'registers safe document');
+select throws_ok($$select public.register_own_document(gen_random_uuid(),null,'Kötü','evil.js','00000000-0000-0000-0000-000000000121/x/evil.js','text/plain','txt',10,repeat('b',64))$$,'INVALID_DOCUMENT_PATH','rejects unsafe path first');
+reset role;
+select is((select status from public.documents),'queued','queued'); select is((select count(*) from public.document_processing_jobs),1::bigint,'one job');
+insert into public.document_pages(document_id,user_id,page_number,content,char_count,extraction_method) values('12000000-0000-0000-0000-000000000121','00000000-0000-0000-0000-000000000121',1,'metin',5,'pdf_text');
+insert into public.document_chunks(document_id,user_id,page_start,page_end,chunk_index,content,token_estimate,content_hash) values('12000000-0000-0000-0000-000000000121','00000000-0000-0000-0000-000000000121',1,1,0,'metin',2,repeat('c',64));
+select is((select char_count from public.document_pages),5,'page count'); select is((select token_estimate from public.document_chunks),2,'chunk tokens');
+select throws_ok($$insert into public.documents(user_id,title,original_filename,storage_path,mime_type,file_extension,byte_size,sha256) values('00000000-0000-0000-0000-000000000121','big','big.pdf','x','application/pdf','pdf',26214401,repeat('d',64))$$,'23514',null,'size rejected');
+set local role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000121',true); select ok(public.delete_own_document('12000000-0000-0000-0000-000000000121'),'controlled delete'); reset role;
+select is((select count(*) from public.documents),0::bigint,'document gone'); select is((select count(*) from public.document_pages),0::bigint,'pages cascade'); select is((select count(*) from public.document_chunks),0::bigint,'chunks cascade');
+select * from finish(); rollback;

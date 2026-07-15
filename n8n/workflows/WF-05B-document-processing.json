@@ -1,0 +1,62 @@
+{
+  "active": false,
+  "connections": {
+    "Her Dakika": { "main": [[{ "index": 0, "node": "Bekleyen Belge İşleri", "type": "main" }]] },
+    "Bekleyen Belge İşleri": {
+      "main": [[{ "index": 0, "node": "Mock İşlem Sözleşmesi", "type": "main" }]]
+    }
+  },
+  "description": "Belge çıkarma kuyruğunu küçük partiler halinde alır; canlı parser yoksa mock sözleşmesini kullanır.",
+  "id": "akademikzihin-wf05b",
+  "name": "WF-05B — Document Processing",
+  "nodes": [
+    {
+      "id": "wf05b-schedule",
+      "name": "Her Dakika",
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf05b-jobs",
+      "name": "Bekleyen Belge İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/document_processing_jobs?select=id,document_id,user_id,job_type,status&status=eq.pending&order=created_at.asc&limit=10"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf05b-contract",
+      "name": "Mock İşlem Sözleşmesi",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => ({json: {...json, provider_mode: 'mock', max_bytes: 26214400, max_pages: 500, raw_content_logged: false}}));"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

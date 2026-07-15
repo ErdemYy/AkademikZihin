@@ -40,6 +40,7 @@ class DemoAcademicRepository implements AcademicRepository {
     'studySessions': <Map<String, dynamic>>[],
     'gradeComponents': <Map<String, dynamic>>[],
     'attendanceSummaries': <Map<String, dynamic>>[],
+    'documents': <Map<String, dynamic>>[],
     'courses': [
       {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
     ],
