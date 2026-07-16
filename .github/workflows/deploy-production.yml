@@ -1,0 +1,101 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DEPLOY to confirm the production deployment"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/akademikzihin-web
+
+jobs:
+  validate:
+    name: Test and production configuration validation
+    if: inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check:node
+      - run: pnpm lint:node
+      - run: pnpm typecheck
+      - run: pnpm test:node
+      - run: ./infrastructure/production/scripts/validate.sh
+
+  image:
+    name: Build and push immutable web image
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      reference: ${{ steps.reference.outputs.value }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: GHCR login
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build image
+        run: |
+          docker build \
+            --file infrastructure/production/Dockerfile.web \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
+            --tag "$IMAGE:sha-${GITHUB_SHA}" \
+            .
+      - name: Push image
+        run: docker push "$IMAGE:sha-${GITHUB_SHA}"
+      - name: Export immutable reference
+        id: reference
+        run: echo "value=$IMAGE:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Manual-approved VPS deployment
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Configure SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.PROD_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Deploy, migration check, health and smoke
+        env:
+          RELEASE_IMAGE: ${{ needs.image.outputs.reference }}
+        run: |
+          ssh "${{ secrets.PROD_SSH_USER }}@${{ secrets.PROD_SSH_HOST }}" \
+            "set -eu; cd '${{ secrets.PROD_APP_PATH }}'; \
+             git fetch --depth=1 origin '${GITHUB_SHA}'; \
+             git checkout --detach '${GITHUB_SHA}'; \
+             export WEB_IMAGE='${RELEASE_IMAGE}'; \
+             export PRODUCTION_ENV_FILE='${{ secrets.PROD_ENV_FILE }}'; \
+             ./infrastructure/production/scripts/deploy.sh '${GITHUB_SHA}'"
+      - name: Roll back on failed health or smoke
+        if: failure()
+        run: |
+          ssh "${{ secrets.PROD_SSH_USER }}@${{ secrets.PROD_SSH_HOST }}" \
+            "set -eu; cd '${{ secrets.PROD_APP_PATH }}'; \
+             export PRODUCTION_ENV_FILE='${{ secrets.PROD_ENV_FILE }}'; \
+             ./infrastructure/production/scripts/rollback.sh"

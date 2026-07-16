@@ -1,0 +1,66 @@
+groups:
+  - name: akademikzihin
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"n8n|node|containers"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} servisi erişilemiyor"
+
+      - alert: PublicEndpointDown
+        expr: probe_success{job=~"public_https|internal_http"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} public probe başarısız"
+
+      - alert: TLSCertificateExpiresSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 24 * 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} TLS sertifikası 14 günden kısa sürede dolacak"
+
+      - alert: HostHighCpu
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU kullanımı yüksek"
+
+      - alert: HostHighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host bellek kullanımı yüksek"
+
+      - alert: HostDiskLow
+        expr: node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.mountpoint }} disk boşluğu %15 altında"
+
+      - alert: DatabaseHealthFailed
+        expr: akademikzihin_database_health == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Veritabanı health kontrolü başarısız"
+
+      - alert: BackupStale
+        expr: time() - akademikzihin_backup_last_success_timestamp_seconds > 26 * 3600
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Son başarılı backup 26 saatten eski"

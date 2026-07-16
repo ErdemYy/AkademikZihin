@@ -1,0 +1,17 @@
+.git
+.github
+**/.next
+**/.dart_tool
+**/build
+**/coverage
+**/dist
+**/node_modules
+**/test-results
+**/playwright-report
+.env
+.env.*
+!.env.example
+apps/mobile
+docs
+tmp
+*.log

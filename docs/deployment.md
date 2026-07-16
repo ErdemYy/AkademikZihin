@@ -1,5 +1,15 @@
 # Dağıtım
 
+> Güncel üretim sözleşmesi:
+> [`infrastructure/production/README.md`](../infrastructure/production/README.md),
+> [`operations/deployment-runbook.md`](operations/deployment-runbook.md),
+> [`operations/server-hardening.md`](operations/server-hardening.md),
+> [`operations/backup-restore.md`](operations/backup-restore.md) ve
+> [`operations/monitoring.md`](operations/monitoring.md).
+>
+> Gerçek VPS dağıtımı yapılmamıştır; aşağıdaki eski notlar yerel geliştirme
+> geçmişi olarak korunur.
+
 ## Mevcut durum
 
 FAZ 1'de dağıtım yapılmaz. Yalnızca `docker-compose.yml` içindeki n8n servisi yerel geliştirme amacıyla `127.0.0.1:5678` üzerinde çalışır. Web ve bot için üretim imajı yoktur.
