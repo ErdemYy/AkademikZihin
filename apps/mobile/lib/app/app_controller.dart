@@ -21,6 +21,7 @@ enum AppSection {
   quizzes,
   flashcards,
   rag,
+  analytics,
   notifications,
   settings,
 }
@@ -88,6 +89,10 @@ class AppController extends ChangeNotifier {
     'ragConversations': <Map<String, dynamic>>[],
     'ragMessages': <Map<String, dynamic>>[],
     'ragCitations': <Map<String, dynamic>>[],
+    'analyticsSnapshot': <String, dynamic>{},
+    'weeklyReports': <Map<String, dynamic>>[],
+    'weeklyReportMetrics': <Map<String, dynamic>>[],
+    'academicGoals': <Map<String, dynamic>>[],
     'gpa': <String, dynamic>{},
     'preferences': <String, dynamic>{},
   };
@@ -252,6 +257,8 @@ class AppController extends ChangeNotifier {
     () => repository.retryDocument(id),
     'Belge yeniden işleme kuyruğuna alındı.',
   );
+  Future<void> generateWeeklyReport() =>
+      _mutation(repository.generateWeeklyReport, 'Haftalık rapor oluşturuldu.');
   Future<void> startQuiz(String quizId) async {
     try {
       final attempt = await repository.startQuiz(quizId);

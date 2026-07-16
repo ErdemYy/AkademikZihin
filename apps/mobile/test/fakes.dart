@@ -53,6 +53,12 @@ class FakeRepository implements AcademicRepository {
     'answerStatus': documentIds.isEmpty ? 'insufficient_sources' : 'answered',
     'citations': <Map<String, dynamic>>[],
   };
+  @override
+  Future<String> generateWeeklyReport() async {
+    reportGenerations++;
+    return 'report-generated';
+  }
+
   FakeRepository({this.userId, Map<String, dynamic>? seed})
     : data = seed ?? academicSeed();
   String? userId;
@@ -63,6 +69,7 @@ class FakeRepository implements AcademicRepository {
   int approvals = 0;
   int pushRegistrations = 0;
   int revocations = 0;
+  int reportGenerations = 0;
   bool failLoad = false;
 
   @override
@@ -193,5 +200,41 @@ Map<String, dynamic> academicSeed() => {
   'ragConversations': <Map<String, dynamic>>[],
   'ragMessages': <Map<String, dynamic>>[],
   'ragCitations': <Map<String, dynamic>>[],
+  'analyticsSnapshot': {
+    'periodStart': '2026-07-13',
+    'periodEnd': '2026-07-19',
+    'timezone': 'Europe/Istanbul',
+    'metrics': {
+      'actual_study_minutes': {'value': 120, 'unit': 'minutes'},
+      'planned_study_minutes': {'value': 180, 'unit': 'minutes'},
+      'assignment_completion_rate': {'value': 50, 'unit': 'percent'},
+      'quiz_accuracy': {'value': 80, 'unit': 'percent'},
+    },
+    'courseMetrics': [
+      {
+        'courseId': 'course-1',
+        'metricKey': 'course_study_minutes',
+        'value': 120,
+        'unit': 'minutes',
+      },
+    ],
+  },
+  'weeklyReports': [
+    {
+      'id': 'report-1',
+      'week_start': '2026-07-13',
+      'week_end': '2026-07-19',
+      'narrative': 'Haftalık test raporu.',
+    },
+  ],
+  'weeklyReportMetrics': <Map<String, dynamic>>[],
+  'academicGoals': [
+    {
+      'id': 'goal-1',
+      'goal_type': 'weekly_study_minutes',
+      'target_value': 180,
+      'status': 'active',
+    },
+  ],
   'preferences': {'email_enabled': true, 'push_enabled': true},
 };

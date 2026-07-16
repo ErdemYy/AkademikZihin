@@ -107,6 +107,21 @@ class SupabaseAcademicRepository implements AcademicRepository {
           .select()
           .order('created_at', ascending: false)
           .limit(100),
+      _client.rpc('analytics_snapshot', params: {'p_range': 'this_week'}),
+      _client
+          .from('weekly_reports')
+          .select()
+          .order('week_start', ascending: false)
+          .limit(12),
+      _client
+          .from('weekly_report_metrics')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(250),
+      _client
+          .from('academic_goals')
+          .select()
+          .order('period_start', ascending: false),
     ]);
     return {
       'courses': _rows(results[0]),
@@ -130,7 +145,17 @@ class SupabaseAcademicRepository implements AcademicRepository {
       'ragConversations': _rows(results[18]),
       'ragMessages': _rows(results[19]),
       'ragCitations': _rows(results[20]),
+      'analyticsSnapshot': (results[21] as Map).cast<String, dynamic>(),
+      'weeklyReports': _rows(results[22]),
+      'weeklyReportMetrics': _rows(results[23]),
+      'academicGoals': _rows(results[24]),
     };
+  }
+
+  @override
+  Future<String> generateWeeklyReport() async {
+    final result = await _client.rpc('generate_weekly_report');
+    return result as String;
   }
 
   @override

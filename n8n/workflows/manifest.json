@@ -4,6 +4,15 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-15A",
+      "file": "WF-15A-weekly-academic-report.json",
+      "id": "akademikzihin-wf15a",
+      "name": "WF-15A — Weekly Academic Report",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-14A",
       "file": "WF-14A-document-embedding-generator.json",
       "id": "akademikzihin-wf14a",

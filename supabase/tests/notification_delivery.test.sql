@@ -24,7 +24,7 @@ select ok(not has_table_privilege('authenticated','public.notifications','update
 select ok(has_function_privilege('service_role','public.claim_due_notifications(text,integer,integer)','execute'),'dispatcher may claim');
 select ok(not has_function_privilege('authenticated','public.claim_due_notifications(text,integer,integer)','execute'),'browser cannot claim');
 select ok(not has_function_privilege('authenticated','public.get_push_device_secret(uuid)','execute'),'browser cannot decrypt push token');
-select is((select count(*) from public.notification_templates),10::bigint,'five Turkish templates exist for email and push');
+select is((select count(*) from public.notification_templates),18::bigint,'nine Turkish templates exist for email and push');
 
 insert into public.notifications (
   id,user_id,notification_type,title,body,idempotency_key,scheduled_at,available_at

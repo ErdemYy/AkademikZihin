@@ -1,0 +1,158 @@
+{
+  "active": false,
+  "connections": {
+    "Bekleyen Rapor İşleri": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Rapor İşini Claim Et",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Deterministik Rapor Sözleşmesi": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Raporu Tamamla",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Pazar": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Bekleyen Rapor İşleri",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Rapor İşini Claim Et": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Deterministik Rapor Sözleşmesi",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Doğrulanmış kullanıcı filtresiyle haftalık analitik işlerini claim eder; sayısal metrikleri veritabanında hesaplatır, AI yoksa deterministik narrative ile raporu ve bildirimleri idempotent tamamlar.",
+  "id": "akademikzihin-wf15a",
+  "name": "WF-15A — Weekly Academic Report",
+  "nodes": [
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf15a-claim",
+      "name": "Rapor İşini Claim Et",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "jsonBody": "={{ { p_verified_user_id: $json.user_id, p_worker: 'n8n-wf15a' } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/claim_analytics_job"
+      },
+      "position": [0, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf15a-complete",
+      "name": "Raporu Tamamla",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "jsonBody": "={{ { p_job_id: $json.p_job_id, p_verified_user_id: $json.p_verified_user_id, p_narrative: $json.p_narrative, p_provider: $json.p_provider, p_model: $json.p_model } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__N8N_SUPABASE_URL__/rest/v1/rpc/complete_analytics_job"
+      },
+      "position": [480, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf15a-contract",
+      "name": "Deterministik Rapor Sözleşmesi",
+      "parameters": {
+        "jsCode": "return items.filter(({json}) => json && json.id).map(({json}) => ({json:{p_job_id:json.id,p_verified_user_id:json.user_id,p_narrative:null,p_provider:null,p_model:null,numeric_metrics_source:'database',ai_can_change_numbers:false,raw_records_sent_to_ai:false,notification_idempotency:'user-week-type'}}));"
+      },
+      "position": [240, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf15a-pending",
+      "name": "Bekleyen Rapor İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/analytics_generation_jobs?select=id,user_id,week_start,week_end,status&status=in.(pending,failed)&order=created_at.asc&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-240, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf15a-schedule",
+      "name": "Her Pazar",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [0],
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "position": [-480, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

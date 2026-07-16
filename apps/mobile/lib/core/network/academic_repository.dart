@@ -34,6 +34,7 @@ abstract interface class AcademicRepository {
     String? courseId,
     String? conversationId,
   });
+  Future<String> generateWeeklyReport();
   Future<String> registerPushToken(String token, String platform);
   Future<void> revokePushDevice(String deviceId);
 }

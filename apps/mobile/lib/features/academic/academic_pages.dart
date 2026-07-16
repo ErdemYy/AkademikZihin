@@ -403,6 +403,168 @@ class _RagPageState extends State<RagPage> {
   }
 }
 
+class AnalyticsPage extends StatelessWidget {
+  const AnalyticsPage({super.key, required this.controller});
+  final AppController controller;
+
+  static const _metricLabels = {
+    'actual_study_minutes': 'Gerçekleşen çalışma',
+    'planned_study_minutes': 'Planlanan çalışma',
+    'assignment_completion_rate': 'Ödev tamamlama',
+    'quiz_accuracy': 'Quiz doğruluğu',
+    'flashcard_retention_rate': 'Kart kalıcılığı',
+    'average_focus_score': 'Odak puanı',
+  };
+
+  String _value(dynamic raw) {
+    final metric = (raw as Map? ?? const {}).cast<String, dynamic>();
+    final value = metric['value'] ?? 0;
+    return switch (metric['unit']) {
+      'minutes' => '$value dk',
+      'percent' => '%$value',
+      'score' => '$value/5',
+      _ => '$value',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = (controller.data['analyticsSnapshot'] as Map? ?? const {})
+        .cast<String, dynamic>();
+    final metrics = (snapshot['metrics'] as Map? ?? const {})
+        .cast<String, dynamic>();
+    final courseMetrics = (snapshot['courseMetrics'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .where((item) => item['metricKey'] == 'course_study_minutes')
+        .toList();
+    final courses = {
+      for (final course in controller.rows('courses'))
+        course['id'] as String: course,
+    };
+    final reports = controller.rows('weeklyReports');
+    final goals = controller.rows('academicGoals');
+    return PageBody(
+      controller: controller,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Haftalık özet',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          Text(
+            '${snapshot['periodStart'] ?? '—'} – ${snapshot['periodEnd'] ?? '—'} · ${snapshot['timezone'] ?? '—'}',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _metricLabels.entries
+                .map(
+                  (entry) => SizedBox(
+                    width: 170,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(entry.value),
+                            const SizedBox(height: 4),
+                            Text(
+                              _value(metrics[entry.key]),
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Ders bazlı çalışma süreleri',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          if (courseMetrics.isEmpty)
+            const EmptyState(
+              title: 'Bu hafta ders bazlı çalışma verisi yok.',
+              icon: Icons.bar_chart_outlined,
+            )
+          else
+            ...courseMetrics.map((metric) {
+              final course = courses[metric['courseId']];
+              final value = (metric['value'] as num?)?.toDouble() ?? 0;
+              return Semantics(
+                label: '${course?['name'] ?? 'Ders'} $value dakika',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(course?['name'] as String? ?? 'Ders'),
+                  subtitle: LinearProgressIndicator(
+                    value: (value / 600).clamp(0, 1),
+                  ),
+                  trailing: Text('${value.toStringAsFixed(0)} dk'),
+                ),
+              );
+            }),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Hedefler',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: controller.generateWeeklyReport,
+                icon: const Icon(Icons.auto_graph_outlined),
+                label: const Text('Rapor oluştur'),
+              ),
+            ],
+          ),
+          if (goals.isEmpty)
+            const Text('Etkin hedef bulunmuyor.')
+          else
+            ...goals.map(
+              (goal) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.flag_outlined),
+                title: Text('${goal['goal_type']}'),
+                subtitle: Text('Durum: ${goal['status']}'),
+                trailing: Text('${goal['target_value']}'),
+              ),
+            ),
+          const SizedBox(height: 16),
+          Text(
+            'Rapor geçmişi ve detay',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          if (reports.isEmpty)
+            const Text('Henüz haftalık rapor oluşturulmadı.')
+          else
+            ...reports.map(
+              (report) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.assessment_outlined),
+                  title: Text(
+                    '${report['week_start']} – ${report['week_end']}',
+                  ),
+                  subtitle: Text(
+                    report['narrative'] as String? ??
+                        'Rapor ayrıntıları çevrimiçi yenilemede yüklenir.',
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class QuizzesPage extends StatelessWidget {
   const QuizzesPage({super.key, required this.controller});
   final AppController controller;

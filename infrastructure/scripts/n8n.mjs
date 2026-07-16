@@ -412,6 +412,7 @@ const importWorkflows = async ({ includeFixture = false } = {}) => {
 
 const activate = async () => {
   for (const id of [
+    "akademikzihin-wf15a",
     "akademikzihin-wf14a",
     "akademikzihin-wf14b",
     "akademikzihin-wf12",
@@ -438,6 +439,7 @@ const activate = async () => {
 
 const deactivate = async () => {
   for (const id of [
+    "akademikzihin-wf15a",
     "akademikzihin-wf14a",
     "akademikzihin-wf14b",
     "akademikzihin-wf00",
@@ -851,6 +853,7 @@ const readiness = async () => {
   assert(active.includes("akademikzihin-wf00"), "WF-00 aktif değil.");
   assert(active.includes("akademikzihin-wf12"), "WF-12 aktif değil.");
   for (const id of [
+    "akademikzihin-wf15a",
     "akademikzihin-wf14a",
     "akademikzihin-wf14b",
     "akademikzihin-wf05",
@@ -872,6 +875,7 @@ const readiness = async () => {
   const ragEntries = ["WF-14A", "WF-14B"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
+  const analyticsEntry = manifest.workflows.find((entry) => entry.code === "WF-15A");
   const calendarEntries = ["WF-10A", "WF-10B", "WF-10C", "WF-10D"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
@@ -882,13 +886,15 @@ const readiness = async () => {
     wf00Entry &&
       wf05Entry &&
       ragEntries.every(Boolean) &&
+      analyticsEntry &&
       calendarEntries.every(Boolean) &&
       notificationEntries.every(Boolean),
-    "WF-00, WF-05, RAG, Calendar veya Notification workflow manifest girdisi eksik.",
+    "WF-00, WF-05, RAG, Analytics, Calendar veya Notification workflow manifest girdisi eksik.",
   );
   const exported = normalizeWorkflow(exportOne(wf00Entry));
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
   const ragExported = ragEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
+  const analyticsExported = normalizeWorkflow(exportOne(analyticsEntry));
   const calendarExported = calendarEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const notificationExported = notificationEntries.map((entry) =>
     normalizeWorkflow(exportOne(entry)),
@@ -914,6 +920,16 @@ const readiness = async () => {
         ),
       ),
     "WF-14A/B schedule/JWT/WF-12/no-retention readiness başarısız.",
+  );
+  assert(
+    analyticsExported.settings?.errorWorkflow === "akademikzihin-wf12" &&
+      analyticsExported.settings?.saveDataErrorExecution === "none" &&
+      analyticsExported.settings?.saveDataSuccessExecution === "none" &&
+      analyticsExported.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
+      JSON.stringify(analyticsExported).includes("claim_analytics_job") &&
+      JSON.stringify(analyticsExported).includes("complete_analytics_job") &&
+      JSON.stringify(analyticsExported).includes("p_verified_user_id"),
+    "WF-15A schedule/user-filter/WF-12/no-retention readiness başarısız.",
   );
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
   assert(
@@ -959,7 +975,7 @@ const readiness = async () => {
     "WF-05 Telegram webhook secret readiness başarısız.",
   );
   console.log(
-    "n8n readiness başarılı: health, RAG/WF-00 active, production webhook, JWT/Supabase refs ve WF-12 bağlantısı.",
+    "n8n readiness başarılı: health, RAG/Analytics/WF-00 active, production webhook, JWT/Supabase refs ve WF-12 bağlantısı.",
   );
 };
 

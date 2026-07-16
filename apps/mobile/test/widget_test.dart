@@ -163,4 +163,22 @@ void main() {
       expect(find.text('Kaynaklı test yanıtı'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'analitik ekranı haftalık özet, ders süresi, hedef ve rapor gösterir',
+    (tester) async {
+      final controller = await pumpAuthenticated(
+        tester,
+        FakeRepository(userId: 'user-1'),
+      );
+      controller.navigate(AppSection.analytics);
+      await tester.pumpAndSettle();
+      expect(find.text('Haftalık özet'), findsOneWidget);
+      expect(find.text('Gerçekleşen çalışma'), findsOneWidget);
+      expect(find.text('Algoritmalar'), findsWidgets);
+      expect(find.text('Hedefler'), findsOneWidget);
+      expect(find.text('Rapor geçmişi ve detay'), findsOneWidget);
+      expect(find.text('Haftalık test raporu.'), findsOneWidget);
+    },
+  );
 }

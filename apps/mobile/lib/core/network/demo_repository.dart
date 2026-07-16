@@ -51,6 +51,42 @@ class DemoAcademicRepository implements AcademicRepository {
     'ragConversations': <Map<String, dynamic>>[],
     'ragMessages': <Map<String, dynamic>>[],
     'ragCitations': <Map<String, dynamic>>[],
+    'analyticsSnapshot': {
+      'periodStart': '2026-07-13',
+      'periodEnd': '2026-07-19',
+      'timezone': 'Europe/Istanbul',
+      'metrics': {
+        'actual_study_minutes': {'value': 180, 'unit': 'minutes'},
+        'planned_study_minutes': {'value': 240, 'unit': 'minutes'},
+        'assignment_completion_rate': {'value': 75, 'unit': 'percent'},
+        'quiz_accuracy': {'value': 82, 'unit': 'percent'},
+      },
+      'courseMetrics': [
+        {
+          'courseId': 'course-1',
+          'metricKey': 'course_study_minutes',
+          'value': 180,
+          'unit': 'minutes',
+        },
+      ],
+    },
+    'weeklyReports': [
+      {
+        'id': 'report-1',
+        'week_start': '2026-07-13',
+        'week_end': '2026-07-19',
+        'narrative': 'Çalışma ritmin istikrarlı görünüyor.',
+      },
+    ],
+    'weeklyReportMetrics': <Map<String, dynamic>>[],
+    'academicGoals': [
+      {
+        'id': 'goal-1',
+        'goal_type': 'weekly_study_minutes',
+        'target_value': 240,
+        'status': 'active',
+      },
+    ],
     'gpa': <String, dynamic>{},
     'courses': [
       {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
@@ -155,6 +191,9 @@ class DemoAcademicRepository implements AcademicRepository {
             },
           ],
   };
+
+  @override
+  Future<String> generateWeeklyReport() async => 'report-1';
 
   @override
   Future<void> saveAssignment(Map<String, dynamic> value) async {

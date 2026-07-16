@@ -12,6 +12,53 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      academic_goals: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          goal_type: string
+          id: string
+          period_end: string
+          period_start: string
+          status: string
+          target_value: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          goal_type: string
+          id?: string
+          period_end: string
+          period_start: string
+          status?: string
+          target_value: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          goal_type?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          status?: string
+          target_value?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academic_goals_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       ai_generation_jobs: {
         Row: {
           attempt_count: number
@@ -135,6 +182,54 @@ export type Database = {
             referencedColumns: ["update_id"]
           },
         ]
+      }
+      analytics_generation_jobs: {
+        Row: {
+          attempt_count: number
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          week_end: string
+          week_start: string
+        }
+        Insert: {
+          attempt_count?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          last_error_code?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          week_end: string
+          week_start: string
+        }
+        Update: {
+          attempt_count?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          last_error_code?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          week_end?: string
+          week_start?: string
+        }
+        Relationships: []
       }
       answers: {
         Row: {
@@ -3244,6 +3339,115 @@ export type Database = {
         }
         Relationships: []
       }
+      weekly_report_metrics: {
+        Row: {
+          academic_goal_id: string | null
+          course_id: string | null
+          created_at: string
+          id: string
+          metadata_json: Json
+          metric_key: string
+          numeric_value: number
+          unit: string
+          user_id: string
+          weekly_report_id: string
+        }
+        Insert: {
+          academic_goal_id?: string | null
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          metadata_json?: Json
+          metric_key: string
+          numeric_value: number
+          unit: string
+          user_id: string
+          weekly_report_id: string
+        }
+        Update: {
+          academic_goal_id?: string | null
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          metadata_json?: Json
+          metric_key?: string
+          numeric_value?: number
+          unit?: string
+          user_id?: string
+          weekly_report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_report_metrics_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "weekly_report_metrics_goal_owner_fk"
+            columns: ["academic_goal_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "academic_goals"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "weekly_report_metrics_report_owner_fk"
+            columns: ["weekly_report_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_reports"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      weekly_reports: {
+        Row: {
+          created_at: string
+          generated_at: string | null
+          id: string
+          narrative: string | null
+          narrative_model: string | null
+          narrative_provider: string | null
+          status: string
+          timezone: string
+          updated_at: string
+          user_id: string
+          week_end: string
+          week_start: string
+          week_starts_on: number
+        }
+        Insert: {
+          created_at?: string
+          generated_at?: string | null
+          id?: string
+          narrative?: string | null
+          narrative_model?: string | null
+          narrative_provider?: string | null
+          status?: string
+          timezone: string
+          updated_at?: string
+          user_id: string
+          week_end: string
+          week_start: string
+          week_starts_on: number
+        }
+        Update: {
+          created_at?: string
+          generated_at?: string | null
+          id?: string
+          narrative?: string | null
+          narrative_model?: string | null
+          narrative_provider?: string | null
+          status?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+          week_end?: string
+          week_start?: string
+          week_starts_on?: number
+        }
+        Relationships: []
+      }
       workflow_logs: {
         Row: {
           correlation_id: string | null
@@ -3359,6 +3563,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      analytics_snapshot: {
+        Args: { p_range?: string; p_reference?: string }
+        Returns: Json
+      }
+      analytics_snapshot_for_user: {
+        Args: {
+          p_range?: string
+          p_reference?: string
+          p_verified_user_id: string
+        }
+        Returns: Json
+      }
       append_workflow_log: {
         Args: {
           p_correlation_id: string
@@ -3414,6 +3630,30 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "study_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      claim_analytics_job: {
+        Args: { p_verified_user_id: string; p_worker: string }
+        Returns: {
+          attempt_count: number
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          last_error_code: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          week_end: string
+          week_start: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "analytics_generation_jobs"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3672,6 +3912,16 @@ export type Database = {
         Returns: Json
       }
       cleanup_calendar_sync_metadata: { Args: never; Returns: Json }
+      complete_analytics_job: {
+        Args: {
+          p_job_id: string
+          p_model?: string
+          p_narrative?: string
+          p_provider?: string
+          p_verified_user_id: string
+        }
+        Returns: string
+      }
       complete_automation_request: {
         Args: {
           p_request_id: string
@@ -3889,6 +4139,14 @@ export type Database = {
         Returns: Json
       }
       delete_own_document: { Args: { p_document_id: string }; Returns: boolean }
+      fail_analytics_job: {
+        Args: {
+          p_error_code: string
+          p_job_id: string
+          p_verified_user_id: string
+        }
+        Returns: undefined
+      }
       fail_automation_request: {
         Args: {
           p_error_code: string
@@ -3926,6 +4184,10 @@ export type Database = {
           p_verified_user_id: string
         }
         Returns: boolean
+      }
+      generate_weekly_report: {
+        Args: { p_reference_date?: string }
+        Returns: string
       }
       get_calendar_sync_token: {
         Args: { p_sync_state_id: string }
@@ -4193,6 +4455,10 @@ export type Database = {
           p_period_end: string
           p_period_start: string
         }
+        Returns: string
+      }
+      request_weekly_report: {
+        Args: { p_reference_date?: string }
         Returns: string
       }
       resolve_calendar_sync_conflict: {

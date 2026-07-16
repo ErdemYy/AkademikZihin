@@ -90,4 +90,16 @@ void main() {
       expect(controller.notice, contains('bulunamadı'));
     },
   );
+
+  test(
+    'haftalık rapor üretimi repository çağrısını yapar ve veriyi yeniler',
+    () async {
+      final repository = FakeRepository(userId: 'user-1');
+      final controller = testController(repository);
+      await controller.initialize();
+      await controller.generateWeeklyReport();
+      expect(repository.reportGenerations, 1);
+      expect(controller.notice, contains('Haftalık rapor'));
+    },
+  );
 }
