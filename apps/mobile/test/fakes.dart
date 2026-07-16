@@ -39,6 +39,20 @@ class FakeRepository implements AcademicRepository {
   ) async {}
   @override
   Future<void> reviewFlashcard(String id, int version, int quality) async {}
+  @override
+  Future<Map<String, dynamic>> askSources({
+    required String question,
+    required List<String> documentIds,
+    String? courseId,
+    String? conversationId,
+  }) async => {
+    'conversationId': conversationId ?? 'conversation-1',
+    'answer': documentIds.isEmpty
+        ? 'Bu bilgi seçili kaynaklarda bulunamadı.'
+        : 'Kaynaklı test yanıtı',
+    'answerStatus': documentIds.isEmpty ? 'insufficient_sources' : 'answered',
+    'citations': <Map<String, dynamic>>[],
+  };
   FakeRepository({this.userId, Map<String, dynamic>? seed})
     : data = seed ?? academicSeed();
   String? userId;
@@ -175,5 +189,9 @@ Map<String, dynamic> academicSeed() => {
     },
   ],
   'notifications': <Map<String, dynamic>>[],
+  'documents': <Map<String, dynamic>>[],
+  'ragConversations': <Map<String, dynamic>>[],
+  'ragMessages': <Map<String, dynamic>>[],
+  'ragCitations': <Map<String, dynamic>>[],
   'preferences': {'email_enabled': true, 'push_enabled': true},
 };

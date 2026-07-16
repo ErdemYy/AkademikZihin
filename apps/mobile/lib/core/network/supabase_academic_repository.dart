@@ -92,6 +92,21 @@ class SupabaseAcademicRepository implements AcademicRepository {
           .select()
           .order('started_at', ascending: false)
           .limit(50),
+      _client
+          .from('rag_conversations')
+          .select()
+          .order('updated_at', ascending: false)
+          .limit(20),
+      _client
+          .from('rag_messages')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(100),
+      _client
+          .from('rag_message_citations')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(100),
     ]);
     return {
       'courses': _rows(results[0]),
@@ -101,17 +116,20 @@ class SupabaseAcademicRepository implements AcademicRepository {
       'plans': _rows(results[4]),
       'studyTasks': _rows(results[5]),
       'notifications': _rows(results[6]),
-      'preferences': results[7] as Map<String, dynamic>,
-      'studySessions': _rows(results[8]),
-      'gradeComponents': _rows(results[9]),
-      'attendanceSummaries': _rows(results[10]),
-      'documents': _rows(results[11]),
-      'summaries': _rows(results[12]),
-      'concepts': _rows(results[13]),
-      'quizzes': _rows(results[14]),
-      'flashcards': _rows(results[15]),
-      'learningProgress': _rows(results[16]),
-      'gpa': results[17] as Map<String, dynamic>,
+      'gradeComponents': _rows(results[7]),
+      'attendanceSummaries': _rows(results[8]),
+      'documents': _rows(results[9]),
+      'summaries': _rows(results[10]),
+      'concepts': _rows(results[11]),
+      'quizzes': _rows(results[12]),
+      'flashcards': _rows(results[13]),
+      'learningProgress': _rows(results[14]),
+      'gpa': results[15] as Map<String, dynamic>,
+      'preferences': results[16] as Map<String, dynamic>,
+      'studySessions': _rows(results[17]),
+      'ragConversations': _rows(results[18]),
+      'ragMessages': _rows(results[19]),
+      'ragCitations': _rows(results[20]),
     };
   }
 
@@ -301,6 +319,37 @@ class SupabaseAcademicRepository implements AcademicRepository {
         },
       )
       .then((_) {});
+
+  @override
+  Future<Map<String, dynamic>> askSources({
+    required String question,
+    required List<String> documentIds,
+    String? courseId,
+    String? conversationId,
+  }) async {
+    final token = accessToken;
+    if (token == null) {
+      throw Exception('Kaynaklara soru sormak için oturum gerekli.');
+    }
+    final response = await _http.post(
+      Uri.parse('${AppConfig.apiBaseUrl}/api/rag/ask'),
+      headers: {
+        'authorization': 'Bearer $token',
+        'content-type': 'application/json',
+      },
+      body: jsonEncode({
+        'question': question,
+        'documentIds': documentIds,
+        'courseId': courseId,
+        'conversationId': conversationId,
+        'searchMethod': 'hybrid',
+      }),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Kaynak tabanlı yanıt oluşturulamadı.');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
 
   Future<Map<String, dynamic>> _pushRequest(
     String method,

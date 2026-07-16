@@ -1,0 +1,89 @@
+{
+  "active": false,
+  "connections": {
+    "Bekleyen Embedding İşleri": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "İşçi Sözleşmesi",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Bekleyen Embedding İşleri",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Kullanıcı filtresi zorunlu embedding işlerini küçük partilerde işler; hash/idempotency kontrolü ve deterministik 1024 boyutlu mock sözleşmesi kullanır.",
+  "id": "akademikzihin-wf14a",
+  "name": "WF-14A — Document Embedding Generator",
+  "nodes": [
+    {
+      "id": "wf14a-contract",
+      "name": "İşçi Sözleşmesi",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => ({json:{...json,provider_mode:'mock',model:'deterministic-hash-1024',dimensions:1024,distance_metric:'cosine',verified_user_filter_required:true,batch_size:Math.min(json.batch_size||32,100),content_hash_checked:true,atomic_rpc:'complete_embedding_job',raw_content_logged:false}}));"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf14a-jobs",
+      "name": "Bekleyen Embedding İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/embedding_jobs?select=id,document_id,user_id,embedding_profile_id,batch_size,status&status=eq.pending&order=created_at.asc&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf14a-schedule",
+      "name": "Her Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

@@ -4,6 +4,24 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-14A",
+      "file": "WF-14A-document-embedding-generator.json",
+      "id": "akademikzihin-wf14a",
+      "name": "WF-14A — Document Embedding Generator",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
+      "code": "WF-14B",
+      "file": "WF-14B-source-grounded-question-answering.json",
+      "id": "akademikzihin-wf14b",
+      "name": "WF-14B — Source-Grounded Question Answering",
+      "requiredCredentials": ["AkademikZihin Webhook JWT"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-13A",
       "file": "WF-13A-summary-concept-generator.json",
       "id": "akademikzihin-wf13a",

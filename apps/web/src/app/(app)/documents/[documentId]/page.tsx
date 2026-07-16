@@ -40,6 +40,9 @@ export default async function DocumentDetail({
         <Link className="button button-secondary" href={`/documents/${doc.id}/summary`}>
           Öğrenme araçları
         </Link>
+        <Link className="button button-secondary" href={`/documents/${doc.id}/ask`}>
+          Bu belgeye sor
+        </Link>
       </header>
       {doc.status === "failed" ? (
         <form action={retryDocumentAction}>
@@ -54,6 +57,14 @@ export default async function DocumentDetail({
             <h3>Sayfa {p.page_number}</h3>
             <p>{p.content}</p>
           </article>
+        ))}
+      </section>
+      <section className="panel">
+        <h2>Kaynak parçaları</h2>
+        {chunks?.map((chunk) => (
+          <p id={`chunk-${chunk.id}`} key={chunk.id}>
+            Parça {chunk.id.slice(0, 8)}
+          </p>
         ))}
       </section>
       <form action={deleteDocumentAction}>

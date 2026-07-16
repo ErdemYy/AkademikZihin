@@ -20,6 +20,7 @@ enum AppSection {
   documents,
   quizzes,
   flashcards,
+  rag,
   notifications,
   settings,
 }
@@ -65,6 +66,7 @@ class AppController extends ChangeNotifier {
   String? activeQuizId;
   String? activeAttemptId;
   List<Map<String, dynamic>> quizQuestions = [];
+  Map<String, dynamic>? ragResponse;
 
   static Map<String, dynamic> get _emptyData => {
     'courses': <Map<String, dynamic>>[],
@@ -83,6 +85,9 @@ class AppController extends ChangeNotifier {
     'quizzes': <Map<String, dynamic>>[],
     'flashcards': <Map<String, dynamic>>[],
     'learningProgress': <Map<String, dynamic>>[],
+    'ragConversations': <Map<String, dynamic>>[],
+    'ragMessages': <Map<String, dynamic>>[],
+    'ragCitations': <Map<String, dynamic>>[],
     'gpa': <String, dynamic>{},
     'preferences': <String, dynamic>{},
   };
@@ -281,6 +286,35 @@ class AppController extends ChangeNotifier {
         () => repository.reviewFlashcard(id, version, quality),
         'Kartın SM-2 aralığı güncellendi.',
       );
+
+  Future<void> askSources({
+    required String question,
+    required List<String> documentIds,
+    String? courseId,
+    String? conversationId,
+  }) async {
+    errorMessage = null;
+    if (!await networkStatus.isOnline) {
+      errorMessage = const OfflineMutationException().toString();
+      notifyListeners();
+      return;
+    }
+    try {
+      ragResponse = await repository.askSources(
+        question: question,
+        documentIds: documentIds,
+        courseId: courseId,
+        conversationId: conversationId,
+      );
+      notice = ragResponse?['answerStatus'] == 'insufficient_sources'
+          ? 'Bu bilgi seçili kaynaklarda bulunamadı.'
+          : 'Kaynaklı yanıt oluşturuldu.';
+      await load();
+    } on Object catch (error) {
+      errorMessage = _friendly(error);
+    }
+    notifyListeners();
+  }
 
   void navigate(AppSection value, {String? entityId}) {
     section = value;

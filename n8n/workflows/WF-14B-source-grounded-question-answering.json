@@ -1,0 +1,88 @@
+{
+  "active": false,
+  "connections": {
+    "Kimlikli RAG İsteği": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Soru ve Kaynak Sınırları",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Soru ve Kaynak Sınırları": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Grounded Answer Gateway",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Kimliği doğrulanmış soruyu hybrid retrieval, kaynak yeterliliği ve citation doğrulaması yapan web gateway'e iletir; prompt veya ham model çıktısı saklamaz.",
+  "id": "akademikzihin-wf14b",
+  "name": "WF-14B — Source-Grounded Question Answering",
+  "nodes": [
+    {
+      "id": "wf14b-gateway",
+      "name": "Grounded Answer Gateway",
+      "parameters": {
+        "jsonBody": "={{ $json }}",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "__RAG_GATEWAY_BASE_URL__/api/rag/ask"
+      },
+      "position": [160, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf14b-guard",
+      "name": "Soru ve Kaynak Sınırları",
+      "parameters": {
+        "jsCode": "return items.map(({json}) => { const body=json.body||json; const question=String(body.question||'').trim(); if(question.length<2||question.length>2000) throw new Error('INVALID_QUESTION'); const documentIds=Array.isArray(body.documentIds)?body.documentIds.slice(0,20):[]; return {json:{question,documentIds,courseId:body.courseId||null,conversationId:body.conversationId||null,searchMethod:['semantic','keyword','hybrid'].includes(body.searchMethod)?body.searchMethod:'hybrid',context_limit:8,raw_prompt_stored:false,chain_of_thought_stored:false}}; });"
+      },
+      "position": [-80, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-webhook-jwt",
+          "name": "AkademikZihin Webhook JWT"
+        }
+      },
+      "id": "wf14b-webhook",
+      "name": "Kimlikli RAG İsteği",
+      "parameters": {
+        "authentication": "jwtAuth",
+        "httpMethod": "POST",
+        "options": {},
+        "path": "akademikzihin/v1/rag/ask",
+        "responseMode": "lastNode"
+      },
+      "position": [-320, 0],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "akademikzihin-wf14b-webhook"
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

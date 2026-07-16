@@ -412,6 +412,8 @@ const importWorkflows = async ({ includeFixture = false } = {}) => {
 
 const activate = async () => {
   for (const id of [
+    "akademikzihin-wf14a",
+    "akademikzihin-wf14b",
     "akademikzihin-wf12",
     "akademikzihin-wf06",
     "akademikzihin-wf07",
@@ -436,6 +438,8 @@ const activate = async () => {
 
 const deactivate = async () => {
   for (const id of [
+    "akademikzihin-wf14a",
+    "akademikzihin-wf14b",
     "akademikzihin-wf00",
     "akademikzihin-wf05",
     "akademikzihin-wf06",
@@ -842,10 +846,13 @@ const readiness = async () => {
   await health();
   await waitForProductionWebhook();
   await waitForProductionWebhook("akademikzihin/v1/telegram/update");
+  await waitForProductionWebhook("akademikzihin/v1/rag/ask");
   const active = n8nCli(["list:workflow", "--active=true"], { capture: true });
   assert(active.includes("akademikzihin-wf00"), "WF-00 aktif değil.");
   assert(active.includes("akademikzihin-wf12"), "WF-12 aktif değil.");
   for (const id of [
+    "akademikzihin-wf14a",
+    "akademikzihin-wf14b",
     "akademikzihin-wf05",
     "akademikzihin-wf06",
     "akademikzihin-wf07",
@@ -862,6 +869,9 @@ const readiness = async () => {
     assert(active.includes(id), `${id} aktif değil.`);
   const wf00Entry = manifest.workflows.find((entry) => entry.code === "WF-00");
   const wf05Entry = manifest.workflows.find((entry) => entry.code === "WF-05");
+  const ragEntries = ["WF-14A", "WF-14B"].map((code) =>
+    manifest.workflows.find((entry) => entry.code === code),
+  );
   const calendarEntries = ["WF-10A", "WF-10B", "WF-10C", "WF-10D"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
@@ -869,17 +879,42 @@ const readiness = async () => {
     manifest.workflows.find((entry) => entry.code === code),
   );
   assert(
-    wf00Entry && wf05Entry && calendarEntries.every(Boolean) && notificationEntries.every(Boolean),
-    "WF-00, WF-05, Calendar veya Notification workflow manifest girdisi eksik.",
+    wf00Entry &&
+      wf05Entry &&
+      ragEntries.every(Boolean) &&
+      calendarEntries.every(Boolean) &&
+      notificationEntries.every(Boolean),
+    "WF-00, WF-05, RAG, Calendar veya Notification workflow manifest girdisi eksik.",
   );
   const exported = normalizeWorkflow(exportOne(wf00Entry));
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
+  const ragExported = ragEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const calendarExported = calendarEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const notificationExported = notificationEntries.map((entry) =>
     normalizeWorkflow(exportOne(entry)),
   );
   cleanupRuntime();
   assert(exported.settings?.errorWorkflow === "akademikzihin-wf12", "WF-12 bağlantısı yok.");
+  assert(
+    ragExported.every(
+      (workflow) =>
+        workflow.settings?.errorWorkflow === "akademikzihin-wf12" &&
+        workflow.settings?.saveDataErrorExecution === "none" &&
+        workflow.settings?.saveDataSuccessExecution === "none",
+    ) &&
+      ragExported.some((workflow) =>
+        workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger"),
+      ) &&
+      ragExported.some((workflow) =>
+        workflow.nodes.some(
+          (node) =>
+            node.type === "n8n-nodes-base.webhook" &&
+            node.parameters?.authentication === "jwtAuth" &&
+            node.parameters?.path === "akademikzihin/v1/rag/ask",
+        ),
+      ),
+    "WF-14A/B schedule/JWT/WF-12/no-retention readiness başarısız.",
+  );
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
   assert(
     webhook?.parameters?.authentication === "jwtAuth",
@@ -924,7 +959,7 @@ const readiness = async () => {
     "WF-05 Telegram webhook secret readiness başarısız.",
   );
   console.log(
-    "n8n readiness başarılı: health, WF-00 active, production webhook, JWT/Supabase refs ve WF-12 bağlantısı.",
+    "n8n readiness başarılı: health, RAG/WF-00 active, production webhook, JWT/Supabase refs ve WF-12 bağlantısı.",
   );
 };
 

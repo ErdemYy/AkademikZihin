@@ -28,6 +28,12 @@ abstract interface class AcademicRepository {
   );
   Future<void> submitQuiz(String attemptId, Map<String, String> answers);
   Future<void> reviewFlashcard(String id, int version, int quality);
+  Future<Map<String, dynamic>> askSources({
+    required String question,
+    required List<String> documentIds,
+    String? courseId,
+    String? conversationId,
+  });
   Future<String> registerPushToken(String token, String platform);
   Future<void> revokePushDevice(String deviceId);
 }

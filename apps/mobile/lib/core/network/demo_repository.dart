@@ -48,6 +48,9 @@ class DemoAcademicRepository implements AcademicRepository {
     'quizzes': <Map<String, dynamic>>[],
     'flashcards': <Map<String, dynamic>>[],
     'learningProgress': <Map<String, dynamic>>[],
+    'ragConversations': <Map<String, dynamic>>[],
+    'ragMessages': <Map<String, dynamic>>[],
+    'ragCitations': <Map<String, dynamic>>[],
     'gpa': <String, dynamic>{},
     'courses': [
       {'id': 'course-1', 'name': 'Algoritmalar', 'code': 'BLG301'},
@@ -127,6 +130,31 @@ class DemoAcademicRepository implements AcademicRepository {
   ) async {}
   @override
   Future<void> reviewFlashcard(String id, int version, int quality) async {}
+
+  @override
+  Future<Map<String, dynamic>> askSources({
+    required String question,
+    required List<String> documentIds,
+    String? courseId,
+    String? conversationId,
+  }) async => {
+    'conversationId': conversationId ?? 'demo-conversation',
+    'answer': documentIds.isEmpty
+        ? 'Bu bilgi seçili kaynaklarda bulunamadı.'
+        : 'Seçili kaynaklara göre deterministik demo yanıtı.',
+    'answerStatus': documentIds.isEmpty ? 'insufficient_sources' : 'answered',
+    'citations': documentIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : [
+            {
+              'documentId': documentIds.first,
+              'documentTitle': 'Demo belge',
+              'chunkId': 'demo-chunk',
+              'pageNumber': 1,
+              'excerpt': 'Deterministik demo kaynak parçası.',
+            },
+          ],
+  };
 
   @override
   Future<void> saveAssignment(Map<String, dynamic> value) async {

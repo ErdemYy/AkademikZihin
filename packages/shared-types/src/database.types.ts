@@ -1232,6 +1232,70 @@ export type Database = {
         }
         Relationships: []
       }
+      document_chunk_embeddings: {
+        Row: {
+          content_sha256: string
+          created_at: string
+          document_chunk_id: string
+          document_id: string
+          embedded_at: string | null
+          embedding: string
+          embedding_profile_id: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content_sha256: string
+          created_at?: string
+          document_chunk_id: string
+          document_id: string
+          embedded_at?: string | null
+          embedding: string
+          embedding_profile_id: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content_sha256?: string
+          created_at?: string
+          document_chunk_id?: string
+          document_id?: string
+          embedded_at?: string | null
+          embedding?: string
+          embedding_profile_id?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_chunk_embeddings_chunk_owner_fk"
+            columns: ["document_chunk_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "document_chunks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "document_chunk_embeddings_document_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "document_chunk_embeddings_embedding_profile_id_fkey"
+            columns: ["embedding_profile_id"]
+            isOneToOne: false
+            referencedRelation: "embedding_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_chunks: {
         Row: {
           chunk_index: number
@@ -1242,6 +1306,7 @@ export type Database = {
           id: string
           page_end: number
           page_start: number
+          search_vector: unknown
           token_estimate: number
           user_id: string
         }
@@ -1254,6 +1319,7 @@ export type Database = {
           id?: string
           page_end: number
           page_start: number
+          search_vector?: unknown
           token_estimate: number
           user_id: string
         }
@@ -1266,6 +1332,7 @@ export type Database = {
           id?: string
           page_end?: number
           page_start?: number
+          search_vector?: unknown
           token_estimate?: number
           user_id?: string
         }
@@ -1499,6 +1566,105 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
         ]
+      }
+      embedding_jobs: {
+        Row: {
+          attempt_count: number
+          batch_size: number
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          document_id: string
+          embedding_profile_id: string
+          error_code: string | null
+          id: string
+          idempotency_key: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          batch_size?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          document_id: string
+          embedding_profile_id: string
+          error_code?: string | null
+          id?: string
+          idempotency_key: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          batch_size?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          document_id?: string
+          embedding_profile_id?: string
+          error_code?: string | null
+          id?: string
+          idempotency_key?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "embedding_jobs_document_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "embedding_jobs_embedding_profile_id_fkey"
+            columns: ["embedding_profile_id"]
+            isOneToOne: false
+            referencedRelation: "embedding_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      embedding_profiles: {
+        Row: {
+          created_at: string
+          dimensions: number
+          distance_metric: string
+          id: string
+          is_active: boolean
+          model: string
+          provider: string
+          version: string
+        }
+        Insert: {
+          created_at?: string
+          dimensions: number
+          distance_metric?: string
+          id?: string
+          is_active?: boolean
+          model: string
+          provider: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          dimensions?: number
+          distance_metric?: string
+          id?: string
+          is_active?: boolean
+          model?: string
+          provider?: string
+          version?: string
+        }
+        Relationships: []
       }
       exams: {
         Row: {
@@ -2227,6 +2393,203 @@ export type Database = {
             columns: ["document_id", "user_id"]
             isOneToOne: false
             referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      rag_conversations: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rag_conversations_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      rag_message_citations: {
+        Row: {
+          assistant_message_id: string
+          citation_order: number
+          created_at: string
+          document_chunk_id: string
+          document_id: string
+          excerpt: string
+          page_number: number
+          similarity_score: number
+          user_id: string
+        }
+        Insert: {
+          assistant_message_id: string
+          citation_order: number
+          created_at?: string
+          document_chunk_id: string
+          document_id: string
+          excerpt: string
+          page_number: number
+          similarity_score: number
+          user_id: string
+        }
+        Update: {
+          assistant_message_id?: string
+          citation_order?: number
+          created_at?: string
+          document_chunk_id?: string
+          document_id?: string
+          excerpt?: string
+          page_number?: number
+          similarity_score?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rag_citations_chunk_owner_fk"
+            columns: ["document_chunk_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "document_chunks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "rag_citations_document_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "rag_citations_message_owner_fk"
+            columns: ["assistant_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "rag_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      rag_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          input_token_count: number | null
+          model: string | null
+          output_token_count: number | null
+          role: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          input_token_count?: number | null
+          model?: string | null
+          output_token_count?: number | null
+          role: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          input_token_count?: number | null
+          model?: string | null
+          output_token_count?: number | null
+          role?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rag_messages_conversation_owner_fk"
+            columns: ["conversation_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "rag_conversations"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      rag_retrieval_logs: {
+        Row: {
+          conversation_id: string
+          course_id: string | null
+          created_at: string
+          document_ids: string[]
+          duration_ms: number
+          id: string
+          query_sha256: string
+          result_chunk_ids: string[]
+          result_count: number
+          search_method: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          course_id?: string | null
+          created_at?: string
+          document_ids?: string[]
+          duration_ms: number
+          id?: string
+          query_sha256: string
+          result_chunk_ids?: string[]
+          result_count: number
+          search_method?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          course_id?: string | null
+          created_at?: string
+          document_ids?: string[]
+          duration_ms?: number
+          id?: string
+          query_sha256?: string
+          result_chunk_ids?: string[]
+          result_count?: number
+          search_method?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rag_retrieval_logs_conversation_owner_fk"
+            columns: ["conversation_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "rag_conversations"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "rag_retrieval_logs_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -3244,6 +3607,35 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_embedding_job: {
+        Args: {
+          p_job_id: string
+          p_verified_user_id: string
+          p_worker_id: string
+        }
+        Returns: {
+          attempt_count: number
+          batch_size: number
+          claimed_at: string | null
+          claimed_by: string | null
+          completed_at: string | null
+          created_at: string
+          document_id: string
+          embedding_profile_id: string
+          error_code: string | null
+          id: string
+          idempotency_key: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "embedding_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_study_plan_generation: {
         Args: { p_request_id: string; p_worker_id: string }
         Returns: {
@@ -3321,6 +3713,14 @@ export type Database = {
           p_worker_id: string
         }
         Returns: boolean
+      }
+      complete_embedding_job: {
+        Args: {
+          p_embeddings: Json
+          p_job_id: string
+          p_verified_user_id: string
+        }
+        Returns: number
       }
       complete_notification_dispatch: {
         Args: {
@@ -3464,6 +3864,10 @@ export type Database = {
         Args: { p_course_id: string; p_target_score?: number }
         Returns: Json
       }
+      create_rag_conversation: {
+        Args: { p_course_id: string; p_title: string }
+        Returns: string
+      }
       create_telegram_pending_action: {
         Args: {
           p_action_type: string
@@ -3512,6 +3916,14 @@ export type Database = {
           p_job_id: string
           p_status: string
           p_worker_id: string
+        }
+        Returns: boolean
+      }
+      fail_embedding_job: {
+        Args: {
+          p_error_code: string
+          p_job_id: string
+          p_verified_user_id: string
         }
         Returns: boolean
       }
@@ -3656,6 +4068,25 @@ export type Database = {
         }
         Returns: Json
       }
+      record_rag_exchange: {
+        Args: {
+          p_answer: string
+          p_answer_status: string
+          p_citations: Json
+          p_conversation_id: string
+          p_document_ids: string[]
+          p_duration_ms: number
+          p_input_token_count: number
+          p_model: string
+          p_output_token_count: number
+          p_query_sha256: string
+          p_question: string
+          p_result_chunk_ids: string[]
+          p_search_method: string
+          p_verified_user_id: string
+        }
+        Returns: string
+      }
       recover_stale_study_sessions: {
         Args: { p_stale_after?: string }
         Returns: number
@@ -3746,6 +4177,14 @@ export type Database = {
       }
       request_calendar_inbound_sync: {
         Args: { p_connection_id: string; p_force_full?: boolean }
+        Returns: string
+      }
+      request_document_embedding: {
+        Args: {
+          p_batch_size?: number
+          p_document_id: string
+          p_idempotency_key: string
+        }
         Returns: string
       }
       request_study_plan_generation: {
@@ -3862,6 +4301,55 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      search_document_chunks: {
+        Args: {
+          p_course_id?: string
+          p_document_ids?: string[]
+          p_match_count?: number
+          p_page_from?: number
+          p_page_to?: number
+          p_query_embedding: string
+          p_query_text: string
+          p_search_method?: string
+          p_similarity_threshold?: number
+        }
+        Returns: {
+          chunk_id: string
+          combined_score: number
+          content: string
+          document_id: string
+          document_title: string
+          keyword_score: number
+          page_end: number
+          page_start: number
+          similarity_score: number
+        }[]
+      }
+      search_document_chunks_for_user: {
+        Args: {
+          p_course_id?: string
+          p_document_ids?: string[]
+          p_match_count?: number
+          p_page_from?: number
+          p_page_to?: number
+          p_query_embedding: string
+          p_query_text: string
+          p_search_method?: string
+          p_similarity_threshold?: number
+          p_verified_user_id: string
+        }
+        Returns: {
+          chunk_id: string
+          combined_score: number
+          content: string
+          document_id: string
+          document_title: string
+          keyword_score: number
+          page_end: number
+          page_start: number
+          similarity_score: number
+        }[]
       }
       set_calendar_busy_source_selection: {
         Args: { p_connection_id: string; p_source_ids: string[] }

@@ -76,4 +76,18 @@ void main() {
     );
     expect(controller.section, AppSection.studyPlan);
   });
+
+  test(
+    'kaynak tabanlı soru-cevap insufficient source durumunu açıkça taşır',
+    () async {
+      final controller = testController(FakeRepository(userId: 'user-1'));
+      await controller.initialize();
+      await controller.askSources(
+        question: 'Kaynakta var mı?',
+        documentIds: const [],
+      );
+      expect(controller.ragResponse?['answerStatus'], 'insufficient_sources');
+      expect(controller.notice, contains('bulunamadı'));
+    },
+  );
 }

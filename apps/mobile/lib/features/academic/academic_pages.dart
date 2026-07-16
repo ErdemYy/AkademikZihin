@@ -265,6 +265,144 @@ class DocumentsPage extends StatelessWidget {
   );
 }
 
+class RagPage extends StatefulWidget {
+  const RagPage({super.key, required this.controller});
+  final AppController controller;
+  @override
+  State<RagPage> createState() => _RagPageState();
+}
+
+class _RagPageState extends State<RagPage> {
+  final question = TextEditingController();
+  final selectedDocuments = <String>{};
+  String? selectedCourse;
+
+  @override
+  void dispose() {
+    question.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final documents = widget.controller.rows('documents');
+    final courses = widget.controller.rows('courses');
+    final response = widget.controller.ragResponse;
+    final citations = (response?['citations'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    return PageBody(
+      controller: widget.controller,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Kaynaklara sor',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const Text(
+            'Yanıtlar yalnızca seçili belge parçalarına dayanır ve sayfa kaynağı gösterir.',
+          ),
+          DropdownButtonFormField<String?>(
+            initialValue: selectedCourse,
+            decoration: const InputDecoration(labelText: 'Ders filtresi'),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Tüm dersler'),
+              ),
+              for (final course in courses)
+                DropdownMenuItem<String?>(
+                  value: course['id'] as String,
+                  child: Text('${course['code']} · ${course['name']}'),
+                ),
+            ],
+            onChanged: (value) => setState(() => selectedCourse = value),
+          ),
+          const SizedBox(height: 12),
+          Text('Belgeler', style: Theme.of(context).textTheme.titleMedium),
+          if (documents.isEmpty) const Text('Sorgulanabilir belge bulunmuyor.'),
+          for (final document in documents)
+            CheckboxListTile(
+              value: selectedDocuments.contains(document['id']),
+              title: Text(document['title'] as String? ?? 'Belge'),
+              subtitle: Text('${document['page_count'] ?? '—'} sayfa'),
+              onChanged: document['status'] == 'ready'
+                  ? (checked) => setState(() {
+                      final id = document['id'] as String;
+                      checked == true
+                          ? selectedDocuments.add(id)
+                          : selectedDocuments.remove(id);
+                    })
+                  : null,
+            ),
+          TextField(
+            controller: question,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 2000,
+            decoration: const InputDecoration(labelText: 'Sorunuz'),
+          ),
+          FilledButton.icon(
+            onPressed: selectedDocuments.isEmpty
+                ? null
+                : () => widget.controller.askSources(
+                    question: question.text,
+                    documentIds: selectedDocuments.toList(),
+                    courseId: selectedCourse,
+                  ),
+            icon: const Icon(Icons.search),
+            label: const Text('Kaynaklarda ara'),
+          ),
+          if (response != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      response['answerStatus'] == 'insufficient_sources'
+                          ? 'Kaynaklarda bulunamadı'
+                          : 'Yanıt',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(response['answer'] as String? ?? ''),
+                    for (final citation in citations)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.menu_book_outlined),
+                        title: Text(
+                          '${citation['documentTitle']} · Sayfa ${citation['pageNumber']}',
+                        ),
+                        subtitle: Text(citation['excerpt'] as String? ?? ''),
+                        onTap: () => widget.controller.navigate(
+                          AppSection.documents,
+                          entityId: citation['documentId'] as String?,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            'Geçmiş konuşmalar',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final conversation in widget.controller.rows('ragConversations'))
+            ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              title: Text(conversation['title'] as String? ?? 'Konuşma'),
+              subtitle: Text(conversation['updated_at'] as String? ?? ''),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class QuizzesPage extends StatelessWidget {
   const QuizzesPage({super.key, required this.controller});
   final AppController controller;

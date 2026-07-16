@@ -136,4 +136,31 @@ void main() {
     expect(find.text('Bugünün akademik görünümü'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'kaynak soru-cevap ekranı belge seçer ve kaynaklı yanıtı gösterir',
+    (tester) async {
+      final seed = academicSeed()
+        ..['documents'] = [
+          {
+            'id': 'document-1',
+            'title': 'Algoritma notları',
+            'status': 'ready',
+            'page_count': 2,
+          },
+        ];
+      final controller = await pumpAuthenticated(
+        tester,
+        FakeRepository(userId: 'user-1', seed: seed),
+      );
+      controller.navigate(AppSection.rag);
+      await tester.pumpAndSettle();
+      expect(find.text('Kaynaklara sor'), findsWidgets);
+      await tester.tap(find.text('Algoritma notları'));
+      await tester.enterText(find.byType(TextField), 'Dijkstra nasıl çalışır?');
+      await tester.tap(find.text('Kaynaklarda ara'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kaynaklı test yanıtı'), findsOneWidget);
+    },
+  );
 }

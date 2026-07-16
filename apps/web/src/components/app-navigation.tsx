@@ -14,6 +14,7 @@ const items = [
   ["/grades", "Notlar"],
   ["/attendance", "Devam"],
   ["/documents", "Belgeler"],
+  ["/documents/ask", "Kaynaklara sor"],
   ["/quizzes", "Testler"],
   ["/flashcards", "Kartlar"],
   ["/settings", "Ayarlar"],
@@ -21,11 +22,15 @@ const items = [
 
 export function AppNavigation() {
   const pathname = usePathname();
+  const activeHref = items
+    .filter(
+      ([href]) => pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`)),
+    )
+    .sort(([left], [right]) => right.length - left.length)[0]?.[0];
   return (
     <nav className="app-nav" aria-label="Uygulama menüsü">
       {items.map(([href, label]) => {
-        const active =
-          pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+        const active = activeHref === href;
         return (
           <Link aria-current={active ? "page" : undefined} href={href} key={href}>
             {label}
