@@ -10,6 +10,7 @@ import {
   hashEmailOAuthState,
   safeEmailRedirect,
 } from "@/lib/email/oauth";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
@@ -18,6 +19,14 @@ export async function GET(request: Request) {
   if (!user)
     return NextResponse.redirect(new URL("/auth/login?next=/email/connections", request.url));
   try {
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 5,
+      request,
+      scope: "oauth.email.start",
+      userId: user.id,
+      windowSeconds: 300,
+    });
     const url = new URL(request.url);
     const redirectPath = safeEmailRedirect(url.searchParams.get("returnTo"));
     const state = createEmailOAuthState();

@@ -44,6 +44,15 @@ export default async function SettingsPage() {
           Entegrasyon ayarlarını aç
         </Link>
       </section>
+      <section className="panel">
+        <h2>Güvenlik ve gizlilik</h2>
+        <p className="muted">
+          Şifrenizi, global oturum kapatmayı, veri dışa aktarmayı ve hesap silme talebini yönetin.
+        </p>
+        <Link className="button button-secondary" href="/settings/security">
+          Güvenlik ayarlarını aç
+        </Link>
+      </section>
     </div>
   );
 }

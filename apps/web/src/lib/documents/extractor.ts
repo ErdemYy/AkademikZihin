@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 export const MAX_DOCUMENT_PAGES = 500;
+export const MAX_ARCHIVE_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
+export const MAX_ARCHIVE_EXPANSION_RATIO = 100;
 const mimeByExtension: Record<string, string[]> = {
   pdf: ["application/pdf"],
   docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
@@ -17,6 +19,23 @@ export type ExtractedPage = {
   content: string;
   method: "pdf_text" | "docx_xml" | "pptx_xml" | "plain_text" | "ocr_mock";
 };
+
+function validateOfficeArchive(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let compressed = 0;
+  let uncompressed = 0;
+  let entries = 0;
+  for (let offset = 0; offset + 46 <= bytes.byteLength; offset += 1) {
+    if (view.getUint32(offset, true) !== 0x02014b50) continue;
+    compressed += view.getUint32(offset + 20, true);
+    uncompressed += view.getUint32(offset + 24, true);
+    entries += 1;
+    if (entries > 10_000 || uncompressed > MAX_ARCHIVE_UNCOMPRESSED_BYTES)
+      throw new Error("DOCUMENT_ARCHIVE_LIMIT");
+  }
+  if (entries > 0 && uncompressed / Math.max(1, compressed) > MAX_ARCHIVE_EXPANSION_RATIO)
+    throw new Error("DOCUMENT_ARCHIVE_EXPANSION_LIMIT");
+}
 
 export function validateDocument(input: {
   name: string;
@@ -45,6 +64,7 @@ export function validateDocument(input: {
             ? b[0] === 0xff && b[1] === 0xd8
             : true;
   if (!magicOk) throw new Error("DOCUMENT_MAGIC_MISMATCH");
+  if (["docx", "pptx"].includes(extension)) validateOfficeArchive(b);
   return {
     extension,
     sha256: createHash("sha256").update(b).digest("hex"),

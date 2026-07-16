@@ -59,6 +59,51 @@ export type Database = {
           },
         ]
       }
+      account_deletion_requests: {
+        Row: {
+          claimed_at: string | null
+          completed_at: string | null
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          last_error_code: string | null
+          provider_cleanup_json: Json
+          requested_at: string
+          scheduled_for: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          completed_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          last_error_code?: string | null
+          provider_cleanup_json?: Json
+          requested_at?: string
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          completed_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          last_error_code?: string | null
+          provider_cleanup_json?: Json
+          requested_at?: string
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_generation_jobs: {
         Row: {
           attempt_count: number
@@ -1322,6 +1367,57 @@ export type Database = {
           instructor?: string | null
           is_active?: boolean
           name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      data_export_requests: {
+        Row: {
+          claimed_at: string | null
+          completed_at: string | null
+          created_at: string
+          downloaded_at: string | null
+          expires_at: string | null
+          format: string
+          id: string
+          last_error_code: string | null
+          manifest_json: Json | null
+          requested_at: string
+          status: string
+          storage_path: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          downloaded_at?: string | null
+          expires_at?: string | null
+          format?: string
+          id?: string
+          last_error_code?: string | null
+          manifest_json?: Json | null
+          requested_at?: string
+          status?: string
+          storage_path?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          downloaded_at?: string | null
+          expires_at?: string | null
+          format?: string
+          id?: string
+          last_error_code?: string | null
+          manifest_json?: Json | null
+          requested_at?: string
+          status?: string
+          storage_path?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -3024,6 +3120,45 @@ export type Database = {
           },
         ]
       }
+      security_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          ip_hash: string | null
+          metadata_json: Json
+          request_id: string | null
+          severity: string
+          source: string
+          user_agent_hash: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          ip_hash?: string | null
+          metadata_json?: Json
+          request_id?: string | null
+          severity?: string
+          source: string
+          user_agent_hash?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          ip_hash?: string | null
+          metadata_json?: Json
+          request_id?: string | null
+          severity?: string
+          source?: string
+          user_agent_hash?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       study_plan_generation_requests: {
         Row: {
           claimed_at: string | null
@@ -3978,6 +4113,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_account_deletion_request: {
+        Args: { p_request_id: string; p_verified_user_id: string }
+        Returns: Json
+      }
       claim_analytics_job: {
         Args: { p_verified_user_id: string; p_worker: string }
         Returns: {
@@ -4153,6 +4292,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_data_export_request: {
+        Args: { p_request_id: string; p_verified_user_id: string }
+        Returns: Json
+      }
       claim_due_notifications: {
         Args: {
           p_batch_size?: number
@@ -4260,6 +4403,10 @@ export type Database = {
         Returns: Json
       }
       cleanup_calendar_sync_metadata: { Args: never; Returns: Json }
+      cleanup_expired_private_data: {
+        Args: { p_batch_size?: number; p_dry_run?: boolean }
+        Returns: Json
+      }
       complete_analytics_job: {
         Args: {
           p_job_id: string
@@ -4311,6 +4458,15 @@ export type Database = {
           p_worker_id: string
         }
         Returns: boolean
+      }
+      complete_data_export_request: {
+        Args: {
+          p_manifest_json: Json
+          p_request_id: string
+          p_storage_path: string
+          p_verified_user_id: string
+        }
+        Returns: undefined
       }
       complete_email_processing_job: {
         Args: {
@@ -4428,6 +4584,10 @@ export type Database = {
         Args: { p_extraction_id: string }
         Returns: Json
       }
+      confirm_own_account_deletion: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
       confirm_telegram_connection: {
         Args: never
         Returns: {
@@ -4477,6 +4637,15 @@ export type Database = {
       }
       consume_email_oauth_state: {
         Args: { p_state_hash: string; p_user_id: string }
+        Returns: Json
+      }
+      consume_rate_limit: {
+        Args: {
+          p_key_hash: string
+          p_limit: number
+          p_scope: string
+          p_window_seconds: number
+        }
         Returns: Json
       }
       course_grade_snapshot: {
@@ -4769,6 +4938,19 @@ export type Database = {
         }
         Returns: string
       }
+      record_security_event: {
+        Args: {
+          p_event_type: string
+          p_ip_hash: string
+          p_metadata_json?: Json
+          p_request_id: string
+          p_severity: string
+          p_source: string
+          p_user_agent_hash: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       recover_stale_study_sessions: {
         Args: { p_stale_after?: string }
         Returns: number
@@ -4873,6 +5055,8 @@ export type Database = {
         }
         Returns: string
       }
+      request_own_account_deletion: { Args: never; Returns: string }
+      request_own_data_export: { Args: { p_format?: string }; Returns: string }
       request_study_plan_generation: {
         Args: {
           p_idempotency_key: string

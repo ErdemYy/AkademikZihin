@@ -130,7 +130,24 @@ const validate = () => {
   for (const entry of manifest.workflows) {
     assert(!ids.has(entry.id), `Duplicate workflow ID: ${entry.id}`);
     ids.add(entry.id);
-    validateWorkflow(readWorkflow(entry.file), entry);
+    const workflow = readWorkflow(entry.file);
+    validateWorkflow(workflow, entry);
+    const source = JSON.stringify(workflow);
+    if (["WF-16A", "WF-16B"].includes(entry.code)) {
+      assert(
+        source.includes("__EMAIL_SYNC_BATCH_SIZE__"),
+        `${entry.code}: email batch placeholder eksik.`,
+      );
+      assert(
+        !source.includes("__CALENDAR_SYNC_BATCH_SIZE__"),
+        `${entry.code}: calendar batch placeholder kullanılamaz.`,
+      );
+    }
+    if (["WF-13A", "WF-13B", "WF-13C", "WF-13D"].includes(entry.code))
+      assert(
+        !source.includes("__CALENDAR_SYNC_BATCH_SIZE__"),
+        `${entry.code}: export normalizer batch değerini değiştirmiş.`,
+      );
   }
   const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
   validateWorkflow(fixture, {
@@ -447,6 +464,7 @@ const importWorkflows = async ({ includeFixture = false } = {}) => {
 
 const activate = async () => {
   for (const id of [
+    "akademikzihin-wf17a",
     "akademikzihin-wf16a",
     "akademikzihin-wf16b",
     "akademikzihin-wf15a",
@@ -823,16 +841,34 @@ const normalizeWorkflow = (
   copy.active = false;
   copy.pinData = {};
   copy.tags = [];
+  const calendarBatchWorkflowIds = new Set([
+    "akademikzihin-wf04",
+    "akademikzihin-wf10a",
+    "akademikzihin-wf10b",
+    "akademikzihin-wf10c",
+    "akademikzihin-wf10d",
+    "akademikzihin-wf14a",
+    "akademikzihin-wf15a",
+  ]);
   for (const node of copy.nodes ?? []) {
-    if (typeof node.parameters?.url === "string")
+    if (typeof node.parameters?.url === "string") {
       node.parameters.url = node.parameters.url
         .replace(runtimeSupabaseUrl, "__N8N_SUPABASE_URL__")
         .replace(runtimeOpenAiUrl, "__OPENAI_API_BASE_URL__")
         .replace(runtimeTelegramUrl, "__TELEGRAM_API_BASE_URL__")
         .replace(calendarGatewayBaseUrl, "__CALENDAR_GATEWAY_BASE_URL__")
-        .replace(emailGatewayBaseUrl, "__EMAIL_GATEWAY_BASE_URL__")
-        .replace(`limit=${calendarBatchSize}`, "limit=__CALENDAR_SYNC_BATCH_SIZE__")
-        .replace(`limit=${emailBatchSize}`, "limit=__EMAIL_SYNC_BATCH_SIZE__");
+        .replace(emailGatewayBaseUrl, "__EMAIL_GATEWAY_BASE_URL__");
+      if (["akademikzihin-wf16a", "akademikzihin-wf16b"].includes(copy.id))
+        node.parameters.url = node.parameters.url.replace(
+          `limit=${emailBatchSize}`,
+          "limit=__EMAIL_SYNC_BATCH_SIZE__",
+        );
+      else if (calendarBatchWorkflowIds.has(copy.id))
+        node.parameters.url = node.parameters.url.replace(
+          `limit=${calendarBatchSize}`,
+          "limit=__CALENDAR_SYNC_BATCH_SIZE__",
+        );
+    }
     const serializedParameters = JSON.stringify(node.parameters ?? {});
     const normalizedGatewayParameters = serializedParameters.includes("email.")
       ? serializedParameters
@@ -935,6 +971,7 @@ const readiness = async () => {
     manifest.workflows.find((entry) => entry.code === code),
   );
   const analyticsEntry = manifest.workflows.find((entry) => entry.code === "WF-15A");
+  const retentionEntry = manifest.workflows.find((entry) => entry.code === "WF-17A");
   const emailEntries = ["WF-16A", "WF-16B"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
@@ -949,6 +986,7 @@ const readiness = async () => {
       wf05Entry &&
       ragEntries.every(Boolean) &&
       analyticsEntry &&
+      retentionEntry &&
       emailEntries.every(Boolean) &&
       calendarEntries.every(Boolean) &&
       notificationEntries.every(Boolean),
@@ -958,6 +996,7 @@ const readiness = async () => {
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
   const ragExported = ragEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const analyticsExported = normalizeWorkflow(exportOne(analyticsEntry));
+  const retentionExported = normalizeWorkflow(exportOne(retentionEntry));
   const emailExported = emailEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const calendarExported = calendarEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const notificationExported = notificationEntries.map((entry) =>
@@ -984,6 +1023,16 @@ const readiness = async () => {
         ),
       ),
     "WF-14A/B schedule/JWT/WF-12/no-retention readiness başarısız.",
+  );
+  assert(
+    retentionExported.settings?.errorWorkflow === "akademikzihin-wf12" &&
+      retentionExported.settings?.saveDataErrorExecution === "none" &&
+      retentionExported.settings?.saveDataSuccessExecution === "none" &&
+      retentionExported.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
+      JSON.stringify(retentionExported).includes("cleanup_expired_private_data") &&
+      JSON.stringify(retentionExported).includes("p_dry_run") &&
+      JSON.stringify(retentionExported).includes("false"),
+    "WF-17A schedule/batch/WF-12/no-retention readiness başarısız.",
   );
   assert(
     analyticsExported.settings?.errorWorkflow === "akademikzihin-wf12" &&

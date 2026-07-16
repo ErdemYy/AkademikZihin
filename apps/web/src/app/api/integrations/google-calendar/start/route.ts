@@ -10,6 +10,7 @@ import {
   hashOAuthState,
   safeIntegrationRedirect,
 } from "@/lib/google-calendar/oauth";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,6 +20,14 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/auth/login?next=/settings/integrations", request.url));
   }
   try {
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 5,
+      request,
+      scope: "oauth.google.start",
+      userId: user.id,
+      windowSeconds: 300,
+    });
     const url = new URL(request.url);
     const purpose = url.searchParams.get("feature") === "availability" ? "availability" : "base";
     const redirectPath = safeIntegrationRedirect(url.searchParams.get("returnTo"));

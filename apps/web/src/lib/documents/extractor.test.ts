@@ -26,6 +26,20 @@ describe("document security and extraction", () => {
     expect(() =>
       validateDocument({ name: "../x.txt", mime: "text/plain", bytes: new Uint8Array([1]) }),
     ).toThrow("UNSAFE_DOCUMENT_NAME"));
+  it("rejects an Office archive with a zip-bomb expansion ratio", () => {
+    const bytes = new Uint8Array(46);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(0, 0x02014b50, true);
+    view.setUint32(20, 1, true);
+    view.setUint32(24, 10_000, true);
+    expect(() =>
+      validateDocument({
+        name: "bomb.docx",
+        mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        bytes,
+      }),
+    ).toThrow("DOCUMENT_ARCHIVE_EXPANSION_LIMIT");
+  });
   it("extracts UTF-8 text", () =>
     expect(
       new DocumentExtractor().extract({

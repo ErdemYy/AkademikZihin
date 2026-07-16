@@ -51,6 +51,7 @@
     "n8n:test:notifications": "node infrastructure/scripts/n8n.mjs test-notifications",
     "n8n:test:planning": "node infrastructure/scripts/n8n.mjs test-planning",
     "n8n:validate": "node infrastructure/scripts/n8n.mjs validate",
+    "security:scan": "node infrastructure/scripts/security-scan.mjs",
     "test": "pnpm test:node && pnpm test:mobile",
     "test:mobile": "cd apps/mobile && flutter test",
     "test:node": "pnpm build:packages && pnpm --recursive --if-present test",

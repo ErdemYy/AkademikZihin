@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { verifyEmailWorkflowRequest } from "@/lib/email/auth";
 import { synchronizeEmailConnection } from "@/lib/email/service";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(
   request: Request,
@@ -14,6 +15,14 @@ export async function POST(
       requestId: request.headers.get("x-request-id"),
       subject: connectionId,
       workflow: "email.sync",
+    });
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 4,
+      request,
+      scope: "email.sync",
+      userId: connectionId,
+      windowSeconds: 60,
     });
     return NextResponse.json({ ok: true, ...(await synchronizeEmailConnection(connectionId)) });
   } catch {

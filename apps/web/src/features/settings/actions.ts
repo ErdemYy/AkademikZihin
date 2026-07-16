@@ -6,6 +6,7 @@ import type { ActionState } from "@/lib/action-state";
 import { errorState, successState, validationErrorState } from "@/lib/action-state";
 import { toSafeMessage } from "@/lib/errors";
 import { dispatchNotificationBatch } from "@/lib/notifications/dispatcher";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,13 @@ export async function sendTestNotificationAction(
   if (channel !== "email" && channel !== "push") return errorState("Geçersiz bildirim kanalı.");
   try {
     const user = await requireAuthenticatedUser();
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 3,
+      scope: "notifications.test",
+      userId: user.id,
+      windowSeconds: 300,
+    });
     const idempotencyKey = `settings-test:${channel}:${crypto.randomUUID()}`;
     const { error } = await createAdminClient()
       .from("notifications")

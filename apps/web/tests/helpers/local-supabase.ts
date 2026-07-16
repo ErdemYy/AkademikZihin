@@ -3,6 +3,16 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 export function loadLocalSupabaseTestEnvironment() {
+  if (
+    process.env.SUPABASE_URL &&
+    process.env.SUPABASE_ANON_KEY &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  )
+    return {
+      SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      SUPABASE_URL: process.env.SUPABASE_URL,
+    };
   const root = existsSync(path.join(process.cwd(), "supabase"))
     ? process.cwd()
     : path.resolve(process.cwd(), "../..");

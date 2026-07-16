@@ -84,6 +84,28 @@ void main() {
   });
 
   test(
+    'deep link allowlist kötü niyetli şema ve host değerlerini reddeder',
+    () {
+      expect(
+        NotificationDeepLink.parse(
+          'https://evil.example/open?type=assignment&id=a1',
+        ),
+        isNull,
+      );
+      expect(
+        NotificationDeepLink.parse(
+          'akademikzihin://evil?type=assignment&id=a1',
+        ),
+        isNull,
+      );
+      expect(
+        NotificationDeepLink.parse('javascript://open?type=assignment&id=a1'),
+        isNull,
+      );
+    },
+  );
+
+  test(
     'email extraction confirmation and rejection update mobile state',
     () async {
       final repository = FakeRepository(userId: 'user-1');

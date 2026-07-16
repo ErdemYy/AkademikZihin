@@ -17,6 +17,7 @@ class NotificationDeepLink {
     if (raw == null || raw.isEmpty) return null;
     final uri = Uri.tryParse(raw);
     if (uri == null) return null;
+    if (uri.scheme != 'akademikzihin' || uri.host != 'open') return null;
     final type = uri.queryParameters['type'] ?? uri.pathSegments.firstOrNull;
     final id =
         uri.queryParameters['id'] ?? uri.pathSegments.skip(1).firstOrNull;

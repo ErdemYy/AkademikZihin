@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { askSources } from "@/lib/rag/service";
+import { enforceRateLimit, RateLimitError } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -12,6 +13,14 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data, error } = await admin.auth.getUser(authorization.slice("Bearer ".length));
     if (error || !data.user) throw new Error("AUTH_REQUIRED");
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 30,
+      request,
+      scope: "rag.ask",
+      userId: data.user.id,
+      windowSeconds: 60,
+    });
     const body = (await request.json()) as Record<string, unknown>;
     const result = await askSources({
       userId: data.user.id,
@@ -26,6 +35,11 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof RateLimitError)
+      return NextResponse.json(
+        { error: "RATE_LIMIT_EXCEEDED" },
+        { headers: { "Retry-After": String(error.retryAfterSeconds) }, status: 429 },
+      );
     const code = error instanceof Error ? error.message : "RAG_REQUEST_FAILED";
     return NextResponse.json({ error: code }, { status: code === "AUTH_REQUIRED" ? 401 : 400 });
   }

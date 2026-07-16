@@ -170,7 +170,9 @@ jobs:
           webhook_secret="$(openssl rand -hex 32)"
           calendar_gateway_secret="$(openssl rand -hex 32)"
           notification_gateway_secret="$(openssl rand -hex 32)"
+          email_gateway_secret="$(openssl rand -hex 32)"
           google_encryption_key="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
+          email_encryption_key="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
           telegram_webhook_secret="$(openssl rand -hex 24)"
           telegram_bot_token="123456789:$(openssl rand -base64 30 | tr -dc 'A-Za-z0-9_-')"
           openai_key="test-$(openssl rand -hex 24)"
@@ -183,7 +185,9 @@ jobs:
           echo "::add-mask::$webhook_secret"
           echo "::add-mask::$calendar_gateway_secret"
           echo "::add-mask::$notification_gateway_secret"
+          echo "::add-mask::$email_gateway_secret"
           echo "::add-mask::$google_encryption_key"
+          echo "::add-mask::$email_encryption_key"
           echo "::add-mask::$server_secret"
           echo "::add-mask::$telegram_webhook_secret"
           echo "::add-mask::$telegram_bot_token"
@@ -203,6 +207,12 @@ jobs:
             echo "N8N_NOTIFICATION_GATEWAY_JWT_TTL_SECONDS=60"
             echo "N8N_NOTIFICATION_GATEWAY_BASE_URL=http://host.docker.internal:3000"
             echo "N8N_NOTIFICATION_BATCH_SIZE=20"
+            echo "N8N_EMAIL_GATEWAY_JWT_SECRET=$email_gateway_secret"
+            echo "N8N_EMAIL_GATEWAY_JWT_ISSUER=akademikzihin-n8n"
+            echo "N8N_EMAIL_GATEWAY_JWT_AUDIENCE=akademikzihin-email-gateway"
+            echo "N8N_EMAIL_GATEWAY_JWT_TTL_SECONDS=60"
+            echo "N8N_EMAIL_GATEWAY_BASE_URL=http://host.docker.internal:3000"
+            echo "N8N_EMAIL_SYNC_BATCH_SIZE=10"
             echo "N8N_INTERNAL_BASE_URL=http://127.0.0.1:5678"
             echo "N8N_SUPABASE_URL=http://host.docker.internal:54321"
             echo "SUPABASE_URL=${rest_url%/rest/v1}"
@@ -228,6 +238,21 @@ jobs:
             echo "GOOGLE_CALENDAR_REQUEST_TIMEOUT_MS=15000"
             echo "GOOGLE_TOKEN_ENCRYPTION_KEY=$google_encryption_key"
             echo "GOOGLE_TOKEN_ENCRYPTION_KEY_VERSION=1"
+            echo "ACADEMIC_EMAIL_PROVIDER=mock"
+            echo "EMAIL_GMAIL_API_BASE_URL=http://127.0.0.1:4030/gmail/v1"
+            echo "EMAIL_GOOGLE_AUTH_URL=http://127.0.0.1:4030/oauth/authorize"
+            echo "EMAIL_GOOGLE_CLIENT_ID=mock-email-google-client-id"
+            echo "EMAIL_GOOGLE_CLIENT_SECRET=mock-email-google-client-secret"
+            echo "EMAIL_GOOGLE_OAUTH_REDIRECT_URI=http://localhost:3000/api/integrations/email/callback"
+            echo "EMAIL_GOOGLE_OAUTH_SCOPES=https://www.googleapis.com/auth/gmail.readonly"
+            echo "EMAIL_GOOGLE_TOKEN_URL=http://127.0.0.1:4030/token"
+            echo "EMAIL_INITIAL_SYNC_DAYS=14"
+            echo "EMAIL_PAGE_SIZE=25"
+            echo "EMAIL_SYNC_MAX_PAGES=3"
+            echo "EMAIL_REQUEST_TIMEOUT_MS=15000"
+            echo "EMAIL_OAUTH_STATE_TTL_SECONDS=600"
+            echo "EMAIL_TOKEN_ENCRYPTION_KEY=$email_encryption_key"
+            echo "EMAIL_TOKEN_ENCRYPTION_KEY_VERSION=1"
           } >> "$GITHUB_ENV"
       - name: Mock Telegram ve OpenAI sunucusunu başlat
         shell: bash
@@ -339,3 +364,59 @@ jobs:
         run: flutter test
       - name: Android debug APK
         run: flutter build apk --debug
+
+  security:
+    name: Security, privacy and artifact scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Flutter kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.41.1
+          cache: true
+      - name: Bağımlılıkları kur
+        run: |
+          pnpm install --frozen-lockfile
+          cd apps/mobile && flutter pub get
+      - name: Yerel Supabase servislerini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,imgproxy,logflare,realtime,storage-api,studio,supavisor,vector
+      - name: RLS, RPC, Storage ve advisor kontrolleri
+        run: |
+          pnpm db:reset
+          pnpm db:lint
+          pnpm db:test
+          supabase db advisors --local
+      - name: Dependency ve güvenlik testleri
+        run: |
+          pnpm audit --audit-level high
+          pnpm --filter @akademikzihin/web test
+          pnpm n8n:validate
+      - name: Browser bundle ve APK oluştur
+        run: |
+          pnpm build
+          cd apps/mobile && flutter build apk --debug
+      - name: Kaynak, workflow, browser bundle ve APK secret scan
+        run: pnpm security:scan
+      - name: Yerel servisleri kapat
+        if: always()
+        run: supabase stop --no-backup || true

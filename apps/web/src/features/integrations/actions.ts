@@ -8,6 +8,7 @@ import { AutomationClientError, createPingRequest, sendPingRequest } from "@/lib
 import { GoogleCalendarClient } from "@/lib/google-calendar/client";
 import { refreshCalendarFreeBusy } from "@/lib/google-calendar/freebusy";
 import { getGoogleAccessToken } from "@/lib/google-calendar/token-vault";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -84,7 +85,14 @@ export async function issueTelegramLink(
 ): Promise<TelegramIntegrationActionState> {
   void _state;
   try {
-    await requireAuthenticatedUser();
+    const user = await requireAuthenticatedUser();
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 5,
+      scope: "telegram.link",
+      userId: user.id,
+      windowSeconds: 300,
+    });
     const username = getTelegramBotUsername();
     if (!username)
       return telegramErrorState("Telegram bot kullanıcı adı sunucuda yapılandırılmamış.");

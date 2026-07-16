@@ -10,11 +10,19 @@ import {
   quizOutputSchema,
   summaryOutputSchema,
 } from "@/lib/ai-learning/provider";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 export async function generateLearningAction(formData: FormData) {
   const user = await requireAuthenticatedUser();
+  await enforceRateLimit({
+    failMode: "closed",
+    limit: 10,
+    scope: "ai.learning.generate",
+    userId: user.id,
+    windowSeconds: 300,
+  });
   const documentId = String(formData.get("document_id"));
   const type = String(formData.get("type")) as "summary" | "concepts" | "quiz" | "flashcards";
   const admin = createAdminClient();
@@ -132,7 +140,14 @@ export async function startQuizAction(formData: FormData) {
   redirect(`/quizzes/${quizId}?attempt=${data.id}`);
 }
 export async function submitQuizAction(formData: FormData) {
-  await requireAuthenticatedUser();
+  const user = await requireAuthenticatedUser();
+  await enforceRateLimit({
+    failMode: "closed",
+    limit: 30,
+    scope: "quiz.submit",
+    userId: user.id,
+    windowSeconds: 300,
+  });
   const attemptId = String(formData.get("attempt_id"));
   const quizId = String(formData.get("quiz_id"));
   const answers = Object.fromEntries(
@@ -147,7 +162,14 @@ export async function submitQuizAction(formData: FormData) {
   revalidatePath(`/quizzes/${quizId}`);
 }
 export async function reviewFlashcardAction(formData: FormData) {
-  await requireAuthenticatedUser();
+  const user = await requireAuthenticatedUser();
+  await enforceRateLimit({
+    failMode: "open",
+    limit: 120,
+    scope: "flashcard.review",
+    userId: user.id,
+    windowSeconds: 300,
+  });
   const { error } = await (
     await createClient()
   ).rpc("review_flashcard", {

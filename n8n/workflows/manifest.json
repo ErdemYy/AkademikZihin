@@ -4,6 +4,15 @@
   "workflows": [
     {
       "activeInDevelopment": true,
+      "code": "WF-17A",
+      "file": "WF-17A-data-retention-cleanup.json",
+      "id": "akademikzihin-wf17a",
+      "name": "WF-17A — Data Retention Cleanup",
+      "requiredCredentials": ["AkademikZihin Local Supabase"],
+      "version": "1.0.0"
+    },
+    {
+      "activeInDevelopment": true,
       "code": "WF-16A",
       "file": "WF-16A-academic-email-synchronizer.json",
       "id": "akademikzihin-wf16a",

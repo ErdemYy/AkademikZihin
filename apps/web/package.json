@@ -10,7 +10,7 @@
     "mock:google-calendar": "tsx src/test/google-calendar/mock-server.ts",
     "start": "next start",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:integration": "node scripts/run-integration-with-local-supabase.mjs",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit"
   },

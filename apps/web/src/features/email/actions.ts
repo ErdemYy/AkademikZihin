@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { analyzeEmailProcessingJob, synchronizeEmailConnection } from "@/lib/email/service";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +47,13 @@ export async function connectMockEmailAction() {
 
 export async function syncEmailConnectionAction(formData: FormData) {
   const user = await requireAuthenticatedUser();
+  await enforceRateLimit({
+    failMode: "closed",
+    limit: 4,
+    scope: "email.sync.manual",
+    userId: user.id,
+    windowSeconds: 60,
+  });
   const connectionId = uuid.parse(formData.get("connection_id"));
   const { data: owned } = await (
     await createClient()

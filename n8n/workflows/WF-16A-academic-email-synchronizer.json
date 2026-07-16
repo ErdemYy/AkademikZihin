@@ -104,7 +104,7 @@
         "method": "GET",
         "nodeCredentialType": "supabaseApi",
         "options": {},
-        "url": "__N8N_SUPABASE_URL__/rest/v1/email_connections?select=id&status=eq.active&order=last_sync_at.asc.nullsfirst&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+        "url": "__N8N_SUPABASE_URL__/rest/v1/email_connections?select=id&status=eq.active&order=last_sync_at.asc.nullsfirst&limit=__EMAIL_SYNC_BATCH_SIZE__"
       },
       "position": [-360, 0],
       "type": "n8n-nodes-base.httpRequest",

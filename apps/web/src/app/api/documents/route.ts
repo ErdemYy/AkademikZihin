@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { chunkPages, DocumentExtractor, validateDocument } from "@/lib/documents/extractor";
+import { recordSecurityEvent } from "@/lib/security/events";
+import { enforceRateLimit, RateLimitError } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -15,6 +17,14 @@ export async function POST(request: Request) {
       authorization.slice("Bearer ".length),
     );
     if (authError || !auth.user) throw new Error("AUTH_REQUIRED");
+    await enforceRateLimit({
+      failMode: "closed",
+      limit: 10,
+      request,
+      scope: "documents.upload",
+      userId: auth.user.id,
+      windowSeconds: 300,
+    });
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) throw new Error("DOCUMENT_REQUIRED");
@@ -83,8 +93,20 @@ export async function POST(request: Request) {
       .update({ status: "completed", completed_at: new Date().toISOString() })
       .eq("document_id", id);
     return NextResponse.json({ documentId: id, status: "ready" }, { status: 201 });
-  } catch {
+  } catch (error) {
     if (path) await admin.storage.from("academic-documents").remove([path]);
+    if (error instanceof RateLimitError)
+      return NextResponse.json(
+        { error: "RATE_LIMIT_EXCEEDED" },
+        { headers: { "Retry-After": String(error.retryAfterSeconds) }, status: 429 },
+      );
+    await recordSecurityEvent({
+      eventType: "suspicious_file_upload",
+      metadata: { outcome: "rejected" },
+      request,
+      severity: "warning",
+      source: "documents-api",
+    }).catch(() => undefined);
     return NextResponse.json({ error: "DOCUMENT_UPLOAD_REJECTED" }, { status: 400 });
   }
 }
