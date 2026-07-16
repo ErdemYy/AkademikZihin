@@ -10,8 +10,11 @@
     "mock:google-calendar": "tsx src/test/google-calendar/mock-server.ts",
     "start": "next start",
     "test": "vitest run",
+    "test:accessibility": "playwright test tests/e2e/accessibility.spec.ts",
     "test:integration": "node scripts/run-integration-with-local-supabase.mjs",
     "test:e2e": "playwright test",
+    "test:performance": "playwright test --config playwright.performance.config.ts",
+    "test:security-regression": "vitest run src/lib/automation/automation.test.ts src/lib/documents/extractor.test.ts src/lib/security/headers.test.ts && playwright test tests/e2e/security-regression.spec.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

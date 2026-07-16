@@ -612,11 +612,14 @@ const integrationTest = async () => {
   const idempotencyKey = `integration.ping:${userId}:${randomUUID()}`;
   const nonce = randomUUID();
   const first = pingRequest({ idempotencyKey, nonce, userId });
+  const firstStartedAt = performance.now();
   const firstResponse = await callWebhook(
     "akademikzihin/v1/integration/ping",
     first,
     signJwt({ requestId: first.requestId, userId }),
   );
+  const firstDurationMs = performance.now() - firstStartedAt;
+  assert(firstDurationMs < 2_000, `Webhook early-response budget exceeded (${firstDurationMs}ms).`);
   assert(firstResponse.status === 200, `İlk ping ${firstResponse.status} döndü.`);
   const firstBody = await firstResponse.json();
   assert(

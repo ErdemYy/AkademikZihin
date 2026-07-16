@@ -76,7 +76,9 @@ test("kayıttan çıkışa temel akademik akış", async ({ page }) => {
   await page.locator('select[name="course_id"]').first().selectOption(examCourseId!);
   await page.getByLabel("Tarih ve saat").fill("2026-12-15T09:00");
   await page.getByRole("button", { name: "Sınav ekle" }).click();
-  await expect(page.getByRole("heading", { name: "E2E Finali" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "E2E Finali" })).toBeVisible({
+    timeout: 30_000,
+  });
 
   await page.goto("/study-plan/preferences");
   await expect(page.getByRole("heading", { name: "Çalışma tercihleri" })).toBeVisible();

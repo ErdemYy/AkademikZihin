@@ -1,5 +1,12 @@
 # Test Stratejisi
 
+## FAZ 18 güvenilirlik paketi
+
+- [E2E test matrisi](testing/e2e-test-matrix.md)
+- [Performans raporu](testing/performance-report.md)
+- [Güvenlik regresyon raporu](testing/security-regression-report.md)
+- [Mobil smoke raporu](testing/mobile-smoke-report.md)
+
 ## FAZ 8 test matrisi
 
 - Unit: ağırlıklı öncelik, günlük limit, büyük iş bölme, course/FreeBusy çakışması, geçmiş tarih, AI invalid/timeout ve deterministik fallback.

@@ -91,7 +91,7 @@ jobs:
       - name: Web ve bot build
         run: pnpm build:packages && pnpm --filter @akademikzihin/web build && pnpm --filter @akademikzihin/telegram-bot build
 
-  web-integration:
+  e2e:
     name: Web yerel Supabase ve E2E
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -338,7 +338,7 @@ jobs:
           docker compose down -v --remove-orphans || true
           supabase stop --no-backup || true
 
-  flutter:
+  mobile:
     name: Flutter kalite kontrolleri
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -365,7 +365,7 @@ jobs:
       - name: Android debug APK
         run: flutter build apk --debug
 
-  security:
+  security-regression:
     name: Security, privacy and artifact scanning
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -411,12 +411,74 @@ jobs:
           pnpm audit --audit-level high
           pnpm --filter @akademikzihin/web test
           pnpm n8n:validate
+      - name: Chromium kur
+        run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
+      - name: Forged JWT, MIME, injection ve browser security regression
+        run: pnpm test:security-regression
       - name: Browser bundle ve APK oluştur
         run: |
           pnpm build
           cd apps/mobile && flutter build apk --debug
       - name: Kaynak, workflow, browser bundle ve APK secret scan
         run: pnpm security:scan
+      - name: Yerel servisleri kapat
+        if: always()
+        run: supabase stop --no-backup || true
+
+  performance-smoke:
+    name: Production performance smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Yerel Supabase Auth ve Data API servislerini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,imgproxy,logflare,realtime,storage-api,studio,supavisor,vector
+      - name: Migrationları uygula
+        run: pnpm db:reset
+      - name: Production build oluştur
+        run: pnpm build:packages && pnpm --filter @akademikzihin/web exec node scripts/run-with-local-supabase.mjs build
+      - name: Chromium kur
+        run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
+      - name: Playwright production performans bütçesi
+        run: pnpm test:performance:smoke
+      - name: Production sunucusunu k6 için başlat
+        shell: bash
+        run: |
+          pnpm --filter @akademikzihin/web exec node scripts/run-with-local-supabase.mjs start >/tmp/akademikzihin-production.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/auth/login >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/akademikzihin-production.log
+          exit 1
+      - name: k6 temel yük testi
+        run: >-
+          docker run --rm --network host
+          -e BASE_URL=http://127.0.0.1:3000
+          -e TEST_DURATION=20s
+          -e TEST_VUS=3
+          -v "$PWD:/repo"
+          grafana/k6:0.57.0
+          run /repo/infrastructure/testing/k6/performance-smoke.js
       - name: Yerel servisleri kapat
         if: always()
         run: supabase stop --no-backup || true

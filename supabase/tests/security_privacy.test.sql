@@ -14,6 +14,7 @@ select has_table('public','security_events','security event table');
 select has_table('public','data_export_requests','data export request table');
 select has_table('public','account_deletion_requests','account deletion request table');
 select has_table('private','rate_limit_buckets','private distributed rate limit table');
+select has_function('private','request_jwt_role','request role compatibility helper exists');
 select is((select public from storage.buckets where id='user-exports'),false,'export bucket is private');
 select is(
   (select count(*) from pg_policies where schemaname='storage' and tablename='objects'

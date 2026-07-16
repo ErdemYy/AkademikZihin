@@ -53,8 +53,12 @@
     "n8n:validate": "node infrastructure/scripts/n8n.mjs validate",
     "security:scan": "node infrastructure/scripts/security-scan.mjs",
     "test": "pnpm test:node && pnpm test:mobile",
+    "test:e2e": "pnpm --filter @akademikzihin/web test:e2e",
     "test:mobile": "cd apps/mobile && flutter test",
+    "test:mobile:smoke": "cd apps/mobile && flutter test test/controller_test.dart test/widget_test.dart",
     "test:node": "pnpm build:packages && pnpm --recursive --if-present test",
+    "test:performance:smoke": "pnpm --filter @akademikzihin/web test:performance",
+    "test:security-regression": "pnpm --filter @akademikzihin/web test:security-regression",
     "typecheck": "pnpm build:packages && pnpm --recursive --if-present typecheck"
   },
   "devDependencies": {
