@@ -1215,6 +1215,105 @@ class StudyPlanPage extends StatelessWidget {
   }
 }
 
+class EmailExtractionsPage extends StatelessWidget {
+  const EmailExtractionsPage({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = controller.rows('emailExtractions');
+    final selected = rows
+        .where((item) => item['id'] == controller.selectedEntityId)
+        .firstOrNull;
+    if (selected != null) {
+      final message = controller
+          .rows('emailMessages')
+          .where((item) => item['id'] == selected['email_message_id'])
+          .firstOrNull;
+      final payload =
+          (selected['parsed_payload'] as Map? ?? const <String, dynamic>{})
+              .cast<String, dynamic>();
+      final editable = {
+        'draft',
+        'needs_clarification',
+        'awaiting_confirmation',
+      }.contains(selected['status']);
+      return PageBody(
+        controller: controller,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              payload['title'] as String? ?? 'Akademik e-posta taslağı',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${message?['sender_name'] ?? message?['sender_address'] ?? ''}\n'
+              '${message?['subject'] ?? ''}',
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  selected['source_excerpt'] as String? ??
+                      message?['safe_excerpt'] as String? ??
+                      '',
+                ),
+              ),
+            ),
+            if (editable) ...[
+              FilledButton(
+                key: const Key('confirm-email-extraction'),
+                onPressed: () =>
+                    controller.confirmEmailExtraction(selected['id'] as String),
+                child: const Text('Onayla'),
+              ),
+              OutlinedButton(
+                key: const Key('reject-email-extraction'),
+                onPressed: () =>
+                    controller.rejectEmailExtraction(selected['id'] as String),
+                child: const Text('Reddet'),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    return PageBody(
+      controller: controller,
+      child: rows.isEmpty
+          ? const EmptyState(
+              title: 'Henüz e-posta taslağı yok.',
+              icon: Icons.mark_email_unread_outlined,
+            )
+          : Column(
+              children: [
+                for (final item in rows)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.mark_email_unread_outlined),
+                      title: Text(
+                        ((item['parsed_payload'] as Map?)?['title']
+                                as String?) ??
+                            'Akademik taslak',
+                      ),
+                      subtitle: Text(
+                        '${item['extraction_type']} · ${item['status']}',
+                      ),
+                      onTap: () => controller.navigate(
+                        AppSection.email,
+                        entityId: item['id'] as String,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key, required this.controller});
   final AppController controller;

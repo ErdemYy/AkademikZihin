@@ -75,7 +75,33 @@ void main() {
       NotificationDeepLink.parse('akademikzihin://open?type=study_task&id=s1')!,
     );
     expect(controller.section, AppSection.studyPlan);
+    controller.handleDeepLink(
+      NotificationDeepLink.parse(
+        'akademikzihin://open?type=email_extraction&id=m1',
+      )!,
+    );
+    expect(controller.section, AppSection.email);
   });
+
+  test(
+    'email extraction confirmation and rejection update mobile state',
+    () async {
+      final repository = FakeRepository(userId: 'user-1');
+      final controller = testController(repository);
+      await controller.initialize();
+      await controller.confirmEmailExtraction('email-extraction-1');
+      expect(controller.rows('emailExtractions').first['status'], 'confirmed');
+      repository.data['emailExtractions'] = [
+        {
+          'id': 'email-extraction-1',
+          'status': 'awaiting_confirmation',
+          'parsed_payload': {'title': 'BLG301 ödevi'},
+        },
+      ];
+      await controller.rejectEmailExtraction('email-extraction-1');
+      expect(controller.rows('emailExtractions').first['status'], 'rejected');
+    },
+  );
 
   test(
     'kaynak tabanlı soru-cevap insufficient source durumunu açıkça taşır',

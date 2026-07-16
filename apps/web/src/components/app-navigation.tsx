@@ -20,6 +20,7 @@ const items = [
   ["/documents/ask", "Kaynaklara sor"],
   ["/quizzes", "Testler"],
   ["/flashcards", "Kartlar"],
+  ["/email", "E-posta"],
   ["/settings", "Ayarlar"],
 ] as const;
 

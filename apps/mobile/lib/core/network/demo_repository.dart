@@ -122,6 +122,24 @@ class DemoAcademicRepository implements AcademicRepository {
       },
     ],
     'notifications': <Map<String, dynamic>>[],
+    'emailMessages': [
+      {
+        'id': 'demo-email-message',
+        'subject': 'BLG301 ödev duyurusu',
+        'sender_address': 'teacher@example.test',
+        'safe_excerpt': 'Ödev 18 Temmuz tarihinde teslim edilecek.',
+      },
+    ],
+    'emailExtractions': [
+      {
+        'id': 'demo-email-extraction',
+        'email_message_id': 'demo-email-message',
+        'extraction_type': 'assignment',
+        'status': 'awaiting_confirmation',
+        'source_excerpt': 'Ödev 18 Temmuz tarihinde teslim edilecek.',
+        'parsed_payload': {'title': 'BLG301 ödevi'},
+      },
+    ],
     'preferences': {
       'email_enabled': true,
       'push_enabled': true,
@@ -194,6 +212,12 @@ class DemoAcademicRepository implements AcademicRepository {
 
   @override
   Future<String> generateWeeklyReport() async => 'report-1';
+
+  @override
+  Future<void> confirmEmailExtraction(String id) async {}
+
+  @override
+  Future<void> rejectEmailExtraction(String id) async {}
 
   @override
   Future<void> saveAssignment(Map<String, dynamic> value) async {

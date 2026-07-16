@@ -35,6 +35,8 @@ abstract interface class AcademicRepository {
     String? conversationId,
   });
   Future<String> generateWeeklyReport();
+  Future<void> confirmEmailExtraction(String id);
+  Future<void> rejectEmailExtraction(String id);
   Future<String> registerPushToken(String token, String platform);
   Future<void> revokePushDevice(String deviceId);
 }

@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../network/academic_repository.dart';
 
-enum DeepLinkDestination { assignments, exams, studyPlan, notifications }
+enum DeepLinkDestination { assignments, exams, studyPlan, notifications, email }
 
 class NotificationDeepLink {
   const NotificationDeepLink(this.destination, this.entityId);
@@ -32,6 +32,8 @@ class NotificationDeepLink {
         DeepLinkDestination.notifications,
         id,
       ),
+      'email_extraction' ||
+      'email' => NotificationDeepLink(DeepLinkDestination.email, id),
       _ => null,
     };
   }

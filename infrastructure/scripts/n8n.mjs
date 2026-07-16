@@ -91,11 +91,14 @@ const validateWorkflow = (workflow, entry) => {
       const gatewayClaims = JSON.stringify(node.parameters);
       const notificationJwt =
         gatewayClaims.includes("notification.") || gatewayClaims.includes("planning.");
+      const emailJwt = gatewayClaims.includes("email.");
       assert(
         node.credentials?.jwtAuth?.name ===
-          (notificationJwt
-            ? "AkademikZihin Notification Gateway JWT"
-            : "AkademikZihin Calendar Gateway JWT"),
+          (emailJwt
+            ? "AkademikZihin Email Gateway JWT"
+            : notificationJwt
+              ? "AkademikZihin Notification Gateway JWT"
+              : "AkademikZihin Calendar Gateway JWT"),
         `${entry.file}: Gateway JWT credential referansı eksik.`,
       );
     }
@@ -180,6 +183,10 @@ const requireRuntimeSecrets = () => {
   assert(
     (process.env.N8N_NOTIFICATION_GATEWAY_JWT_SECRET ?? "").length >= 32,
     "N8N_NOTIFICATION_GATEWAY_JWT_SECRET çalışma anında en az 32 karakter olmalıdır.",
+  );
+  assert(
+    (process.env.N8N_EMAIL_GATEWAY_JWT_SECRET ?? "").length >= 32,
+    "N8N_EMAIL_GATEWAY_JWT_SECRET must be at least 32 characters at runtime.",
   );
 };
 
@@ -276,6 +283,19 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
     1,
     Math.min(Number(process.env.N8N_NOTIFICATION_BATCH_SIZE ?? "20"), 100),
   );
+  const emailGatewayBaseUrl =
+    process.env.N8N_EMAIL_GATEWAY_BASE_URL ?? "http://host.docker.internal:3000";
+  const emailGatewayIssuer = process.env.N8N_EMAIL_GATEWAY_JWT_ISSUER ?? "akademikzihin-n8n";
+  const emailGatewayAudience =
+    process.env.N8N_EMAIL_GATEWAY_JWT_AUDIENCE ?? "akademikzihin-email-gateway";
+  const emailGatewayTtl = Math.max(
+    1,
+    Math.min(Number(process.env.N8N_EMAIL_GATEWAY_JWT_TTL_SECONDS ?? "60"), 120),
+  );
+  const emailSyncBatchSize = Math.max(
+    1,
+    Math.min(Number(process.env.N8N_EMAIL_SYNC_BATCH_SIZE ?? "10"), 50),
+  );
   rmSync(runtimeDirectory, { force: true, recursive: true });
   mkdirSync(runtimeWorkflowDirectory, { recursive: true });
   for (const entry of manifest.workflows) {
@@ -296,6 +316,11 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
         .replaceAll("__NOTIFICATION_GATEWAY_JWT_AUDIENCE__", notificationGatewayAudience)
         .replaceAll("__NOTIFICATION_GATEWAY_JWT_TTL_SECONDS__", String(notificationGatewayTtl))
         .replaceAll("__NOTIFICATION_BATCH_SIZE__", String(notificationBatchSize))
+        .replaceAll("__EMAIL_GATEWAY_BASE_URL__", emailGatewayBaseUrl)
+        .replaceAll("__EMAIL_GATEWAY_JWT_ISSUER__", emailGatewayIssuer)
+        .replaceAll("__EMAIL_GATEWAY_JWT_AUDIENCE__", emailGatewayAudience)
+        .replaceAll("__EMAIL_GATEWAY_JWT_TTL_SECONDS__", String(emailGatewayTtl))
+        .replaceAll("__EMAIL_SYNC_BATCH_SIZE__", String(emailSyncBatchSize))
         .replaceAll(
           "__OPENAI_MODEL_TASK_PARSER__",
           process.env.OPENAI_MODEL_TASK_PARSER ?? "mock-structured-parser",
@@ -342,6 +367,16 @@ const prepareRuntime = ({ includeFixture = false } = {}) => {
           },
           id: "akademikzihin-notification-gateway-jwt",
           name: "AkademikZihin Notification Gateway JWT",
+          type: "jwtAuth",
+        },
+        {
+          data: {
+            algorithm: "HS256",
+            keyType: "passphrase",
+            secret: process.env.N8N_EMAIL_GATEWAY_JWT_SECRET,
+          },
+          id: "akademikzihin-email-gateway-jwt",
+          name: "AkademikZihin Email Gateway JWT",
           type: "jwtAuth",
         },
         {
@@ -412,6 +447,8 @@ const importWorkflows = async ({ includeFixture = false } = {}) => {
 
 const activate = async () => {
   for (const id of [
+    "akademikzihin-wf16a",
+    "akademikzihin-wf16b",
     "akademikzihin-wf15a",
     "akademikzihin-wf14a",
     "akademikzihin-wf14b",
@@ -439,6 +476,8 @@ const activate = async () => {
 
 const deactivate = async () => {
   for (const id of [
+    "akademikzihin-wf16a",
+    "akademikzihin-wf16b",
     "akademikzihin-wf15a",
     "akademikzihin-wf14a",
     "akademikzihin-wf14b",
@@ -752,6 +791,17 @@ const normalizeWorkflow = (
   const calendarBatchSize = String(
     Math.max(1, Math.min(Number(process.env.N8N_CALENDAR_SYNC_BATCH_SIZE ?? "10"), 50)),
   );
+  const emailGatewayBaseUrl =
+    process.env.N8N_EMAIL_GATEWAY_BASE_URL ?? "http://host.docker.internal:3000";
+  const emailGatewayIssuer = process.env.N8N_EMAIL_GATEWAY_JWT_ISSUER ?? "akademikzihin-n8n";
+  const emailGatewayAudience =
+    process.env.N8N_EMAIL_GATEWAY_JWT_AUDIENCE ?? "akademikzihin-email-gateway";
+  const emailGatewayTtl = String(
+    Math.max(1, Math.min(Number(process.env.N8N_EMAIL_GATEWAY_JWT_TTL_SECONDS ?? "60"), 120)),
+  );
+  const emailBatchSize = String(
+    Math.max(1, Math.min(Number(process.env.N8N_EMAIL_SYNC_BATCH_SIZE ?? "10"), 50)),
+  );
   const copy = structuredClone(Array.isArray(workflow) ? workflow[0] : workflow);
   for (const key of [
     "createdAt",
@@ -780,14 +830,21 @@ const normalizeWorkflow = (
         .replace(runtimeOpenAiUrl, "__OPENAI_API_BASE_URL__")
         .replace(runtimeTelegramUrl, "__TELEGRAM_API_BASE_URL__")
         .replace(calendarGatewayBaseUrl, "__CALENDAR_GATEWAY_BASE_URL__")
-        .replace(`limit=${calendarBatchSize}`, "limit=__CALENDAR_SYNC_BATCH_SIZE__");
+        .replace(emailGatewayBaseUrl, "__EMAIL_GATEWAY_BASE_URL__")
+        .replace(`limit=${calendarBatchSize}`, "limit=__CALENDAR_SYNC_BATCH_SIZE__")
+        .replace(`limit=${emailBatchSize}`, "limit=__EMAIL_SYNC_BATCH_SIZE__");
     const serializedParameters = JSON.stringify(node.parameters ?? {});
+    const normalizedGatewayParameters = serializedParameters.includes("email.")
+      ? serializedParameters
+          .replaceAll(emailGatewayIssuer, "__EMAIL_GATEWAY_JWT_ISSUER__")
+          .replaceAll(emailGatewayAudience, "__EMAIL_GATEWAY_JWT_AUDIENCE__")
+          .replace(`+ ${emailGatewayTtl}`, "+ __EMAIL_GATEWAY_JWT_TTL_SECONDS__")
+      : serializedParameters
+          .replaceAll(calendarGatewayIssuer, "__CALENDAR_GATEWAY_JWT_ISSUER__")
+          .replaceAll(calendarGatewayAudience, "__CALENDAR_GATEWAY_JWT_AUDIENCE__")
+          .replace(`+ ${calendarGatewayTtl}`, "+ __CALENDAR_GATEWAY_JWT_TTL_SECONDS__");
     node.parameters = JSON.parse(
-      serializedParameters
-        .replaceAll(runtimeModel, "__OPENAI_MODEL_TASK_PARSER__")
-        .replaceAll(calendarGatewayIssuer, "__CALENDAR_GATEWAY_JWT_ISSUER__")
-        .replaceAll(calendarGatewayAudience, "__CALENDAR_GATEWAY_JWT_AUDIENCE__")
-        .replace(`+ ${calendarGatewayTtl}`, "+ __CALENDAR_GATEWAY_JWT_TTL_SECONDS__"),
+      normalizedGatewayParameters.replaceAll(runtimeModel, "__OPENAI_MODEL_TASK_PARSER__"),
     );
   }
   copy.nodes?.sort((left, right) => left.id.localeCompare(right.id));
@@ -853,6 +910,8 @@ const readiness = async () => {
   assert(active.includes("akademikzihin-wf00"), "WF-00 aktif değil.");
   assert(active.includes("akademikzihin-wf12"), "WF-12 aktif değil.");
   for (const id of [
+    "akademikzihin-wf16a",
+    "akademikzihin-wf16b",
     "akademikzihin-wf15a",
     "akademikzihin-wf14a",
     "akademikzihin-wf14b",
@@ -876,6 +935,9 @@ const readiness = async () => {
     manifest.workflows.find((entry) => entry.code === code),
   );
   const analyticsEntry = manifest.workflows.find((entry) => entry.code === "WF-15A");
+  const emailEntries = ["WF-16A", "WF-16B"].map((code) =>
+    manifest.workflows.find((entry) => entry.code === code),
+  );
   const calendarEntries = ["WF-10A", "WF-10B", "WF-10C", "WF-10D"].map((code) =>
     manifest.workflows.find((entry) => entry.code === code),
   );
@@ -887,6 +949,7 @@ const readiness = async () => {
       wf05Entry &&
       ragEntries.every(Boolean) &&
       analyticsEntry &&
+      emailEntries.every(Boolean) &&
       calendarEntries.every(Boolean) &&
       notificationEntries.every(Boolean),
     "WF-00, WF-05, RAG, Analytics, Calendar veya Notification workflow manifest girdisi eksik.",
@@ -895,6 +958,7 @@ const readiness = async () => {
   const telegramExported = normalizeWorkflow(exportOne(wf05Entry));
   const ragExported = ragEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const analyticsExported = normalizeWorkflow(exportOne(analyticsEntry));
+  const emailExported = emailEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const calendarExported = calendarEntries.map((entry) => normalizeWorkflow(exportOne(entry)));
   const notificationExported = notificationEntries.map((entry) =>
     normalizeWorkflow(exportOne(entry)),
@@ -930,6 +994,22 @@ const readiness = async () => {
       JSON.stringify(analyticsExported).includes("complete_analytics_job") &&
       JSON.stringify(analyticsExported).includes("p_verified_user_id"),
     "WF-15A schedule/user-filter/WF-12/no-retention readiness başarısız.",
+  );
+  assert(
+    emailExported.every(
+      (workflow) =>
+        workflow.settings?.errorWorkflow === "akademikzihin-wf12" &&
+        workflow.settings?.saveDataErrorExecution === "none" &&
+        workflow.settings?.saveDataSuccessExecution === "none" &&
+        workflow.nodes.some((node) => node.type === "n8n-nodes-base.scheduleTrigger") &&
+        workflow.nodes.some(
+          (node) =>
+            node.type === "n8n-nodes-base.jwt" &&
+            node.credentials?.jwtAuth?.name === "AkademikZihin Email Gateway JWT",
+        ) &&
+        !JSON.stringify(workflow).includes("sanitized_text"),
+    ),
+    "WF-16A/B schedule/JWT/WF-12/no-retention readiness failed.",
   );
   const webhook = exported.nodes.find((node) => node.type === "n8n-nodes-base.webhook");
   assert(

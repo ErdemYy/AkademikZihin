@@ -122,6 +122,18 @@ class SupabaseAcademicRepository implements AcademicRepository {
           .from('academic_goals')
           .select()
           .order('period_start', ascending: false),
+      _client
+          .from('email_messages')
+          .select(
+            'id,subject,sender_name,sender_address,received_at,safe_excerpt',
+          )
+          .order('received_at', ascending: false)
+          .limit(50),
+      _client
+          .from('email_extractions')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(50),
     ]);
     return {
       'courses': _rows(results[0]),
@@ -149,6 +161,8 @@ class SupabaseAcademicRepository implements AcademicRepository {
       'weeklyReports': _rows(results[22]),
       'weeklyReportMetrics': _rows(results[23]),
       'academicGoals': _rows(results[24]),
+      'emailMessages': _rows(results[25]),
+      'emailExtractions': _rows(results[26]),
     };
   }
 
@@ -157,6 +171,16 @@ class SupabaseAcademicRepository implements AcademicRepository {
     final result = await _client.rpc('generate_weekly_report');
     return result as String;
   }
+
+  @override
+  Future<void> confirmEmailExtraction(String id) => _client
+      .rpc('confirm_email_extraction', params: {'p_extraction_id': id})
+      .then((_) {});
+
+  @override
+  Future<void> rejectEmailExtraction(String id) => _client
+      .rpc('reject_email_extraction', params: {'p_extraction_id': id})
+      .then((_) {});
 
   @override
   Future<void> saveAssignment(Map<String, dynamic> value) async {

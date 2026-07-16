@@ -239,6 +239,32 @@ export const googleCalendarEnvironmentSchema = z.object({
   N8N_CALENDAR_GATEWAY_JWT_TTL_SECONDS: positiveIntegerFromEnvironment(1, 120),
 });
 
+export const academicEmailEnvironmentSchema = z.object({
+  ACADEMIC_EMAIL_PROVIDER: z.enum(["gmail", "imap", "mock"]).default("mock"),
+  EMAIL_GMAIL_API_BASE_URL: z.url().default("https://gmail.googleapis.com/gmail/v1"),
+  EMAIL_GOOGLE_AUTH_URL: z.url().default("https://accounts.google.com/o/oauth2/v2/auth"),
+  EMAIL_GOOGLE_CLIENT_ID: z.string().trim().min(10).max(512),
+  EMAIL_GOOGLE_CLIENT_SECRET: secretValueSchema,
+  EMAIL_GOOGLE_OAUTH_REDIRECT_URI: z.url(),
+  EMAIL_GOOGLE_OAUTH_SCOPES: z
+    .string()
+    .trim()
+    .transform((value) => value.split(/\s+/u))
+    .pipe(z.array(z.literal("https://www.googleapis.com/auth/gmail.readonly")).length(1)),
+  EMAIL_GOOGLE_TOKEN_URL: z.url().default("https://oauth2.googleapis.com/token"),
+  EMAIL_INITIAL_SYNC_DAYS: positiveIntegerFromEnvironment(1, 90).default(14),
+  EMAIL_OAUTH_STATE_TTL_SECONDS: positiveIntegerFromEnvironment(60, 600).default(600),
+  EMAIL_PAGE_SIZE: positiveIntegerFromEnvironment(1, 100).default(25),
+  EMAIL_REQUEST_TIMEOUT_MS: positiveIntegerFromEnvironment(100, 60_000).default(15_000),
+  EMAIL_SYNC_MAX_PAGES: positiveIntegerFromEnvironment(1, 20).default(3),
+  EMAIL_TOKEN_ENCRYPTION_KEY: googleEncryptionKeySchema,
+  EMAIL_TOKEN_ENCRYPTION_KEY_VERSION: positiveIntegerFromEnvironment(1, 2_147_483_647),
+  N8N_EMAIL_GATEWAY_JWT_AUDIENCE: z.string().trim().min(1).max(100),
+  N8N_EMAIL_GATEWAY_JWT_ISSUER: z.string().trim().min(1).max(100),
+  N8N_EMAIL_GATEWAY_JWT_SECRET: z.string().min(32).max(4096),
+  N8N_EMAIL_GATEWAY_JWT_TTL_SECONDS: positiveIntegerFromEnvironment(1, 120),
+});
+
 export const automationOperationSchema = z.literal("integration.ping");
 export const automationRequestIdSchema = z.uuid();
 export const automationIdempotencyKeySchema = z
@@ -345,6 +371,7 @@ export type SupabaseTestEnvironment = z.infer<typeof supabaseTestEnvironmentSche
 export type SupabaseWebEnvironment = z.infer<typeof supabaseWebEnvironmentSchema>;
 export type AutomationServerEnvironment = z.infer<typeof automationServerEnvironmentSchema>;
 export type GoogleCalendarEnvironment = z.infer<typeof googleCalendarEnvironmentSchema>;
+export type AcademicEmailEnvironment = z.infer<typeof academicEmailEnvironmentSchema>;
 export type AutomationRequestInput = z.infer<typeof automationRequestSchema>;
 export type AutomationResponseInput = z.infer<typeof automationResponseSchema>;
 
@@ -378,6 +405,11 @@ export const loadGoogleCalendarEnvironment = (
   input: Record<string, string | undefined>,
 ): GoogleCalendarEnvironment =>
   validateEnvironment(googleCalendarEnvironmentSchema, input, "Google Calendar sunucusu");
+
+export const loadAcademicEmailEnvironment = (
+  input: Record<string, string | undefined>,
+): AcademicEmailEnvironment =>
+  validateEnvironment(academicEmailEnvironmentSchema, input, "Akademik e-posta sunucusu");
 
 export const loadBotEnvironment = (
   input: Record<string, string | undefined>,

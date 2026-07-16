@@ -1662,6 +1662,341 @@ export type Database = {
           },
         ]
       }
+      email_attachments: {
+        Row: {
+          content_sha256: string
+          created_at: string
+          declared_mime_type: string
+          detected_mime_type: string | null
+          document_id: string | null
+          email_message_id: string
+          file_name: string
+          file_size: number
+          id: string
+          processing_status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content_sha256: string
+          created_at?: string
+          declared_mime_type: string
+          detected_mime_type?: string | null
+          document_id?: string | null
+          email_message_id: string
+          file_name: string
+          file_size: number
+          id?: string
+          processing_status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content_sha256?: string
+          created_at?: string
+          declared_mime_type?: string
+          detected_mime_type?: string | null
+          document_id?: string | null
+          email_message_id?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          processing_status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_attachments_document_owner_fk"
+            columns: ["document_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "email_attachments_message_owner_fk"
+            columns: ["email_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "email_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      email_connections: {
+        Row: {
+          account_email: string | null
+          created_at: string
+          granted_scopes: string[]
+          id: string
+          initial_sync_after: string
+          last_error_code: string | null
+          last_successful_sync_at: string | null
+          last_sync_at: string | null
+          provider: string
+          provider_cursor: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_email?: string | null
+          created_at?: string
+          granted_scopes?: string[]
+          id?: string
+          initial_sync_after?: string
+          last_error_code?: string | null
+          last_successful_sync_at?: string | null
+          last_sync_at?: string | null
+          provider: string
+          provider_cursor?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_email?: string | null
+          created_at?: string
+          granted_scopes?: string[]
+          id?: string
+          initial_sync_after?: string
+          last_error_code?: string | null
+          last_successful_sync_at?: string | null
+          last_sync_at?: string | null
+          provider?: string
+          provider_cursor?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      email_extractions: {
+        Row: {
+          confidence: number
+          confirmation_token_hash: string | null
+          confirmed_at: string | null
+          created_at: string
+          created_entity_id: string | null
+          created_entity_type: string | null
+          email_message_id: string
+          expires_at: string
+          extraction_type: string
+          id: string
+          parsed_payload: Json
+          rejected_at: string | null
+          source_excerpt: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          confidence: number
+          confirmation_token_hash?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          created_entity_id?: string | null
+          created_entity_type?: string | null
+          email_message_id: string
+          expires_at?: string
+          extraction_type: string
+          id?: string
+          parsed_payload?: Json
+          rejected_at?: string | null
+          source_excerpt: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          confidence?: number
+          confirmation_token_hash?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          created_entity_id?: string | null
+          created_entity_type?: string | null
+          email_message_id?: string
+          expires_at?: string
+          extraction_type?: string
+          id?: string
+          parsed_payload?: Json
+          rejected_at?: string | null
+          source_excerpt?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_extractions_message_owner_fk"
+            columns: ["email_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "email_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      email_messages: {
+        Row: {
+          classification: string
+          connection_id: string
+          content_sha256: string
+          created_at: string
+          id: string
+          processing_status: string
+          provider_message_id: string
+          provider_thread_id: string | null
+          received_at: string
+          safe_excerpt: string | null
+          sender_address: string
+          sender_name: string | null
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          classification?: string
+          connection_id: string
+          content_sha256: string
+          created_at?: string
+          id?: string
+          processing_status?: string
+          provider_message_id: string
+          provider_thread_id?: string | null
+          received_at: string
+          safe_excerpt?: string | null
+          sender_address: string
+          sender_name?: string | null
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          classification?: string
+          connection_id?: string
+          content_sha256?: string
+          created_at?: string
+          id?: string
+          processing_status?: string
+          provider_message_id?: string
+          provider_thread_id?: string | null
+          received_at?: string
+          safe_excerpt?: string | null
+          sender_address?: string
+          sender_name?: string | null
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_messages_connection_owner_fk"
+            columns: ["connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "email_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      email_processing_jobs: {
+        Row: {
+          attempt_count: number
+          available_at: string
+          completed_at: string | null
+          created_at: string
+          email_message_id: string
+          id: string
+          last_error_code: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          available_at?: string
+          completed_at?: string | null
+          created_at?: string
+          email_message_id: string
+          id?: string
+          last_error_code?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          available_at?: string
+          completed_at?: string | null
+          created_at?: string
+          email_message_id?: string
+          id?: string
+          last_error_code?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_processing_jobs_message_owner_fk"
+            columns: ["email_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "email_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      email_sender_rules: {
+        Row: {
+          action: string
+          course_id: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          sender_pattern: string
+          subject_pattern: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action?: string
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          sender_pattern: string
+          subject_pattern?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          sender_pattern?: string
+          subject_pattern?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_sender_rules_course_owner_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       embedding_jobs: {
         Row: {
           attempt_count: number
@@ -3513,6 +3848,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_email_connection: {
+        Args: {
+          p_account_email: string
+          p_connection_id: string
+          p_granted_scopes: string[]
+          p_verified_user_id: string
+        }
+        Returns: undefined
+      }
       activate_google_calendar_connection: {
         Args: {
           p_calendar_id: string
@@ -3847,6 +4191,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_email_processing_job: {
+        Args: { p_job_id: string; p_verified_user_id: string; p_worker: string }
+        Returns: Json
+      }
       claim_embedding_job: {
         Args: {
           p_job_id: string
@@ -3964,6 +4312,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      complete_email_processing_job: {
+        Args: {
+          p_confidence: number
+          p_extraction_type: string
+          p_job_id: string
+          p_parsed_payload: Json
+          p_source_excerpt: string
+          p_status: string
+          p_verified_user_id: string
+          p_worker: string
+        }
+        Returns: string
+      }
       complete_embedding_job: {
         Args: {
           p_embeddings: Json
@@ -4063,6 +4424,10 @@ export type Database = {
         Args: { p_result_code: string; p_status: string; p_update_id: number }
         Returns: boolean
       }
+      confirm_email_extraction: {
+        Args: { p_extraction_id: string }
+        Returns: Json
+      }
       confirm_telegram_connection: {
         Args: never
         Returns: {
@@ -4110,10 +4475,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      consume_email_oauth_state: {
+        Args: { p_state_hash: string; p_user_id: string }
+        Returns: Json
+      }
       course_grade_snapshot: {
         Args: { p_course_id: string; p_target_score?: number }
         Returns: Json
       }
+      create_mock_email_connection: { Args: never; Returns: string }
       create_rag_conversation: {
         Args: { p_course_id: string; p_title: string }
         Returns: string
@@ -4177,6 +4547,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      fail_email_processing_job: {
+        Args: {
+          p_error_code: string
+          p_job_id: string
+          p_retry_after_seconds?: number
+          p_verified_user_id: string
+          p_worker: string
+        }
+        Returns: undefined
+      }
       fail_embedding_job: {
         Args: {
           p_error_code: string
@@ -4191,6 +4571,10 @@ export type Database = {
       }
       get_calendar_sync_token: {
         Args: { p_sync_state_id: string }
+        Returns: Json
+      }
+      get_email_connection_secret: {
+        Args: { p_connection_id: string; p_verified_user_id: string }
         Returns: Json
       }
       get_google_calendar_secret: {
@@ -4218,6 +4602,23 @@ export type Database = {
         Args: { p_conflict_id: string }
         Returns: boolean
       }
+      ingest_email_message: {
+        Args: {
+          p_attachments?: Json
+          p_connection_id: string
+          p_content_sha256: string
+          p_provider_message_id: string
+          p_provider_thread_id: string
+          p_received_at: string
+          p_safe_excerpt: string
+          p_sanitized_text: string
+          p_sender_address: string
+          p_sender_name: string
+          p_subject: string
+          p_verified_user_id: string
+        }
+        Returns: string
+      }
       issue_calendar_oauth_state: {
         Args: {
           p_code_verifier_encrypted: Json
@@ -4236,6 +4637,16 @@ export type Database = {
           p_state_hash: string
         }
         Returns: string
+      }
+      issue_email_oauth_state: {
+        Args: {
+          p_code_verifier_encrypted: Json
+          p_expires_at: string
+          p_redirect_path: string
+          p_state_hash: string
+          p_user_id: string
+        }
+        Returns: undefined
       }
       issue_telegram_link_token: {
         Args: { p_expires_at: string; p_token_hash: string }
@@ -4310,6 +4721,15 @@ export type Database = {
           p_request_id: string
           p_tasks: Json
           p_worker_id: string
+        }
+        Returns: string
+      }
+      prepare_email_connection: {
+        Args: {
+          p_account_email: string
+          p_granted_scopes: string[]
+          p_provider: string
+          p_user_id: string
         }
         Returns: string
       }
@@ -4426,6 +4846,10 @@ export type Database = {
           p_update_kind: string
         }
         Returns: Json
+      }
+      reject_email_extraction: {
+        Args: { p_extraction_id: string }
+        Returns: undefined
       }
       reject_own_study_plan: { Args: { p_plan_id: string }; Returns: boolean }
       reject_telegram_connection: { Args: never; Returns: boolean }
@@ -4548,6 +4972,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      revoke_email_connection: {
+        Args: { p_connection_id: string }
+        Returns: undefined
+      }
       revoke_google_calendar_connection: {
         Args: { p_connection_id: string }
         Returns: boolean
@@ -4557,6 +4985,16 @@ export type Database = {
         Returns: boolean
       }
       revoke_telegram_connection: { Args: never; Returns: boolean }
+      save_email_connection_secret: {
+        Args: {
+          p_connection_id: string
+          p_expires_at: string
+          p_key_version: number
+          p_secret_envelope: Json
+          p_verified_user_id: string
+        }
+        Returns: undefined
+      }
       save_google_calendar_secret: {
         Args: {
           p_access_token_encrypted: Json
@@ -4757,6 +5195,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      update_email_extraction: {
+        Args: { p_extraction_id: string; p_parsed_payload: Json }
+        Returns: undefined
       }
       update_google_calendar_tokens: {
         Args: {

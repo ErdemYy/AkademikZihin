@@ -22,6 +22,7 @@ class AppShell extends StatelessWidget {
     AppSection.flashcards: 'Bilgi kartları',
     AppSection.rag: 'Kaynaklara sor',
     AppSection.analytics: 'Analitik ve raporlar',
+    AppSection.email: 'E-posta taslakları',
     AppSection.notifications: 'Bildirimler',
     AppSection.settings: 'Ayarlar',
   };
@@ -121,6 +122,7 @@ class AppShell extends StatelessWidget {
     AppSection.flashcards => FlashcardsPage(controller: controller),
     AppSection.rag => RagPage(controller: controller),
     AppSection.analytics => AnalyticsPage(controller: controller),
+    AppSection.email => EmailExtractionsPage(controller: controller),
     AppSection.notifications => NotificationsPage(controller: controller),
     AppSection.settings => SettingsPage(controller: controller),
   };
@@ -140,6 +142,7 @@ class AppShell extends StatelessWidget {
     AppSection.flashcards => Icons.style_outlined,
     AppSection.rag => Icons.question_answer_outlined,
     AppSection.analytics => Icons.insights_outlined,
+    AppSection.email => Icons.mark_email_unread_outlined,
     AppSection.notifications => Icons.notifications_outlined,
     AppSection.settings => Icons.settings_outlined,
   };

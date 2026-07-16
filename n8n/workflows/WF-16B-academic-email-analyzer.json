@@ -1,0 +1,141 @@
+{
+  "active": false,
+  "connections": {
+    "Bekleyen E-posta İşleri": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "E-posta Analiz JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "E-posta Analiz JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Güvenli Analiz Gateway",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her Beş Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Bekleyen E-posta İşleri",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Job ID ve kullanıcı ID dışında ham e-posta taşımadan server-side normalize, deterministik analiz, şema doğrulama ve onay taslağı üretir.",
+  "id": "akademikzihin-wf16b",
+  "name": "WF-16B — Academic Email Analyzer",
+  "nodes": [
+    {
+      "id": "wf16b-call",
+      "name": "Güvenli Analiz Gateway",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Bekleyen E-posta İşleri').item.json.id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/email/jobs/{{ $('Bekleyen E-posta İşleri').item.json.id }}/analyze"
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-email-gateway-jwt",
+          "name": "AkademikZihin Email Gateway JWT"
+        }
+      },
+      "id": "wf16b-jwt",
+      "name": "E-posta Analiz JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__EMAIL_GATEWAY_JWT_ISSUER__', aud: '__EMAIL_GATEWAY_JWT_AUDIENCE__', sub: $json.id, jti: $json.id, workflow: 'email.analyze', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __EMAIL_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf16b-list",
+      "name": "Bekleyen E-posta İşleri",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/email_processing_jobs?select=id,user_id&status=in.(pending,retry_wait)&available_at=lte.now()&order=created_at.asc&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf16b-schedule",
+      "name": "Her Beş Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}

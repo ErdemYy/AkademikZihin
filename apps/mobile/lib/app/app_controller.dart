@@ -22,6 +22,7 @@ enum AppSection {
   flashcards,
   rag,
   analytics,
+  email,
   notifications,
   settings,
 }
@@ -93,6 +94,8 @@ class AppController extends ChangeNotifier {
     'weeklyReports': <Map<String, dynamic>>[],
     'weeklyReportMetrics': <Map<String, dynamic>>[],
     'academicGoals': <Map<String, dynamic>>[],
+    'emailMessages': <Map<String, dynamic>>[],
+    'emailExtractions': <Map<String, dynamic>>[],
     'gpa': <String, dynamic>{},
     'preferences': <String, dynamic>{},
   };
@@ -259,6 +262,14 @@ class AppController extends ChangeNotifier {
   );
   Future<void> generateWeeklyReport() =>
       _mutation(repository.generateWeeklyReport, 'Haftalık rapor oluşturuldu.');
+  Future<void> confirmEmailExtraction(String id) => _mutation(
+    () => repository.confirmEmailExtraction(id),
+    'E-posta taslağı onaylandı.',
+  );
+  Future<void> rejectEmailExtraction(String id) => _mutation(
+    () => repository.rejectEmailExtraction(id),
+    'E-posta taslağı reddedildi.',
+  );
   Future<void> startQuiz(String quizId) async {
     try {
       final attempt = await repository.startQuiz(quizId);
@@ -355,6 +366,7 @@ class AppController extends ChangeNotifier {
       DeepLinkDestination.exams => AppSection.exams,
       DeepLinkDestination.studyPlan => AppSection.studyPlan,
       DeepLinkDestination.notifications => AppSection.notifications,
+      DeepLinkDestination.email => AppSection.email,
     }, entityId: link.entityId);
   }
 

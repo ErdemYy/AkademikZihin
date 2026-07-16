@@ -59,6 +59,28 @@ class FakeRepository implements AcademicRepository {
     return 'report-generated';
   }
 
+  @override
+  Future<void> confirmEmailExtraction(String id) async {
+    final rows = (data['emailExtractions'] as List)
+        .cast<Map<String, dynamic>>();
+    data['emailExtractions'] = rows
+        .map(
+          (item) => item['id'] == id ? {...item, 'status': 'confirmed'} : item,
+        )
+        .toList();
+  }
+
+  @override
+  Future<void> rejectEmailExtraction(String id) async {
+    final rows = (data['emailExtractions'] as List)
+        .cast<Map<String, dynamic>>();
+    data['emailExtractions'] = rows
+        .map(
+          (item) => item['id'] == id ? {...item, 'status': 'rejected'} : item,
+        )
+        .toList();
+  }
+
   FakeRepository({this.userId, Map<String, dynamic>? seed})
     : data = seed ?? academicSeed();
   String? userId;
@@ -196,6 +218,24 @@ Map<String, dynamic> academicSeed() => {
     },
   ],
   'notifications': <Map<String, dynamic>>[],
+  'emailMessages': [
+    {
+      'id': 'email-message-1',
+      'subject': 'BLG301 ödev duyurusu',
+      'sender_address': 'teacher@example.test',
+      'safe_excerpt': 'Ödev 18 Temmuz tarihinde teslim edilecek.',
+    },
+  ],
+  'emailExtractions': [
+    {
+      'id': 'email-extraction-1',
+      'email_message_id': 'email-message-1',
+      'extraction_type': 'assignment',
+      'status': 'awaiting_confirmation',
+      'source_excerpt': 'Ödev 18 Temmuz tarihinde teslim edilecek.',
+      'parsed_payload': {'title': 'BLG301 ödevi'},
+    },
+  ],
   'documents': <Map<String, dynamic>>[],
   'ragConversations': <Map<String, dynamic>>[],
   'ragMessages': <Map<String, dynamic>>[],

@@ -1,0 +1,141 @@
+{
+  "active": false,
+  "connections": {
+    "Aktif E-posta Bağlantıları": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "E-posta Sync JWT",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "E-posta Sync JWT": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Güvenli Sync Gateway",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Her On Beş Dakika": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Aktif E-posta Bağlantıları",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "description": "Aktif bağlantıları sınırlı batch ile güvenli server gateway üzerinden eşitler. Provider tokenı ve ham mesaj içeriği workflow verisine girmez.",
+  "id": "akademikzihin-wf16a",
+  "name": "WF-16A — Academic Email Synchronizer",
+  "nodes": [
+    {
+      "id": "wf16a-call",
+      "name": "Güvenli Sync Gateway",
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "none",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "X-Request-Id",
+              "value": "={{ $('Aktif E-posta Bağlantıları').item.json.id }}"
+            }
+          ]
+        },
+        "method": "POST",
+        "options": {
+          "timeout": 30000
+        },
+        "sendHeaders": true,
+        "url": "=__CALENDAR_GATEWAY_BASE_URL__/api/internal/email/connections/{{ $('Aktif E-posta Bağlantıları').item.json.id }}/sync"
+      },
+      "position": [120, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "credentials": {
+        "jwtAuth": {
+          "id": "akademikzihin-email-gateway-jwt",
+          "name": "AkademikZihin Email Gateway JWT"
+        }
+      },
+      "id": "wf16a-jwt",
+      "name": "E-posta Sync JWT",
+      "parameters": {
+        "claimsJson": "={{ JSON.stringify({ iss: '__EMAIL_GATEWAY_JWT_ISSUER__', aud: '__EMAIL_GATEWAY_JWT_AUDIENCE__', sub: $json.id, jti: $json.id, workflow: 'email.sync', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + __EMAIL_GATEWAY_JWT_TTL_SECONDS__ }) }}",
+        "headerClaims": "{}",
+        "operation": "sign",
+        "options": {
+          "algorithm": "HS256"
+        },
+        "useJson": true
+      },
+      "position": [-120, 0],
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "akademikzihin-local-supabase",
+          "name": "AkademikZihin Local Supabase"
+        }
+      },
+      "id": "wf16a-list",
+      "name": "Aktif E-posta Bağlantıları",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "method": "GET",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "url": "__N8N_SUPABASE_URL__/rest/v1/email_connections?select=id&status=eq.active&order=last_sync_at.asc.nullsfirst&limit=__CALENDAR_SYNC_BATCH_SIZE__"
+      },
+      "position": [-360, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "wf16a-schedule",
+      "name": "Her On Beş Dakika",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "position": [-600, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "errorWorkflow": "akademikzihin-wf12",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "Europe/Istanbul"
+  },
+  "tags": []
+}
