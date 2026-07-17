@@ -38,6 +38,7 @@ body:
       label: İlgili faz
       description: Öneri aktif faz dışında ise backlog'da bekletilir.
       options:
+        - Staging kapalı beta
         - FAZ 0
         - FAZ 1-4
         - FAZ 5-9

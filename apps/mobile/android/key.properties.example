@@ -1,0 +1,5 @@
+# Gerçek değerleri yalnız Git dışındaki key.properties dosyasına yazın.
+storePassword=
+keyPassword=
+keyAlias=
+storeFile=

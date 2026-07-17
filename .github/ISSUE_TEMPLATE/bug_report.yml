@@ -41,8 +41,9 @@ body:
   - type: dropdown
     id: phase
     attributes:
-      label: Etkilenen faz
+      label: Etkilenen alan
       options:
+        - Staging kapalı beta
         - FAZ 0
         - FAZ 1-4
         - FAZ 5-9
@@ -58,3 +59,8 @@ body:
       options:
         - label: Bu bildirimde gizli anahtar veya kişisel veri bulunmadığını kontrol ettim.
           required: true
+  - type: input
+    id: correlation-id
+    attributes:
+      label: Sanitize correlation/request ID
+      description: Varsa yalnız kimlik değerini yazın; token veya tam log eklemeyin.
