@@ -57,6 +57,11 @@ infrastructure/production/.previous-web-image
 infrastructure/production/backups/
 infrastructure/production/monitoring/runtime/*.prom
 !infrastructure/production/monitoring/runtime/.gitkeep
+infrastructure/staging/env.staging
+infrastructure/staging/.previous-web-image
+infrastructure/staging/backups/
+infrastructure/staging/monitoring/runtime/*.prom
+!infrastructure/staging/monitoring/runtime/.gitkeep
 
 # Editors and operating systems
 .idea/

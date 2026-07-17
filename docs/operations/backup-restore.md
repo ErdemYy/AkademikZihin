@@ -10,6 +10,13 @@
 Arşiv scrypt ile türetilen anahtar ve AES-256-GCM ile şifrelenir. Yanında
 SHA-256 checksum dosyası ve Prometheus textfile metriği oluşturulur.
 
+Taşınabilir dump varsayılan olarak uygulamanın sahip olduğu `public`, `private`
+ve `supabase_migrations` şemalarını kapsar. Supabase tarafından yönetilen
+`auth`, `storage`, `realtime` ve `vault` şemaları çıplak PostgreSQL hedefine
+taşınabilir kabul edilmez; bunlar için Supabase platform backup/PITR durumu ve
+Storage object export prosedürü ayrıca doğrulanmalıdır. Gerekirse
+`BACKUP_DATABASE_SCHEMAS` yalnız incelenmiş hedef şema listesiyle değiştirilebilir.
+
 ## Önerilen politika
 
 - Günlük yedek

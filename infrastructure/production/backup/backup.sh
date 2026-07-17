@@ -19,16 +19,21 @@ mode="$(stat -c '%a' "$passphrase_file")"
 }
 mkdir -p "$backup_dir" "$metric_dir"
 
+database_schemas="${BACKUP_DATABASE_SCHEMAS:-public private supabase_migrations}"
 cat >"$staging/manifest.json" <<EOF
-{"createdAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","formatVersion":1,"databaseIncluded":$([ -n "${DATABASE_URL:-}" ] && echo true || echo false),"n8nVolume":"${N8N_VOLUME:-akademikzihin-production_n8n_data}"}
+{"createdAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","formatVersion":1,"databaseIncluded":$([ -n "${DATABASE_URL:-}" ] && echo true || echo false),"databaseSchemas":"$database_schemas","n8nVolume":"${N8N_VOLUME:-akademikzihin-production_n8n_data}"}
 EOF
 
 if [ -n "${DATABASE_URL:-}" ]; then
+  schema_args=""
+  for schema in $database_schemas; do
+    schema_args="$schema_args --schema=$schema"
+  done
   docker run --rm \
-    -e DATABASE_URL \
+    -e DATABASE_URL -e BACKUP_SCHEMA_ARGS="$schema_args" \
     -v "$staging:/backup" \
     postgres:17.6-alpine \
-    pg_dump --format=custom --no-owner --no-acl --file=/backup/database.dump "$DATABASE_URL"
+    sh -c 'pg_dump --format=custom --no-owner --no-acl $BACKUP_SCHEMA_ARGS --file=/backup/database.dump "$DATABASE_URL"'
 elif [ "${ALLOW_PARTIAL_BACKUP:-false}" != "true" ]; then
   echo "DATABASE_URL is required unless ALLOW_PARTIAL_BACKUP=true." >&2
   exit 1

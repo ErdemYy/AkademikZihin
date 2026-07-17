@@ -14,12 +14,15 @@ try {
     @{
         createdAt = (Get-Date).ToUniversalTime().ToString('o')
         databaseIncluded = -not [string]::IsNullOrWhiteSpace($env:DATABASE_URL)
+        databaseSchemas = if ($env:BACKUP_DATABASE_SCHEMAS) { $env:BACKUP_DATABASE_SCHEMAS } else { 'public private supabase_migrations' }
         formatVersion = 1
         n8nVolume = if ($env:N8N_VOLUME) { $env:N8N_VOLUME } else { 'akademikzihin-production_n8n_data' }
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $staging 'manifest.json') -Encoding ascii
 
     if ($env:DATABASE_URL) {
-        docker run --rm -e DATABASE_URL -v "${staging}:/backup" postgres:17.6-alpine pg_dump --format=custom --no-owner --no-acl --file=/backup/database.dump $env:DATABASE_URL
+        $databaseSchemas = if ($env:BACKUP_DATABASE_SCHEMAS) { $env:BACKUP_DATABASE_SCHEMAS } else { 'public private supabase_migrations' }
+        $schemaArgs = @($databaseSchemas -split '\s+' | Where-Object { $_ } | ForEach-Object { "--schema=$_" })
+        docker run --rm -e DATABASE_URL -v "${staging}:/backup" postgres:17.6-alpine pg_dump --format=custom --no-owner --no-acl @schemaArgs --file=/backup/database.dump $env:DATABASE_URL
         if ($LASTEXITCODE -ne 0) { throw 'pg_dump failed.' }
     } elseif ($env:ALLOW_PARTIAL_BACKUP -ne 'true') {
         throw 'DATABASE_URL is required unless ALLOW_PARTIAL_BACKUP=true.'

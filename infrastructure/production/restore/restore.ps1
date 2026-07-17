@@ -15,7 +15,8 @@ try {
     tar -xzf $archive -C $temporary
     if (Test-Path (Join-Path $temporary 'database.dump')) {
         if ([string]::IsNullOrWhiteSpace($env:RESTORE_DATABASE_URL)) { throw 'RESTORE_DATABASE_URL is required.' }
-        docker run --rm -e RESTORE_DATABASE_URL -v "${temporary}:/backup:ro" postgres:17.6-alpine pg_restore --clean --if-exists --no-owner --no-acl --dbname=$env:RESTORE_DATABASE_URL /backup/database.dump
+        $cleanArgs = if ($env:RESTORE_CLEAN -eq 'false') { @() } else { @('--clean', '--if-exists') }
+        docker run --rm -e RESTORE_DATABASE_URL -v "${temporary}:/backup:ro" postgres:17.6-alpine pg_restore @cleanArgs --no-owner --no-acl --dbname=$env:RESTORE_DATABASE_URL /backup/database.dump
         if ($LASTEXITCODE -ne 0) { throw 'Database restore failed.' }
     }
     if (Test-Path (Join-Path $temporary 'n8n-volume.tar.gz')) {

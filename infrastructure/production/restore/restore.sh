@@ -20,12 +20,13 @@ tar -xzf "$temporary/archive.tar.gz" -C "$temporary"
 
 if [ -f "$temporary/database.dump" ]; then
   : "${RESTORE_DATABASE_URL:?RESTORE_DATABASE_URL is required for database restore}"
+  clean_args="--clean --if-exists"
+  [ "${RESTORE_CLEAN:-true}" = "false" ] && clean_args=""
   docker run --rm \
-    -e RESTORE_DATABASE_URL \
+    -e RESTORE_DATABASE_URL -e RESTORE_CLEAN_ARGS="$clean_args" \
     -v "$temporary:/backup:ro" \
     postgres:17.6-alpine \
-    pg_restore --clean --if-exists --no-owner --no-acl \
-    --dbname="$RESTORE_DATABASE_URL" /backup/database.dump
+    sh -c 'pg_restore $RESTORE_CLEAN_ARGS --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" /backup/database.dump'
 fi
 
 if [ -f "$temporary/n8n-volume.tar.gz" ]; then

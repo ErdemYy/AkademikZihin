@@ -1,0 +1,74 @@
+{
+	email {$ACME_EMAIL:ops@example.invalid}
+	admin off
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(security_headers) {
+	header {
+		-Server
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+	}
+}
+
+{$APP_DOMAIN:staging.example.com} {
+	import security_headers
+	encode zstd gzip
+	log {
+		output file /var/log/caddy/app-access.log {
+			mode 0600
+			roll_size 10MiB
+			roll_keep 7
+			roll_keep_for 336h
+		}
+		format json
+	}
+	reverse_proxy web:3000 {
+		health_uri /api/health
+		health_interval 15s
+		health_timeout 5s
+	}
+}
+
+{$HOOKS_DOMAIN:hooks-staging.example.com} {
+	import security_headers
+	encode zstd gzip
+	log {
+		output file /var/log/caddy/hooks-access.log {
+			mode 0600
+			roll_size 10MiB
+			roll_keep 7
+			roll_keep_for 336h
+		}
+		format json
+	}
+	@webhooks path /webhook/* /webhook-waiting/*
+	handle @webhooks {
+		reverse_proxy n8n:5678
+	}
+	respond 404
+}
+
+{$AUTOMATION_DOMAIN:automation-staging.example.com} {
+	import security_headers
+	encode zstd gzip
+	log {
+		output file /var/log/caddy/automation-access.log {
+			mode 0600
+			roll_size 10MiB
+			roll_keep 7
+			roll_keep_for 336h
+		}
+		format json
+	}
+	@private remote_ip {$AUTOMATION_ALLOWED_RANGES:private_ranges 100.64.0.0/10}
+	handle @private {
+		reverse_proxy n8n:5678
+	}
+	respond 403
+}
