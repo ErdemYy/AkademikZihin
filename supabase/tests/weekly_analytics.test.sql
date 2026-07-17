@@ -108,6 +108,10 @@ select is((select count(*) from public.weekly_reports),1::bigint,'first user sti
 reset role;
 
 select ok(not has_function_privilege('authenticated','public.complete_analytics_job(uuid,uuid,text,text,text)','execute'),'browser cannot complete analytics job');
+select ok(not has_function_privilege('authenticated','public.analytics_snapshot_for_user(uuid,text,timestamptz)','execute'),'browser cannot request another user analytics snapshot');
+select ok(not has_function_privilege('authenticated','public.claim_analytics_job(uuid,text)','execute'),'browser cannot claim analytics job');
+select ok(not has_function_privilege('authenticated','public.fail_analytics_job(uuid,uuid,text)','execute'),'browser cannot fail analytics job');
+select ok(not has_function_privilege('authenticated','public.recover_stale_study_sessions(interval)','execute'),'browser cannot run stale session recovery');
 select lives_ok($$explain (costs off) select public.analytics_snapshot_for_user('00000000-0000-0000-0000-000000000151','this_week','2026-07-15 21:30+00')$$,'analytics query performance smoke');
 
 select * from finish();
