@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, master]
+    branches: [main, staging]
 
 permissions:
   contents: read
@@ -53,7 +53,7 @@ jobs:
       - name: Generated TypeScript tiplerini doğrula
         run: pnpm db:types:check
 
-  node:
+  quality:
     name: Node.js kalite kontrolleri
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -91,6 +91,54 @@ jobs:
       - name: Web ve bot build
         run: pnpm build:packages && pnpm --filter @akademikzihin/web build && pnpm --filter @akademikzihin/telegram-bot build
 
+  web:
+    name: Web unit, integration and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Yerel Supabase Auth ve Data API servislerini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,imgproxy,logflare,realtime,storage-api,studio,supavisor,vector
+      - name: Migrationları uygula
+        run: pnpm db:reset
+      - name: Web unit ve integration testleri
+        run: |
+          mkdir -p test-results
+          pnpm --filter @akademikzihin/web test 2>&1 | tee test-results/web-unit.log
+          pnpm --filter @akademikzihin/web test:integration 2>&1 | tee test-results/web-integration.log
+      - name: Web production build
+        run: pnpm build:packages && pnpm --filter @akademikzihin/web exec node scripts/run-with-local-supabase.mjs build
+      - name: Web test kanıtlarını yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-test-results
+          path: test-results/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Yerel servisleri kapat
+        if: always()
+        run: supabase stop --no-backup || true
+
   e2e:
     name: Web yerel Supabase ve E2E
     runs-on: ubuntu-latest
@@ -126,6 +174,16 @@ jobs:
         run: pnpm --filter @akademikzihin/web test:integration
       - name: Playwright E2E ve erişilebilirlik testleri
         run: pnpm --filter @akademikzihin/web test:e2e
+      - name: E2E hata kanıtlarını yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Yerel servisleri kapat
         if: always()
         run: supabase stop --no-backup
@@ -258,7 +316,7 @@ jobs:
         shell: bash
         run: |
           MOCK_INTEGRATION_HOST=0.0.0.0 MOCK_INTEGRATION_PORT=4010 pnpm --filter @akademikzihin/telegram-bot mock:start >/tmp/akademikzihin-mock.log 2>&1 &
-          for attempt in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4010/__requests >/dev/null; then exit 0; fi
             sleep 1
           done
@@ -267,7 +325,7 @@ jobs:
         shell: bash
         run: |
           MOCK_GOOGLE_HOST=0.0.0.0 MOCK_GOOGLE_PORT=4020 pnpm --filter @akademikzihin/web mock:google-calendar >/tmp/akademikzihin-google-mock.log 2>&1 &
-          for attempt in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4020/__mock/health >/dev/null; then exit 0; fi
             sleep 1
           done
@@ -306,9 +364,15 @@ jobs:
         run: |
           pnpm n8n:check-drift
           pnpm n8n:validate
-          ! grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|nextSyncToken.{0,5}[A-Za-z0-9_-]{12,}|channel[_-]?token.{0,5}[A-Za-z0-9_-]{12,}' n8n/workflows n8n/tests
+          if grep -RE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_[A-Za-z0-9_-]+|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|nextSyncToken.{0,5}[A-Za-z0-9_-]{12,}|channel[_-]?token.{0,5}[A-Za-z0-9_-]{12,}' n8n/workflows n8n/tests; then
+            echo "Secret-like value detected in workflow sources." >&2
+            exit 1
+          fi
           if [ -d apps/web/.next/static ]; then
-            ! grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|N8N_NOTIFICATION_GATEWAY_JWT_SECRET|FIREBASE_PRIVATE_KEY|NOTIFICATION_TOKEN_ENCRYPTION_KEY|mock-refresh-token|nextSyncToken|channelTokenHash' apps/web/.next/static
+            if grep -RE 'SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|OPENAI_API_KEY|GOOGLE_CLIENT_SECRET|GOOGLE_TOKEN_ENCRYPTION_KEY|N8N_CALENDAR_GATEWAY_JWT_SECRET|N8N_NOTIFICATION_GATEWAY_JWT_SECRET|FIREBASE_PRIVATE_KEY|NOTIFICATION_TOKEN_ENCRYPTION_KEY|mock-refresh-token|nextSyncToken|channelTokenHash' apps/web/.next/static; then
+              echo "Secret identifier detected in browser bundle." >&2
+              exit 1
+            fi
           fi
       - name: Chromium kur
         run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
@@ -329,9 +393,19 @@ jobs:
       - name: Hata durumunda sanitize n8n logları
         if: failure()
         shell: bash
-        run: >-
+        run: |
+          mkdir -p test-results
           docker compose logs --no-color --tail=250 n8n 2>&1 |
-          sed -E 's/(Bearer|apikey|secret|password)[^[:space:]]*/\1_[REDACTED]/Ig'
+            sed -E 's/(Bearer|apikey|secret|password)[^[:space:]]*/\1_[REDACTED]/Ig' \
+            > test-results/n8n-sanitized.log
+      - name: Automation hata kanıtlarını yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automation-sanitized-failure
+          path: test-results/n8n-sanitized.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Geçici servis, credential ve volume'ları temizle
         if: always()
         run: |
@@ -362,10 +436,17 @@ jobs:
         run: flutter analyze
       - name: Widget testleri
         run: flutter test
-      - name: Android debug APK
-        run: flutter build apk --debug
+      - name: Android release APK
+        run: flutter build apk --release
+      - name: APK artifact yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: akademikzihin-release-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
 
-  security-regression:
+  security:
     name: Security, privacy and artifact scanning
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -425,6 +506,61 @@ jobs:
         if: always()
         run: supabase stop --no-backup || true
 
+  portfolio:
+    name: Portfolio capture verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v7
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: pnpm kur
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.0
+          run_install: false
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Bağımlılıkları kur
+        run: pnpm install --frozen-lockfile
+      - name: Yerel Supabase servislerini başlat
+        run: >-
+          supabase start --exclude
+          edge-runtime,imgproxy,logflare,realtime,storage-api,studio,supavisor,vector
+      - name: Migrationları uygula
+        run: pnpm db:reset
+      - name: Chromium kur
+        run: pnpm --filter @akademikzihin/web exec playwright install --with-deps chromium
+      - name: Portföy yakalama senaryosunu çalıştır
+        run: pnpm --filter @akademikzihin/web test:portfolio
+      - name: Portföy ekran görüntülerini yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-screenshots
+          path: docs/portfolio/screenshots/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Hata kanıtlarını yükle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-failure-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Yerel servisleri kapat
+        if: always()
+        run: supabase stop --no-backup || true
+
   performance-smoke:
     name: Production performance smoke
     runs-on: ubuntu-latest
@@ -464,7 +600,7 @@ jobs:
         shell: bash
         run: |
           pnpm --filter @akademikzihin/web exec node scripts/run-with-local-supabase.mjs start >/tmp/akademikzihin-production.log 2>&1 &
-          for attempt in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3000/auth/login >/dev/null; then exit 0; fi
             sleep 1
           done
